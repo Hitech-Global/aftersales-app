@@ -1626,7 +1626,7 @@ html[data-theme="dark"]{color-scheme:dark}
                 <select class="filter-select" id="appr-type" onchange="apprPage=1;renderApproval()">
                   <option value="all" data-i18n="approval.filter.typeAll"></option>
                   <option value="return" data-i18n="approval.filter.typeReturn"></option>
-                  <option value="resolution" data-i18n="approval.filter.typeResolution"></option>
+                  <option value="resolution" data-i18n="approval.filter.typeResolution"></option><option value="finance" data-i18n="upgrade.financeApproval"></option>
                 </select>
               </div>
               <div class="filter-group">
@@ -1668,14 +1668,14 @@ html[data-theme="dark"]{color-scheme:dark}
   <div class="filter-bar">
     <div class="form-grid">
       <div class="form-group"><label data-i18n="upgrade.country"></label><select id="upgrade-finance-country" onchange="renderUpgradeFinance()"><option value="" data-i18n="upgrade.all"></option><option>ID</option><option>MY</option><option>TH</option><option>SG</option></select></div>
-      <div class="form-group"><label data-i18n="upgrade.paymentStatus"></label><select id="upgrade-finance-filter" onchange="drawUpgradeFinance()"><option value="" data-i18n="upgrade.all"></option><option value="pending" data-i18n="upgrade.awaitPayment"></option><option value="paid" data-i18n="upgrade.paid"></option><option value="free" data-i18n="upgrade.free"></option></select></div>
+      <div class="form-group"><label data-i18n="upgrade.paymentStatus"></label><select id="upgrade-finance-filter" onchange="drawUpgradeFinance()"><option value="" data-i18n="upgrade.all"></option><option value="pending" data-i18n="upgrade.awaitPayment"></option><option value="review" data-i18n="upgrade.financePending"></option><option value="reverse_pending" data-i18n="upgrade.financeReversePending"></option><option value="rejected" data-i18n="upgrade.financeRejected"></option><option value="withdrawn" data-i18n="upgrade.financeWithdrawn"></option><option value="paid" data-i18n="upgrade.paid"></option><option value="free" data-i18n="upgrade.free"></option></select></div>
       <div class="form-group"><label data-i18n="upgrade.search"></label><input id="upgrade-finance-search" oninput="drawUpgradeFinance()"></div>
       <div class="form-group"><label data-i18n="upgrade.dateBasis"></label><select id="upgrade-finance-date-basis" onchange="drawUpgradeFinance()"><option value="approval" data-i18n="upgrade.approvedDate"></option><option value="receipt" data-i18n="upgrade.receivedDate"></option></select></div>
       <div class="form-group"><label data-i18n="upgrade.startDate"></label><input type="date" id="upgrade-finance-start" onchange="drawUpgradeFinance()"></div>
       <div class="form-group"><label data-i18n="upgrade.endDate"></label><input type="date" id="upgrade-finance-end" onchange="drawUpgradeFinance()"></div>
     </div>
   </div>
-  <div id="upgrade-finance-summary" class="table-section" style="padding:12px"></div>
+  <div id="upgrade-finance-refresh-status" role="status" style="font-size:12px;color:var(--text-secondary);min-height:16px"></div><div id="upgrade-finance-summary" class="table-section" style="padding:12px"></div>
   <div id="upgrade-finance-table" class="table-section"></div>
 </div>
 <div id="page-products" class="page">
@@ -1954,7 +1954,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <div id="upgrade-action-modal" class="modal-overlay hidden">
   <div class="modal"><div class="modal-header"><h3 id="upgrade-action-title"></h3><button class="modal-close" onclick="closeUpgradeAction()">&times;</button></div>
   <div class="modal-body"><div id="upgrade-action-summary"></div><div class="form-group" id="upgrade-action-fields"></div></div>
-  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeUpgradeAction()" data-i18n="upgrade.cancel"></button><button id="upgrade-action-reject" class="btn btn-secondary hidden" onclick="submitUpgradeAction('reject')" data-i18n="upgrade.reject"></button><button class="btn btn-primary" onclick="submitUpgradeAction()" data-i18n="upgrade.confirm"></button></div></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeUpgradeAction()" data-i18n="upgrade.cancel"></button><button id="upgrade-action-reject" class="btn btn-secondary hidden" onclick="submitUpgradeAction('reject')" data-i18n="upgrade.reject"></button><button id="upgrade-action-confirm" class="btn btn-primary" onclick="submitUpgradeAction()" data-i18n="upgrade.confirm"></button></div></div>
 </div>
 <!-- 批量处理售后明细弹窗 -->
 <div id="batch-process-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeBatchProcessModal()">
@@ -4400,7 +4400,7 @@ function isTodoRecord(r){
   const user=getCurrentUser();
   if(canApproveRecord(r)) return true;
   return (r.items||[]).some(it=>{
-    if(canApproveResolution(it)) return true;
+    if(canApproveResolution(it)||canApproveFinance(it)||canWithdrawFinance(it)) return true;
     if(r.status==='审批通过'&&isPendingProcessItem(it)&&canSubmitResolution(it)&&hasPermission('record_edit')) return true;
     if(upgradeAction(it)) return true;
     if(resolutionExecutionAction(it)&&hasPermission('record_edit')) return true;
@@ -4446,10 +4446,10 @@ function renderQuickFilterBar(counts){
   }).join('');
 }
 function getNextActionForItem(record,item){
-  if(canApproveRecord(record)||canApproveResolution(item)) return {key:'approval',label:t('list.nextAction.goApproval')};
+  if(canApproveRecord(record)||canApproveResolution(item)||canApproveFinance(item)) return {key:'approval',label:t('list.nextAction.goApproval')};
   if(record?.status==='审批通过'&&isPendingProcessItem(item)&&canSubmitResolution(item)&&hasPermission('record_edit')) return {key:'resolution',label:t('list.nextAction.submitResolution')};
   const ur=getItemResolution(item);
-  if(isUpgradeType(ur?.type)&&ur.status==='approved'&&ur.execution_status!=='completed') return {key:'process',label:t(ur.upgrade&&upgradeNeedsPayment(ur.upgrade)?'upgrade.awaitPayment':'upgrade.awaitOutbound')};
+  if(isUpgradeType(ur?.type)&&ur.status==='approved'&&ur.execution_status!=='completed') return {key:'process',label:t(financeStateKey(ur.upgrade))};
   if(resolutionExecutionAction(item)&&hasPermission('record_edit')) return {key:'process',label:t('list.nextAction.executeProcess')};
   if(isPendingRmaItem(item)) return {key:'rma',label:t('list.nextAction.pendingRma')};
   if(isPendingProcessItem(item)) return {key:'process',label:t('list.nextAction.pendingProcess')};
@@ -4675,7 +4675,9 @@ async function renderList(){
             ...(canApprove?[{text:t('list.action.approve'),icon:ICON_ACTION.check,onclick:`openLegacyApprovalModal('${escAttr(String(r.id))}')`}]:[]),
             ...(canProcess?[{text:t('list.action.process'),icon:ICON_ACTION.process,onclick:`openBatchProcessForItem('${escAttr(String(r.id))}',${idx})`}]:[]),
             ...(canResolutionApprove?[{text:t('resolutionApproval.approveAction'),icon:ICON_ACTION.check,onclick:`approveResolutionItem('${escAttr(String(r.id))}',${idx})`}]:[]),
-            ...(upgradeOp?[{text:t(upgradeOp==='collect'?'upgrade.confirmPayment':'upgrade.confirmOutbound'),icon:ICON_ACTION.process,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'${upgradeOp}')`}]:[]),
+            ...(canApproveFinance(it)?[{text:t('upgrade.financeReview'),icon:ICON_ACTION.check,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'finance_decide')`}]:[]),
+            ...(canWithdrawFinance(it)?[{text:t('upgrade.financeWithdraw'),icon:ICON_ACTION.process,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'finance_withdraw')`}]:[]),
+            ...(upgradeOp?[{text:t(upgradeOp==='collect'?'upgrade.submitPayment':'upgrade.confirmOutbound'),icon:ICON_ACTION.process,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'${upgradeOp}')`}]:[]),
             ...(execAction?[{text:execAction==='start'?t('resolutionApproval.startAction'):t('resolutionApproval.completeAction'),icon:ICON_ACTION.process,onclick:`executeResolutionItem('${escAttr(String(r.id))}',${idx},'${execAction}')`}]:[])
           ])}</td>
         </tr>`;
@@ -4937,16 +4939,60 @@ function upgradeError(code){if(typeof code!=='string'||!code.startsWith('UPGRADE
 function upgradeMoney(n,u){return u.currency+' '+(n/10**u.decimals).toLocaleString(undefined,{minimumFractionDigits:u.decimals,maximumFractionDigits:u.decimals});}
 function upgradeNeedsPayment(u){return u.redacted?u.requires_payment&&!u.payment_confirmed:u.due_minor>0&&!u.payment;}
 function upgradeLocalDay(now,country){const zones={ID:'Asia/Jakarta',MY:'Asia/Kuala_Lumpur',TH:'Asia/Bangkok',SG:'Asia/Singapore'};const p=new Intl.DateTimeFormat('en-CA',{timeZone:zones[country]||'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(now));const get=k=>p.find(x=>x.type===k).value;return get('year')+'-'+get('month')+'-'+get('day');}
+function financeStatus(u){return u?.redacted?u.finance_status:u?.finance_approval?.status;}
+function financePending(u){return financeStatus(u)==='pending';}
+function canApproveFinance(item){
+  const r=getItemResolution(item),f=r?.upgrade?.finance_approval,user=getCurrentUser();
+  const node=f?.approvers?.find(a=>a.level===f.current_level);
+  return !!(r?.status==='approved'&&r.execution_status!=='completed'&&f?.status==='pending'&&node&&user?.id===node.approver_id&&user.id!==f.submitted_by&&hasPermission('record_view')&&hasPermission('resolution_finance_confirm')&&hasPermission(node.permission));
+}
+function canWithdrawFinance(item){
+ const r=getItemResolution(item),f=r?.upgrade?.finance_approval,user=getCurrentUser();
+ return !!(r?.status==='approved'&&r.execution_status!=='completed'&&f?.status==='pending'&&user&&(user.id===f.submitted_by||(hasPermission('system_config')&&hasPermission('resolution_finance_confirm'))));
+}
+function financeStateKey(u){
+  if(!u)return 'upgrade.awaitPayment';
+  if(financePending(u))return (u.finance_approval?.type||u.finance_type)==='reverse_payment'?'upgrade.financeReversePending':'upgrade.financePending';
+  if(financeStatus(u)==='rejected'&&!u.payment&&!u.payment_confirmed)return 'upgrade.financeRejected';
+  if(financeStatus(u)==='withdrawn'&&!u.payment&&!u.payment_confirmed)return 'upgrade.financeWithdrawn';
+  return upgradeNeedsPayment(u)?'upgrade.awaitPayment':'upgrade.awaitOutbound';
+}
+function financePaymentStatus(u){return u.due_minor===0?'free':financePending(u)?(u.finance_approval?.type==='reverse_payment'?'reverse_pending':'review'):u.payment?'paid':financeStatus(u)==='rejected'?'rejected':financeStatus(u)==='withdrawn'?'withdrawn':'pending';}
+function financePaymentKey(u){return {free:'upgrade.free',paid:'upgrade.paid',pending:'upgrade.awaitPayment',review:'upgrade.financePending',reverse_pending:'upgrade.financeReversePending',rejected:'upgrade.financeRejected',withdrawn:'upgrade.financeWithdrawn'}[financePaymentStatus(u)];}
+function financeAuditHtml(u,selected){
+  const fs=selected?[selected]:[...(u?.finance_approval_history||[]),u?.finance_approval].filter(Boolean);
+  if(!fs.length)return '';
+  return '<details style="margin-top:10px"><summary>'+esc(t('upgrade.financeHistory'))+' ('+fs.length+')</summary>'+fs.slice().reverse().map(f=>'<div style="padding:9px 0;border-bottom:1px solid var(--border)"><strong>'+esc(f.flow_name||'')+' · '+esc(t(f.type==='reverse_payment'?'upgrade.reversePayment':'upgrade.submitPayment'))+' · '+esc(t('upgrade.financeState.'+f.status))+'</strong><div>'+esc(f.submitted_by_name||f.submitted_by)+' · '+esc(formatDateTime(f.submitted_at))+'</div>'+ (f.type==='collect'?'<div>'+esc(f.request?.reference||'')+' · '+esc(f.request?.received_date||'')+'</div>':'<div>'+esc(f.request?.reason||'')+'</div>')+(f.withdrawal?'<div>'+esc(t('upgrade.financeWithdrawReason')+': '+f.withdrawal.reason+' · '+f.withdrawal.operator_name)+'</div>':'')+(f.approvers||[]).map(a=>{const h=(f.history||[]).find(h=>h.level===a.level);return '<div style="padding-top:3px">'+esc(t('approval.levelPrefix',{level:a.level}))+' · '+esc(a.approver_name||a.approver_id)+' · '+esc(h?t(h.action==='approve'?'upgrade.financeState.approved':'upgrade.financeState.rejected'):t(f.status==='pending'&&f.current_level===a.level?'upgrade.financeState.pending':'upgrade.financeWaiting'))+(h?' · '+esc(formatDateTime(h.timestamp))+(h.comment?' · '+esc(h.comment):''):'')+'</div>';}).join('')+'</div>').join('')+'</details>';
+}
+let financeFlowCache=null,financeFlowLoading=null;
+function getFinanceFlows(){
+  if(financeFlowLoading)return financeFlowLoading;
+  financeFlowLoading=fetch('/api/approval-flows?flow_type=finance_approval',{headers:getAuthHeaders()}).then(async r=>{if(!r.ok)throw Error(t('upgrade.failed'));const rows=await r.json();financeFlowCache=Array.isArray(rows)?rows.filter(f=>f.enabled&&f.flow_type==='finance_approval'):[];return financeFlowCache;}).finally(()=>financeFlowLoading=null);
+  return financeFlowLoading;
+}
+function renderFinanceFlowOptions(ctx,flows){
+  if(upgradeContext!==ctx)return;
+  const select=document.getElementById('upgrade-finance-flow');if(!select)return;
+  const old=select.value;
+  select.innerHTML='<option value="">'+esc(t('upgrade.financeSelectFlow'))+'</option>'+flows.map(f=>'<option value="'+escAttr(f.id)+'">'+esc(f.name)+'</option>').join('');
+  select.value=flows.some(f=>f.id===old)?old:flows.length===1?flows[0].id:'';
+  document.getElementById('upgrade-finance-flow-hint').textContent=flows.length?t('upgrade.financeFlowHint'):t('upgrade.errors.UPGRADE_FINANCE_FLOW_REQUIRED');
+  document.getElementById('upgrade-action-confirm').disabled=!flows.length;
+}
+function financeReviewHtml(f,u){
+  const req=f.request||{};
+  return '<div style="padding:12px 0;border-top:1px solid var(--border);margin-top:10px"><strong>'+esc(f.flow_name||'')+'</strong><div>'+esc(t('upgrade.financeSubmittedBy')+': '+(f.submitted_by_name||f.submitted_by))+'</div><div>'+esc(t('upgrade.financeState.'+f.status))+(f.current_level?' · '+esc(t('approval.levelPrefix',{level:f.current_level})):'')+'</div>'+(f.type==='collect'?'<div>'+esc(t('upgrade.amount')+': '+upgradeMoney(u.due_minor,u))+'</div><div>'+esc(t('upgrade.paymentReference')+': '+req.reference)+'</div><div>'+esc(t('upgrade.receivedDate')+': '+req.received_date)+'</div>':'<div>'+esc(t('upgrade.paymentReference')+': '+req.expected_payment_reference)+'</div><div>'+esc(t('upgrade.reverseReason')+': '+req.reason)+'</div>')+financeAuditHtml(u,f)+'</div>';
+}
 function upgradeAction(item){
   const r=getItemResolution(item),u=r?.upgrade;
-  if(!isUpgradeType(r?.type)||!u||u.redacted||r.status!=='approved'||r.execution_status==='completed')return '';
-  if(u.due_minor>0&&!u.payment)return hasPermission('resolution_finance_confirm')?'collect':'';
+  if(!isUpgradeType(r?.type)||!u||u.redacted||r.status!=='approved'||r.execution_status==='completed'||financePending(u))return '';
+  if(u.due_minor>0&&!u.payment)return (hasPermission('record_edit')||hasPermission('resolution_finance_confirm'))?'collect':'';
   return hasPermission('record_edit')?'complete':'';
 }
-function canReverseUpgradePayment(item){const r=getItemResolution(item);return !!(isUpgradeType(r?.type)&&r.status==='approved'&&r.execution_status!=='completed'&&r.upgrade?.payment&&!r.upgrade?.stock&&hasPermission('resolution_finance_confirm'));}
+function canReverseUpgradePayment(item){const r=getItemResolution(item);return !!(isUpgradeType(r?.type)&&r.status==='approved'&&r.execution_status!=='completed'&&r.upgrade?.payment&&!r.upgrade?.stock&&!financePending(r.upgrade)&&hasPermission('resolution_finance_confirm'));}
 function renderUpgradeSummary(item){
   const r=getItemResolution(item),u=r?.upgrade;if(!isUpgradeType(r?.type)||!u)return '';
-  return '<div style="font-size:12px;white-space:normal;margin-top:4px">'+esc(tResolutionType(r.type))+' · '+esc(u.original_sku)+' → '+esc(u.replacement_sku)+(u.redacted?'':' · '+esc(upgradeMoney(u.due_minor,u)))+'<br>'+esc(r.execution_status==='completed'?t('upgrade.closed'):r.status==='approved'?(upgradeNeedsPayment(u)?t('upgrade.awaitPayment'):t('upgrade.awaitOutbound')):(u.redacted?tResolutionType(r.type):t('upgrade.customerConfirmation')+': '+u.customer_confirmation))+(u.payment?'<br>'+esc(t('upgrade.paymentReference')+': '+u.payment.reference):'')+(u.stock?'<br>'+esc(t('upgrade.outboundReference')+': '+u.stock.outbound_reference):'')+(u.payment_history?.length?'<br>'+esc(t('upgrade.reverseCount')+': '+u.payment_history.length):'')+'</div>';
+  return '<div style="font-size:12px;white-space:normal;margin-top:4px">'+esc(tResolutionType(r.type))+' · '+esc(u.original_sku)+' → '+esc(u.replacement_sku)+(u.redacted?'':' · '+esc(upgradeMoney(u.due_minor,u)))+'<br>'+esc(r.execution_status==='completed'?t('upgrade.closed'):r.status==='approved'?t(financeStateKey(u)):(u.redacted?tResolutionType(r.type):t('upgrade.customerConfirmation')+': '+u.customer_confirmation))+(u.payment?'<br>'+esc(t('upgrade.paymentReference')+': '+u.payment.reference):'')+(u.stock?'<br>'+esc(t('upgrade.outboundReference')+': '+u.stock.outbound_reference):'')+(u.payment_history?.length?'<br>'+esc(t('upgrade.reverseCount')+': '+u.payment_history.length):'')+'</div>';
 }
 function updateUpgradePreview(){
   const refs=window._resolutionBatchRefs||[],ref=refs[0],el=document.getElementById('upgrade-preview');
@@ -4965,23 +5011,26 @@ function toggleUpgradeFields(){
     document.getElementById('upgrade-product-options').innerHTML=(products||[]).filter(p=>p.status==='active').map(p=>'<option value="'+escAttr(p.sku_code)+'"></option>').join('');
   }).catch(()=>{});
 }
-let upgradeFinanceRows=[],upgradeFinanceFiltered=[],upgradeFinanceSeq=0,upgradeFinanceCountry='';
+let upgradeFinanceRows=[],upgradeFinanceFiltered=[],upgradeFinanceSeq=0,upgradeFinanceCountry='',upgradeFinanceOwner='';
 async function renderUpgradeFinance(){
-  const seq=++upgradeFinanceSeq,country=document.getElementById('upgrade-finance-country').value;
+  const seq=++upgradeFinanceSeq,country=document.getElementById('upgrade-finance-country').value,owner=getCurrentUser()?.id;
+  const keep=upgradeFinanceOwner===owner&&upgradeFinanceCountry===country;
   const table=document.getElementById('upgrade-finance-table'),summary=document.getElementById('upgrade-finance-summary');
-  table.textContent=t('upgrade.loading');summary.textContent='';upgradeFinanceCountry='!';upgradeFinanceFiltered=[];document.getElementById('upgrade-finance-export').classList.add('hidden');
+  if(!keep){table.textContent=t('upgrade.loading');summary.textContent='';upgradeFinanceCountry='!';upgradeFinanceRows=[];upgradeFinanceFiltered=[];document.getElementById('upgrade-finance-export').classList.add('hidden');}
+  else drawUpgradeFinance();
+  const note=document.getElementById('upgrade-finance-refresh-status');if(note)note.textContent=t('upgrade.loading');
   try{
     const resp=await fetch('/api/upgrade-finance'+(country?'?country='+encodeURIComponent(country):''),{headers:getAuthHeaders()});
-    if(!resp.ok){const d=await resp.json().catch(()=>({}));throw Error(upgradeError(d.error)||t('upgrade.failed'));}
-    const rows=await resp.json();if(seq!==upgradeFinanceSeq)return;
-    upgradeFinanceRows=Array.isArray(rows)?rows:[];upgradeFinanceCountry=country;drawUpgradeFinance();
-  }catch(e){if(seq!==upgradeFinanceSeq)return;upgradeFinanceRows=[];upgradeFinanceCountry='!';table.textContent=e.message||t('upgrade.failed');}
+    if(!resp.ok){const d=await resp.json().catch(()=>({}));throw Object.assign(Error(upgradeError(d.error)||t('upgrade.failed')),{status:resp.status});}
+    const rows=await resp.json();if(seq!==upgradeFinanceSeq||owner!==getCurrentUser()?.id)return;
+    upgradeFinanceRows=Array.isArray(rows)?rows:[];upgradeFinanceCountry=country;upgradeFinanceOwner=owner;drawUpgradeFinance();if(note)note.textContent='';
+  }catch(e){if(seq!==upgradeFinanceSeq||owner!==getCurrentUser()?.id)return;if(keep&&![401,403].includes(e.status)){if(note)note.textContent=t('upgrade.financeStale');return;}upgradeFinanceRows=[];upgradeFinanceFiltered=[];upgradeFinanceCountry='!';summary.textContent='';document.getElementById('upgrade-finance-export').classList.add('hidden');table.textContent=e.message||t('upgrade.failed');if(note)note.textContent='';}
 }
 function drawUpgradeFinance(){
-  if(upgradeFinanceCountry!==document.getElementById('upgrade-finance-country').value)return;
+  if(upgradeFinanceOwner!==getCurrentUser()?.id||upgradeFinanceCountry!==document.getElementById('upgrade-finance-country').value)return;
   const table=document.getElementById('upgrade-finance-table'),summary=document.getElementById('upgrade-finance-summary');
   const filter=document.getElementById('upgrade-finance-filter').value,search=document.getElementById('upgrade-finance-search').value.trim().toLowerCase();
-  const paymentStatus=u=>u.due_minor===0?'free':u.payment?'paid':'pending';
+  const paymentStatus=financePaymentStatus;
   const dateBasis=document.getElementById('upgrade-finance-date-basis').value,start=document.getElementById('upgrade-finance-start').value,end=document.getElementById('upgrade-finance-end').value;
   const rows=upgradeFinanceRows.filter(r=>{const u=r.resolution?.upgrade;if(!u)return false;
     const d=dateBasis==='receipt'?u.payment?.received_date:r.resolution.approved_at?upgradeLocalDay(r.resolution.approved_at,u.country):'';
@@ -4994,7 +5043,7 @@ function drawUpgradeFinance(){
   const headings=['list.col.id','upgrade.country','list.col.sku','upgrade.replacementSku','list.col.qty','upgrade.due','upgrade.amount','upgrade.paymentStatus','upgrade.paymentReference','upgrade.receivedDate','upgrade.paymentDate','upgrade.confirmedBy','list.col.actions'];
   let h='<div class="table-container"><table class="data-table"><thead><tr>'+headings.map(k=>'<th>'+esc(t(k))+'</th>').join('')+'</tr></thead><tbody>';
   rows.forEach(r=>{const u=r.resolution.upgrade,status=paymentStatus(u),action=upgradeAction({resolution:r.resolution}),id=escAttr(String(r.record_id)),ix=Number(r.item_index);
-    h+='<tr><td>'+esc(r.record_id)+'</td><td>'+esc(r.country)+'</td><td>'+esc(u.original_sku)+'</td><td>'+esc(u.replacement_sku)+'</td><td>'+u.quantity+'</td><td>'+esc(upgradeMoney(u.due_minor,u))+'</td><td>'+esc(upgradeMoney(u.payment?.amount_minor||0,u))+'</td><td>'+esc(t(status==='pending'?'upgrade.awaitPayment':status==='paid'?'upgrade.paid':'upgrade.free'))+'</td><td>'+esc(u.payment?.reference||'-')+'</td><td>'+esc(u.payment?.received_date||'-')+'</td><td>'+esc(u.payment?.confirmed_at?formatDateTime(u.payment.confirmed_at):'-')+'</td><td>'+esc(u.payment?.confirmed_by_name||u.payment?.confirmed_by||'-')+'</td><td><button class="btn btn-secondary btn-sm" onclick="showPage(\'detail\',\''+id+'\')">'+esc(t('list.action.view'))+'</button>'+(action==='collect'?'<button class="btn btn-primary btn-sm" onclick="openUpgradeAction(\''+id+'\','+ix+',\'collect\')">'+esc(t('upgrade.confirmPayment'))+'</button>':'')+(canReverseUpgradePayment({resolution:r.resolution})?'<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction(\''+id+'\','+ix+',\'reverse_payment\')">'+esc(t('upgrade.reversePayment'))+'</button>':'')+'</td></tr>';
+    h+='<tr><td>'+esc(r.record_id)+'</td><td>'+esc(r.country)+'</td><td>'+esc(u.original_sku)+'</td><td>'+esc(u.replacement_sku)+'</td><td>'+u.quantity+'</td><td>'+esc(upgradeMoney(u.due_minor,u))+'</td><td>'+esc(upgradeMoney(u.payment?.amount_minor||0,u))+'</td><td>'+esc(t(financePaymentKey(u)))+'</td><td>'+esc(u.payment?.reference||'-')+'</td><td>'+esc(u.payment?.received_date||'-')+'</td><td>'+esc(u.payment?.confirmed_at?formatDateTime(u.payment.confirmed_at):'-')+'</td><td>'+esc(u.payment?.confirmed_by_name||u.payment?.confirmed_by||'-')+'</td><td><button class="btn btn-secondary btn-sm" onclick="showPage(\'detail\',\''+id+'\')">'+esc(t('list.action.view'))+'</button>'+(action==='collect'?'<button class="btn btn-primary btn-sm" onclick="openUpgradeAction(\''+id+'\','+ix+',\'collect\')">'+esc(t('upgrade.submitPayment'))+'</button>':'')+(canReverseUpgradePayment({resolution:r.resolution})?'<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction(\''+id+'\','+ix+',\'reverse_payment\')">'+esc(t('upgrade.reversePayment'))+'</button>':'')+(canApproveFinance({resolution:r.resolution})?'<button class="btn btn-primary btn-sm" onclick="openUpgradeAction(\''+id+'\','+ix+',\'finance_decide\')">'+esc(t('upgrade.financeReview'))+'</button>':'')+(canWithdrawFinance({resolution:r.resolution})?'<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction(\''+id+'\','+ix+',\'finance_withdraw\')">'+esc(t('upgrade.financeWithdraw'))+'</button>':'')+'</td></tr>';
   });
   table.innerHTML=rows.length?h+'</tbody></table></div>':esc(t('upgrade.noCases'));
 }
@@ -5004,24 +5053,39 @@ function exportUpgradeFinance(){
   const keys=['list.col.id','upgrade.country','upgrade.currency','list.col.sku','upgrade.replacementSku','list.col.qty','upgrade.due','upgrade.amount','upgrade.outstanding','upgrade.paymentStatus','upgrade.paymentReference','upgrade.receivedDate','upgrade.paymentDate','upgrade.confirmedBy','upgrade.outboundReference','upgrade.outboundDate'];
   const cell=value=>{let x=String(value??'');if(/^[\s]*[=+@\-]/.test(x)||/^[\t\r\n]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
   const data=upgradeFinanceFiltered.map(r=>{const u=r.resolution.upgrade,amt=n=>(n/10**u.decimals).toFixed(u.decimals),paid=u.payment?.amount_minor||0;
-    return [r.record_id,u.country,u.currency,u.original_sku,u.replacement_sku,u.quantity,amt(u.due_minor),amt(paid),amt(u.due_minor-paid),t(u.due_minor===0?'upgrade.free':u.payment?'upgrade.paid':'upgrade.awaitPayment'),u.payment?.reference,u.payment?.received_date,u.payment?.confirmed_at,u.payment?.confirmed_by_name||u.payment?.confirmed_by,u.stock?.outbound_reference,u.stock?.outbound_date];});
+    return [r.record_id,u.country,u.currency,u.original_sku,u.replacement_sku,u.quantity,amt(u.due_minor),amt(paid),amt(u.due_minor-paid),t(financePaymentKey(u)),u.payment?.reference,u.payment?.received_date,u.payment?.confirmed_at,u.payment?.confirmed_by_name||u.payment?.confirmed_by,u.stock?.outbound_reference,u.stock?.outbound_date];});
   const csv=[keys.map(t),...data].map(row=>row.map(cell).join(',')).join('\r\n'),url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8;'}));
   const a=document.createElement('a');a.href=url;a.download='aftersales-finance-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 let upgradeContext=null,upgradeBusy=false;
-async function openUpgradeAction(recordId,itemIndex,action){
+async function openUpgradeAction(recordId,itemIndex,action,financeId){
   const ledger=document.getElementById('page-finance').classList.contains('active')?upgradeFinanceRows.find(x=>String(x.record_id)===String(recordId)&&Number(x.item_index)===Number(itemIndex)):null;
   const r=ledger?null:(await getRecords()).find(x=>String(x.id)===String(recordId)),item=ledger?{resolution:ledger.resolution}:r?.items?.[itemIndex],resolution=getItemResolution(item);
   if(!resolution?.upgrade||resolution.upgrade.redacted)return;
-  if(action==='approve'?!canApproveResolution(item):action==='reverse_payment'?!canReverseUpgradePayment(item):upgradeAction(item)!==action)return;
+  if(action==='approve'?!canApproveResolution(item):action==='finance_decide'?!canApproveFinance(item):action==='finance_withdraw'?!canWithdrawFinance(item):action==='finance_view'?false:action==='reverse_payment'?!canReverseUpgradePayment(item):upgradeAction(item)!==action)return;
   const u=resolution.upgrade;
-  upgradeContext={recordId,itemIndex,action,level:resolution.current_approval_level,resolutionId:resolution.resolution_id,paymentReference:u.payment?.reference,paymentConfirmedAt:u.payment?.confirmed_at};
+  const f=action==='finance_view'?[...(u.finance_approval_history||[]),u.finance_approval].find(x=>x&&x.id===financeId):u.finance_approval;
+  if(action==='finance_view'&&!f)return;
+  upgradeContext={recordId,itemIndex,action,level:resolution.current_approval_level,resolutionId:resolution.resolution_id,paymentReference:u.payment?.reference,paymentConfirmedAt:u.payment?.confirmed_at,financeId:f?.id,financeLevel:f?.current_level};
   const m=document.getElementById('upgrade-action-modal');
-  document.getElementById('upgrade-action-title').textContent=t(action==='approve'?'upgrade.review':action==='collect'?'upgrade.confirmPayment':action==='reverse_payment'?'upgrade.reversePayment':'upgrade.confirmOutbound');
+  document.getElementById('upgrade-action-title').textContent=t(action==='approve'?'upgrade.review':action==='finance_withdraw'?'upgrade.financeWithdraw':action==='finance_decide'||action==='finance_view'?'upgrade.financeReview':action==='collect'?'upgrade.submitPayment':action==='reverse_payment'?'upgrade.reversePayment':'upgrade.confirmOutbound');
   document.getElementById('upgrade-action-summary').innerHTML=renderUpgradeSummary(item)+'<div>'+esc(t('upgrade.originalPrice')+': '+upgradeMoney(u.original_unit_minor,u))+' · '+esc(t('upgrade.replacementPrice')+': '+upgradeMoney(u.replacement_unit_minor,u))+' × '+u.quantity+'</div><div>'+esc(t('upgrade.customerConfirmation')+': '+u.customer_confirmation)+'</div><div>'+esc(t('upgrade.originalDisposition')+': '+t(u.approved_original_disposition==='waived'?'upgrade.waiverRequested':'upgrade.returnRequired'))+'</div>';
   document.getElementById('upgrade-action-fields').innerHTML=action==='reverse_payment'?'<p style="color:var(--warning)">'+esc(t('upgrade.reverseWarning'))+'</p><label>'+esc(t('upgrade.reverseReason'))+'</label><textarea id="upgrade-action-reverse-reason" rows="3"></textarea>':action==='collect'?'<label>'+esc(t('upgrade.amount'))+'</label><input id="upgrade-action-amount" inputmode="decimal" value="'+escAttr(String(u.due_minor/10**u.decimals))+'"><label>'+esc(t('upgrade.paymentReference'))+'</label><input id="upgrade-action-ref"><label>'+esc(t('upgrade.receivedDate'))+'</label><input id="upgrade-action-date" type="date" value="'+upgradeLocalDay(Date.now(),u.country)+'" max="'+upgradeLocalDay(Date.now(),u.country)+'">':action==='complete'?'<label>'+esc(t('upgrade.outboundReference'))+'</label><input id="upgrade-action-ref"><label>'+esc(t('upgrade.originalDisposition'))+'</label><select id="upgrade-action-disposition"><option value="'+escAttr(u.approved_original_disposition)+'">'+esc(t(u.approved_original_disposition==='waived'?'upgrade.waived':'upgrade.returned'))+'</option></select><label>'+esc(t('upgrade.originalReference'))+'</label><input id="upgrade-action-original"><label>'+esc(t('upgrade.outboundDate'))+'</label><input id="upgrade-action-date" type="date" value="'+upgradeLocalDay(Date.now(),u.country)+'" max="'+upgradeLocalDay(Date.now(),u.country)+'">':'<label>'+esc(t('upgrade.comment'))+'</label><textarea id="upgrade-action-comment" rows="2"></textarea>';
-  document.getElementById('upgrade-action-reject').classList.toggle('hidden',action!=='approve');
+  const fields=document.getElementById('upgrade-action-fields'),confirmBtn=document.getElementById('upgrade-action-confirm');
+  document.getElementById('upgrade-action-summary').innerHTML+=['finance_decide','finance_view','finance_withdraw'].includes(action)?financeReviewHtml(f,u):financeAuditHtml(u);
+  if(action==='finance_view')fields.innerHTML='';
+  if(action==='finance_withdraw')fields.innerHTML='<label>'+esc(t('upgrade.financeWithdrawReason'))+'</label><textarea id="upgrade-action-comment" rows="3"></textarea>';
+  const submitting=action==='collect'||action==='reverse_payment';
+  if(submitting){
+    fields.insertAdjacentHTML('beforeend','<label>'+esc(t('upgrade.financeSelectFlow'))+'</label><select id="upgrade-finance-flow"><option value="">'+esc(t('upgrade.loading'))+'</option></select><small id="upgrade-finance-flow-hint" style="color:var(--text-secondary)"></small>');
+    confirmBtn.disabled=true;const ctx=upgradeContext;
+    if(financeFlowCache)renderFinanceFlowOptions(ctx,financeFlowCache);
+    getFinanceFlows().then(flows=>renderFinanceFlowOptions(ctx,flows)).catch(()=>{if(upgradeContext===ctx){confirmBtn.disabled=true;document.getElementById('upgrade-finance-flow-hint').textContent=t('upgrade.failed');}});
+  }else confirmBtn.disabled=false;
+  confirmBtn.classList.toggle('hidden',action==='finance_view');
+  confirmBtn.textContent=t(submitting?'upgrade.financeSubmit':action==='finance_withdraw'?'upgrade.financeWithdraw':action==='approve'||action==='finance_decide'?'approval.task.approve':'upgrade.confirm');
+  document.getElementById('upgrade-action-reject').classList.toggle('hidden',!['approve','finance_decide'].includes(action));
   m.classList.remove('hidden');
 }
 function closeUpgradeAction(){if(upgradeBusy)return;document.getElementById('upgrade-action-modal').classList.add('hidden');upgradeContext=null;}
@@ -5029,12 +5093,20 @@ async function submitUpgradeAction(decision='approve'){
   if(upgradeBusy||!upgradeContext)return;
   const c=upgradeContext,v=id=>document.getElementById(id)?.value||'';
   const approving=c.action==='approve';
-  const payload=approving?{item_indexes:[c.itemIndex],action:decision,expected_level:c.level,expected_resolution_id:c.resolutionId,comment:v('upgrade-action-comment')}:{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,action:c.action,amount:v('upgrade-action-amount'),reference:v('upgrade-action-ref'),received_date:v('upgrade-action-date'),outbound_date:v('upgrade-action-date'),outbound_reference:v('upgrade-action-ref'),original_disposition:v('upgrade-action-disposition'),original_reference:v('upgrade-action-original'),reason:v('upgrade-action-reverse-reason'),expected_payment_reference:c.paymentReference,expected_payment_confirmed_at:c.paymentConfirmedAt};
+  const financial=c.action==='finance_decide',withdrawing=c.action==='finance_withdraw';
+  if(c.action==='finance_view')return;
+  if((c.action==='collect'||c.action==='reverse_payment')&&!v('upgrade-finance-flow')){showFlash(t('upgrade.errors.UPGRADE_FINANCE_FLOW_REQUIRED'),'warning');return;}
+  if((withdrawing||financial&&decision==='reject')&&!v('upgrade-action-comment').trim()){showFlash(t('upgrade.errors.UPGRADE_FINANCE_COMMENT'),'warning');return;}
+  const payload=financial||withdrawing?{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,action:c.action,expected_finance_id:c.financeId,expected_level:c.financeLevel,decision,comment:v('upgrade-action-comment')}:approving?{item_indexes:[c.itemIndex],action:decision,expected_level:c.level,expected_resolution_id:c.resolutionId,comment:v('upgrade-action-comment')}:{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,action:c.action,finance_flow_id:v('upgrade-finance-flow'),amount:v('upgrade-action-amount'),reference:v('upgrade-action-ref'),received_date:v('upgrade-action-date'),outbound_date:v('upgrade-action-date'),outbound_reference:v('upgrade-action-ref'),original_disposition:v('upgrade-action-disposition'),original_reference:v('upgrade-action-original'),reason:v('upgrade-action-reverse-reason'),expected_payment_reference:c.paymentReference,expected_payment_confirmed_at:c.paymentConfirmedAt};
   upgradeBusy=true;const buttons=document.querySelectorAll('#upgrade-action-modal button');buttons.forEach(b=>b.disabled=true);
   try{
     const resp=await fetch('/api/records/'+encodeURIComponent(c.recordId)+(approving?'/resolution-approval':'/upgrade-execution'),{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});
     const data=await resp.json().catch(()=>({}));if(!resp.ok)throw Error(upgradeError(data.error)||t('upgrade.failed'));
-    _recordsCache=null;_cacheTimestamp=0;upgradeBusy=false;closeUpgradeAction();showFlash(t('upgrade.saved'),'success');
+    if(data.item&&data.resolution){
+      if(Array.isArray(_recordsCache)){const rec=_recordsCache.find(r=>String(r.id)===String(c.recordId));if(rec?.items?.[c.itemIndex])rec.items[c.itemIndex]=data.item;}
+      if(upgradeFinanceOwner===getCurrentUser()?.id){const row=upgradeFinanceRows.find(r=>String(r.record_id)===String(c.recordId)&&Number(r.item_index)===c.itemIndex);if(row)row.resolution=data.resolution;}
+    }else{_recordsCache=null;_cacheTimestamp=0;}
+    upgradeBusy=false;closeUpgradeAction();showFlash(t(c.action==='collect'||c.action==='reverse_payment'?'upgrade.financeSubmitted':'upgrade.saved'),'success');
     if(document.getElementById('page-finance').classList.contains('active'))renderUpgradeFinance();
     else if(document.getElementById('page-approval').classList.contains('active'))renderApproval();
     else if(document.getElementById('page-detail').classList.contains('active'))renderDetail(c.recordId);
@@ -5383,7 +5455,7 @@ async function renderDetail(id){
             <td>${it.quantity||0}</td>
             <td>${esc(displayReturnReason(it.return_reason)||'-')}</td>
             <td>${renderProcessTypeBadge(itemProcessType(it))}</td>
-            <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderUpgradeSummary(it)}${upgradeAction(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'${upgradeAction(it)}')">${esc(t(upgradeAction(it)==='collect'?'upgrade.confirmPayment':'upgrade.confirmOutbound'))}</button>`:''}</td>
+            <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderUpgradeSummary(it)}${canApproveFinance(it)?`<button class="btn btn-primary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'finance_decide')">${esc(t('upgrade.financeReview'))}</button>`:''}${canWithdrawFinance(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'finance_withdraw')">${esc(t('upgrade.financeWithdraw'))}</button>`:''}${upgradeAction(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'${upgradeAction(it)}')">${esc(t(upgradeAction(it)==='collect'?'upgrade.submitPayment':'upgrade.confirmOutbound'))}</button>`:''}</td>
             <td class="cell-date">${it.return_stockin_date?formatDate(it.return_stockin_date):'-'}</td>
             <td class="cell-wrap">${esc(it.fault_description||'-')}</td>
             <td id="detail-item-atts-${i}" data-item-record="${esc(r.id)}" data-item-index="${i}"></td>
@@ -5395,6 +5467,7 @@ async function renderDetail(id){
     ${approvalActionHTML}
     ${historyHTML}
     ${renderProcessLogsHTML(r)}
+    ${(r.items||[]).filter(it=>it.resolution?.upgrade?.finance_approval&&!it.resolution.upgrade.redacted).map(it=>`<div class="detail-section card"><h3>${esc(it.sku_code)} · ${esc(t('upgrade.financeHistory'))}</h3>${financeAuditHtml(it.resolution.upgrade)}</div>`).join('')}
     <div class="detail-section card"><h3>${t('detail.section.time')}</h3>
       <div class="detail-time-grid">
         <div class="detail-item"><span class="detail-label">${t('detail.label.createdAt')}</span><span class="detail-value">${formatDateTime(r.created_at)}</span></div>
@@ -6156,7 +6229,7 @@ async function populateApproverSelects(){
     if (userResp && userResp.ok) {
       _allUsersCache = (await userResp.json()) || [];
     }
-    const enabled = flows.filter(f => f.enabled);
+    const enabled = flows.filter(f => f.enabled && (!f.flow_type||f.flow_type==='return_approval'));
     if (enabled.length === 0) {
       _approvalFlowsCache = [];
       _activeFlowId = '';
@@ -6640,6 +6713,13 @@ function buildApprovalTasks(records, user, tab, typeFilter){
     (record.items||[]).forEach((item,itemIndex)=>{
       const resolution=getItemResolution(item);
       if(!resolution) return;
+      if(typeFilter==='all'||typeFilter==='finance'){
+        const u=resolution.upgrade;
+        for(const f of [...(u?.finance_approval_history||[]),u?.finance_approval].filter(Boolean)){
+          const pending=f===u.finance_approval&&canApproveFinance(item),done=(f.history||[]).some(h=>String(h.operator_id)===String(user?.id));
+          if((tab==='pending'&&pending)||(tab==='done'&&done)||(tab==='all'&&(pending||done)))addTask({key:'finance:'+record.id+':'+itemIndex+':'+f.id,type:'finance',record,item,itemIndex,finance:f,pending,submittedAt:f.submitted_at});
+        }
+      }
       const resolutionPending=canApproveResolution(item);
       const resolutionDone=(resolution.approval_history||[]).some(h=>String(h.operator_id)===String(user?.id));
       if((typeFilter==='all'||typeFilter==='resolution')&&((tab==='pending'&&resolutionPending)||(tab==='done'&&resolutionDone)||(tab==='all'&&(resolutionPending||resolutionDone)))){
@@ -6651,6 +6731,7 @@ function buildApprovalTasks(records, user, tab, typeFilter){
 }
 function approvalTaskStatus(task){
   if(task.pending) return t('approval.task.pending');
+  if(task.type==='finance')return t('upgrade.financeState.'+task.finance.status);
   if(task.type==='resolution'){
     const r=getItemResolution(task.item);
     return r?.status==='rejected'?t('approval.flow.rejected'):r?.status==='approved'?t('approval.flow.completed'):t('approval.task.processed');
@@ -6751,14 +6832,14 @@ async function renderApproval(){
   }else{
     let html=`<div class="table-container"><table class="data-table"><thead><tr><th>${t('approval.col.type')}</th><th>${t('list.col.id')}</th><th>${t('approval.col.item')}</th><th>${t('approval.col.initiator')}</th><th>${t('approval.col.currentLevel')}</th><th>${t('approval.col.createdAt')}</th><th>${t('approval.col.status')}</th><th>${t('approval.col.actions')}</th></tr></thead><tbody>`;
     pageTasks.forEach(task=>{
-      const r=task.record, resolution=getItemResolution(task.item), isResolution=task.type==='resolution';
-      const itemText=isResolution?(task.item?.sku_code||t('approval.task.item')):t('approval.task.wholeRecord');
-      const upgradeSummary=isResolution?renderUpgradeSummary(task.item):'';
-      const level=isResolution?(resolution?.current_approval_level? t('approval.levelPrefix',{level:resolution.current_approval_level}):'-'):approvalTaskApprover(task);
-      const action=isResolution&&task.pending
+      const r=task.record, resolution=getItemResolution(task.item), isFinance=task.type==='finance',isResolution=task.type==='resolution';
+      const itemText=(isResolution||isFinance)?(task.item?.sku_code||t('approval.task.item')):t('approval.task.wholeRecord');
+      const upgradeSummary=(isResolution||isFinance)?renderUpgradeSummary(task.item):'';
+      const level=isFinance?(task.finance.current_level?t('approval.levelPrefix',{level:task.finance.current_level}):'-'):isResolution?(resolution?.current_approval_level? t('approval.levelPrefix',{level:resolution.current_approval_level}):'-'):approvalTaskApprover(task);
+      const action=isFinance?`<button class="btn ${task.pending?'btn-primary':'btn-secondary'} btn-sm" onclick="event.stopPropagation();openUpgradeAction('${escAttr(String(r.id))}',${task.itemIndex},'${task.pending?'finance_decide':'finance_view'}','${escAttr(task.finance.id)}')">${t(task.pending?'upgrade.financeReview':'list.action.view')}</button>`:isResolution&&task.pending
         ? `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();approveResolutionItem('${escAttr(String(r.id))}',${task.itemIndex})">${t('approval.task.approve')}</button>`
         : `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();showPage('detail','${escAttr(String(r.id))}')">${t('list.action.view')}</button>`;
-      html+=`<tr class="row-clickable" onclick="showPage('detail','${escAttr(String(r.id))}')"><td><span class="ps-badge ${isResolution?'ps-resolution':'ps-approval'}">${isResolution?t('approval.type.resolution'):t('approval.type.return')}</span></td><td class="cell-id">${esc(String(r.id))}</td><td>${esc(itemText)}${upgradeSummary}</td><td>${esc(r.submitter_name||'-')}</td><td>${esc(level)}</td><td class="cell-date">${formatDateTime(task.submittedAt||r.created_at)}</td><td>${esc(approvalTaskStatus(task))}</td><td class="cell-actions">${action}</td></tr>`;
+      html+=`<tr class="row-clickable" onclick="showPage('detail','${escAttr(String(r.id))}')"><td><span class="ps-badge ${isFinance||isResolution?'ps-resolution':'ps-approval'}">${isFinance?t('upgrade.financeApproval'):isResolution?t('approval.type.resolution'):t('approval.type.return')}</span></td><td class="cell-id">${esc(String(r.id))}</td><td>${esc(itemText)}${upgradeSummary}</td><td>${esc(isFinance?task.finance.submitted_by_name:r.submitter_name||'-')}</td><td>${esc(level)}</td><td class="cell-date">${formatDateTime(task.submittedAt||r.created_at)}</td><td>${esc(approvalTaskStatus(task))}</td><td class="cell-actions">${action}</td></tr>`;
     });
     area.innerHTML=html+'</tbody></table></div>';
   }
@@ -9064,13 +9145,13 @@ function _afRenderPage() {
   h += '<div class="af-card">';
   h += '<div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">';
   h += '<span style="font-size:15px;font-weight:600">' + t('approvalFlows.listTitle') + '</span>';
-  h += '<span style="font-size:12px;color:var(--text-muted)">' + t('approvalFlows.listHint') + '</span>';
+  h += '<div style="display:flex;align-items:center;gap:10px"><span style="font-size:12px;color:var(--text-muted)">' + t('approvalFlows.listHint') + '</span><button class="af-btn af-btn-primary af-btn-sm" onclick="createFinanceApprovalFlow(this)">'+esc(t('upgrade.financeNewFlow'))+'</button></div>';
   h += '</div>';
   h += '<table class="af-table"><thead><tr><th>' + t('approvalFlows.col.name') + '</th><th>' + t('approvalFlows.col.flowType') + '</th><th>' + t('approvalFlows.col.scope') + '</th><th>' + t('approvalFlows.col.level') + '</th><th>' + t('approvalFlows.col.status') + '</th><th>' + t('approvalFlows.col.actions') + '</th></tr></thead><tbody>';
   _afFlows.forEach((f, i) => {
     h += '<tr class="' + (i === _afCurrentIdx ? 'selected' : '') + '" onclick="selectFlow(' + i + ')">';
     h += '<td style="font-weight:600">' + esc(f.id === 'flow_standard' ? t('form.flow.defaultName') : f.name) + '</td>';
-    h += '<td>' + esc(f.flow_type === 'resolution_approval' ? t('approvalFlows.flowType.resolution') : t('approvalFlows.flowType.return')) + '</td>';
+    h += '<td>' + esc(f.flow_type==='finance_approval'?t('upgrade.financeApproval'):f.flow_type === 'resolution_approval' ? t('approvalFlows.flowType.resolution') : t('approvalFlows.flowType.return')) + '</td>';
     h += '<td>' + esc((f.id === 'flow_standard' && f.scope === '全部售后记录') ? t('form.flow.defaultScope') : (f.scope || '-')) + '</td>';
     h += '<td>' + (f.nodes ? f.nodes.length : 0) + ' ' + t('approvalFlows.levelUnit') + '</td>';
     h += '<td><span class="af-badge ' + (f.enabled ? 'af-badge-on' : 'af-badge-off') + '">' + (f.enabled ? t('approvalFlows.status.enabled') : t('approvalFlows.status.disabled')) + '</span></td>';
@@ -9110,6 +9191,7 @@ function _afRenderPage() {
     h += '<select class="af-config-select" id="af-flow-type" onchange="updateFlowField(\'flow_type\',this.value)" style="max-width:400px">';
     h += '<option value="return_approval"' + ((flow.flow_type || 'return_approval') === 'return_approval' ? ' selected' : '') + '>' + t('approvalFlows.flowType.return') + '</option>';
     h += '<option value="resolution_approval"' + (flow.flow_type === 'resolution_approval' ? ' selected' : '') + '>' + t('approvalFlows.flowType.resolution') + '</option>';
+    if(flow.id!=='flow_standard')h += '<option value="finance_approval"' + (flow.flow_type==='finance_approval'?' selected':'') + '>' + t('upgrade.financeApproval') + '</option>';
     h += '</select></div>';
 
     // 注：全局“抄送设置”已移除（AFTERSALES-CC-COMPLETION-01），改为流程图最右侧“审批完成”结束节点内配置。
@@ -9166,7 +9248,7 @@ function _afRenderPage() {
 }
 
 function _afRenderNodeConfig(node, idx, total) {
-  const users = _afUsersWithPerm(node.permission);
+  const users = _afUsersWithPerm(node.permission).filter(u=>_afFlows[_afCurrentIdx]?.flow_type!=='finance_approval'||(()=>{const r=_afRoles.find(r=>r.id===u.role_id),p=normalizePermissions(r?.permissions||[]);return p.includes('record_view')&&(r?.id==='role_admin'||p.includes('resolution_finance_confirm'));})());
   const _curFlow = _afFlows[_afCurrentIdx];
   const _isStd = _curFlow && _curFlow.id === 'flow_standard';
   const nodeTitleDisplay = _isStd
@@ -9444,7 +9526,7 @@ async function saveFlow() {
   const _isStd = flow.id === 'flow_standard';
   const _saveName = (_isStd && flow._dirty && flow._canonical && !flow._dirty.name) ? flow._canonical.name : flow.name;
   const _saveScope = (_isStd && flow._dirty && flow._canonical && !flow._dirty.scope) ? flow._canonical.scope : flow.scope;
-  const _saveFlowType = flow.flow_type === 'resolution_approval' ? 'resolution_approval' : 'return_approval';
+  const _saveFlowType = ['resolution_approval','finance_approval'].includes(flow.flow_type)?flow.flow_type:'return_approval';
   const _saveNodes = _isStd
     ? (flow.nodes || []).map(n => Object.assign({}, n, { title: (n._dirty && n._canonical && !n._dirty.title) ? n._canonical.title : n.title }))
     : (flow.nodes || []);
@@ -9455,16 +9537,27 @@ async function saveFlow() {
       body: JSON.stringify({ name: _saveName, flow_type: _saveFlowType, scope: _saveScope, enabled: flow.enabled, nodes: _saveNodes, cc_users: flow.cc_users || [] })
     });
     if (resp.ok) {
-      alert('保存成功');
+      financeFlowCache=null;showFlash(t('upgrade.saved'),'success');
     } else {
       const err = await resp.json();
-      alert('保存失败: ' + (err.error || '未知错误'));
+      showFlash(upgradeError(err.error)||t('upgrade.failed'),'danger');
     }
   } catch (e) {
-    alert('保存失败: ' + e.message);
+    showFlash(e.message||t('upgrade.failed'),'danger');
   }
 }
 
+async function createFinanceApprovalFlow(btn){
+ if(btn?.disabled)return;
+ if(btn)btn.disabled=true;
+ try{
+   const resp=await fetch('/api/approval-flows',{method:'POST',headers:getAuthHeaders(),body:JSON.stringify({name:t('upgrade.financeDefaultName'),flow_type:'finance_approval',scope:t('upgrade.financeDefaultScope'),enabled:false,nodes:[{title:'',permission:'approval_level1',approver_id:''}],cc_users:[]})});
+   const data=await resp.json();if(!resp.ok)throw Error(upgradeError(data.error)||t('upgrade.failed'));
+   financeFlowCache=null;await renderApprovalFlows();
+   const idx=_afFlows.findIndex(f=>f.id===data.id);if(idx>=0)selectFlow(idx);
+   showFlash(t('upgrade.financeDraftCreated'),'success');
+ }catch(e){showFlash(e.message||t('upgrade.failed'),'danger');}finally{if(btn)btn.disabled=false;}
+}
 async function createApprovalFlow() {
   const standard = _afFlows.find(f => f.id === 'flow_standard') || _afFlows[0];
   if (!standard) { alert('未找到标准审批流，无法复制'); return; }

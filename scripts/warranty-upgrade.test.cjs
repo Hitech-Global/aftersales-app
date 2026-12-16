@@ -54,3 +54,35 @@ test('erroneous payment confirmation reversal preserves audit and rejects stale 
  advanceUpgrade(i,'complete',complete,operator,now);
  code(()=>advanceUpgrade(i,'reverse_payment',{...revoke,expected_payment_reference:'TX-002',expected_payment_confirmed_at:'2026-12-16T08:02:00Z'},finance,now),'UPGRADE_INVALID_STATE');
 });
+
+test('finance flow supports one to three distinct eligible approvers with backup and applicant exclusion',()=>{
+ const f=require('../finance-approval');
+ const actors=[{id:'a',finance:true,permissions:['approval_level1']},{id:'b',finance:true,permissions:['approval_level2']},{id:'c',finance:true,permissions:['approval_level3']},{id:'backup',finance:true,permissions:['approval_level1']},{id:'non-finance',finance:false,permissions:['approval_level1']}];
+ const nodes=[{approver_id:'a',backup_approver_id:'backup',permission:'approval_level1'},{approver_id:'b',permission:'approval_level2'},{approver_id:'c',permission:'approval_level3'}];
+ assert.equal(f.snapshotNodes(nodes,actors,'a')[0].approver_id,'backup');assert.equal(f.snapshotNodes(nodes,actors,'applicant').length,3);
+ assert.equal(f.snapshotNodes(nodes.slice(0,1),actors,'applicant').length,1);
+ code(()=>f.snapshotNodes([{approver_id:'non-finance'}],actors,'applicant'),'UPGRADE_FINANCE_FLOW_INVALID');
+ code(()=>f.snapshotNodes([nodes[0],{...nodes[0],backup_approver_id:''}],actors,'applicant'),'UPGRADE_FINANCE_FLOW_INVALID');
+});
+test('single-level approval confirms funds once, stale and self-approval rejected',()=>{
+ const f=require('../finance-approval'),i=item();
+ const a={id:'reviewer',finance:true,permissions:['approval_level1']};
+ const flow={id:'f',name:'Finance'},nodes=f.snapshotNodes([{approver_id:'reviewer'}],[a],operator.id);
+ const task=f.submit(i,'collect',collect,operator,flow,nodes,now);
+ assert.equal(i.resolution.upgrade.payment,null);
+ const payload={expected_finance_id:task.id,expected_level:1,decision:'approve'};
+ code(()=>f.decide(i,payload,{...operator,finance:true,permissions:['approval_level1']},now),'UPGRADE_FORBIDDEN');
+ f.decide(i,payload,a,now);assert.equal(i.resolution.upgrade.payment.amount_minor,343500);assert.equal(task.status,'approved');
+ code(()=>f.decide(i,payload,a,now),'UPGRADE_INVALID_STATE');
+});
+test('withdrawal preserves history, releases pending and permits resubmission without altering balances',()=>{
+ const f=require('../finance-approval'),i=item();
+ const a={id:'reviewer',finance:true,permissions:['approval_level1']};
+ const flow={id:'f',name:'Finance'},nodes=f.snapshotNodes([{approver_id:'reviewer'}],[a],operator.id);
+ const task=f.submit(i,'collect',collect,operator,flow,nodes,now);
+ const payload={expected_finance_id:task.id,expected_level:1,comment:'Mistaken reference'};
+ code(()=>f.withdraw(i,payload,finance,now),'UPGRADE_FORBIDDEN');
+ f.withdraw(i,payload,operator,now);assert.equal(task.status,'withdrawn');assert.equal(i.resolution.upgrade.payment,null);
+ const next=f.submit(i,'collect',collect,operator,flow,nodes,now);assert.notEqual(next.id,task.id);
+ assert.equal(i.resolution.upgrade.finance_approval_history[0].withdrawal.reason,'Mistaken reference');
+});

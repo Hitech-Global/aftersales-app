@@ -2,11 +2,17 @@
 // Headless Chrome smoke test; real frontend, isolated fake HTTP data, no production requests.
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),os=require('node:os'),{spawn}=require('node:child_process'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const model=require('../warranty-upgrade');
+const finance=require('../finance-approval');
 const root=path.join(__dirname,'..'),version=require('../package.json').version;
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'aftersales-chrome-'));
 const delay=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>new Date().toISOString();
 const perms=['record_view','record_create','record_edit','record_delete','record_import','record_export','product_view','product_create','product_edit','product_delete','product_import','product_export','approval_level1','approval_level2','approval_level3','user_manage','role_manage','system_config','resolution_finance_confirm'];
 const admin={id:'test-admin',username:'isolated-admin',name:'Isolated Admin',roleId:'role_admin',role_id:'role_admin',status:'active',permissions:perms};
+const reviewer1={...admin,id:'test-reviewer-1',name:'Reviewer 1'},reviewer2={...admin,id:'test-reviewer-2',name:'Reviewer 2'};
+let activeUser=admin;
+const financeFlow={id:'test-finance',name:'Finance flow',flow_type:'finance_approval',enabled:true,nodes:[{approver_id:reviewer1.id,permission:'approval_level1'},{approver_id:reviewer2.id,permission:'approval_level2'}]};
+const createdFlows=[];
+const returnFlow={id:'test-return',name:'Return flow',flow_type:'return_approval',enabled:true,nodes:[{approver_id:admin.id,permission:'approval_level1'}]};
 const products=[{id:'p1',sku_code:'G831',brand:'Redragon',status:'active',country:'ID'},{id:'p2',sku_code:'G821',brand:'Redragon',status:'active',country:'ID'}];
 const original={platform:'shopee',shop_customer:'OS',sku_code:'G831',quantity:1,return_reason:'硬件故障',fault_description:'Test fault',process_type:'rma',process_progress:'pending',process_status:'待RMA'};
 const details={replacement_sku:'G821',original_unit_price:'653400',replacement_unit_price:'996900',customer_confirmation:'TEST-CUSTOMER',original_disposition:'returned'};
@@ -21,15 +27,15 @@ const server=http.createServer(async(req,res)=>{
  function json(data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));}
  if(req.method==='GET'){
   if(p==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(html);}
-  if(p==='/api/auth/me')return json({success:true,user:admin,csrfToken:'test-token'});
+  if(p==='/api/auth/me')return json({success:true,user:activeUser,csrfToken:'test-token'});
   if(p==='/api/db/status')return json({connected:true});
   if(p==='/api/version')return json({version});
-  if(p==='/api/users')return json([admin]);
+  if(p==='/api/users')return json([admin,reviewer1,reviewer2]);
   if(p==='/api/roles')return json([{id:'role_admin',name:'Administrator',permissions:perms,system:true}]);
   if(p==='/api/products')return json(products);
   if(p==='/api/records')return json(records);
   if(p==='/api/records/cc')return json([]);
-  if(p==='/api/approval-flows')return json([flow]);
+  if(p==='/api/approval-flows')return json([financeFlow,flow,returnFlow,...createdFlows].filter(f=>!url.searchParams.get('flow_type')||f.flow_type===url.searchParams.get('flow_type')));
   if(p==='/api/auth/feishu/status')return json({enabled:true,configured:true});
   if(p==='/api/upgrade-finance')return json(records.flatMap(r=>r.items.map((i,index)=>({record_id:r.id,item_index:index,country:r.country,brand:r.brand,resolution:i.resolution})).filter(x=>x.resolution?.status==='approved')).filter(r=>!url.searchParams.get('country')||r.country===url.searchParams.get('country')));
   if(p.startsWith('/api/'))return json([]);
@@ -40,6 +46,7 @@ const server=http.createServer(async(req,res)=>{
  let body='';for await(const c of req)body+=c;let data={};try{data=JSON.parse(body||'{}');}catch(e){}
  requests.push({p,data});
  try{
+  if(p==='/api/approval-flows'&&req.method==='POST'){const f={...data,id:'created-finance-'+createdFlows.length};createdFlows.push(f);return json(f);}
   if(p==='/api/records/resolution-approval'){
     const input=data.items[0],r=records.find(r=>r.id===input.record_id),i=r.items[input.item_index];
     assert.equal(input.resolution_type,'warranty_upgrade_topup');assert.equal(input.upgrade.replacement_sku,'G821');assert.equal(input.upgrade.original_disposition,'returned');
@@ -49,7 +56,14 @@ const server=http.createServer(async(req,res)=>{
   if(match){const r=records.find(r=>r.id===match[1]),i=r.items[data.item_index??data.item_indexes[0]];
     assert.equal(data.expected_resolution_id,i.resolution.resolution_id);
     if(match[2]==='resolution-approval'){assert.equal(data.expected_level,1);i.resolution.status=data.action==='approve'?'approved':'rejected';i.resolution.approved_at=now();i.resolution.current_approval_level=0;return json({success:true});}
-    model.advanceUpgrade(i,data.action,data,{id:admin.id,name:admin.name,finance:true,edit:true},now());return json({success:true,resolution:i.resolution});
+    const actor={...activeUser,finance:true,edit:true};
+    if(data.action==='collect'||data.action==='reverse_payment'){
+      assert.equal(data.finance_flow_id,financeFlow.id);
+      const approvers=finance.snapshotNodes(financeFlow.nodes,[{...reviewer1,finance:true},{...reviewer2,finance:true}],actor.id);
+      finance.submit(i,data.action,data,actor,financeFlow,approvers,now());
+    }else if(data.action==='finance_decide'){finance.decide(i,data,actor,now());}else if(data.action==='finance_withdraw'){finance.withdraw(i,data,actor,now());}
+    else {assert.ok(!finance.pending(i.resolution.upgrade),'pending approval blocks dispatch');model.advanceUpgrade(i,data.action,data,actor,now());}
+    return json({success:true,resolution:i.resolution,item:i});
   }
   return json({success:true});
  }catch(e){return json({error:e.message},e.status||400);}
@@ -70,27 +84,67 @@ async function main(){
  const ev=async expression=>{const r=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;};
  const wait=async(expression,label)=>{for(let i=0;i<150;i++){if(await ev(expression))return;await delay(100);}throw Error('Timeout '+label+'; page errors: '+errors.join(' | '));};
  const check=async(expression,label)=>{assert.ok(await ev(expression),label);console.log('PASS',label);};
+ const switchActor=async u=>{activeUser=u;await ev("bootstrapSession()");await ev("_recordsCache=null;_cacheTimestamp=0");};
+ const approveFinance=async()=>{
+   for(const [level,user] of [[1,reviewer1],[2,reviewer2]]){
+     await switchActor(user);await ev("showPage('approval');document.getElementById('appr-type').value='finance';renderApproval()");
+     await wait("document.getElementById('approval-table-area').textContent.includes('RMA-20261216-0001')",'finance approval task '+level);
+     await check("document.getElementById('approval-table-area').querySelectorAll('button.btn-primary').length===1",'one finance pending task at level '+level);
+     await ev("document.getElementById('approval-table-area').querySelector('button.btn-primary').click()");
+     await wait("!document.getElementById('upgrade-action-modal').classList.contains('hidden')",'review opens');
+     await check("document.getElementById('upgrade-action-summary').textContent.includes('Finance flow') && document.getElementById('upgrade-action-summary').textContent.includes('343,500')",'review displays approved amount and flow');
+     await ev("submitUpgradeAction('approve')");
+     await wait("document.getElementById('upgrade-action-modal').classList.contains('hidden')",'finance approval submitted');
+     if(level===1)assert.equal(records[0].items[0].resolution.upgrade.finance_approval.status,'pending');
+   }
+   await switchActor(admin);await ev("showPage('finance')");
+ };
  await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Page.navigate',{url});
  await wait("!!document.querySelector('.sidebar-item[data-page=finance]')",'finance navigation');
- await ev("switchLanguage('en-US')");await ev("showPage('finance')");
+ await ev("switchLanguage('en-US')");await ev("showPage('approval-flows')");
+ await wait("!!document.querySelector('button[onclick=\"createFinanceApprovalFlow(this)\"]')",'new finance flow button');
+ await ev("document.querySelector('button[onclick=\"createFinanceApprovalFlow(this)\"]').click()");
+ await wait("document.getElementById('af-flow-type')?.value==='finance_approval'&&_afFlows[_afCurrentIdx]?.id.startsWith('created-finance')",'disabled finance draft created');
+ await ev("selectFlowNode(0)");await check("!!document.querySelector('.af-config-panel') && _afFlows[_afCurrentIdx].enabled===false",'finance node editor and disabled draft');
+ await ev("showPage('finance')");
  await wait("document.getElementById('upgrade-finance-table').textContent.includes('RMA-20261216-0001')",'finance data');
  await check("document.getElementById('upgrade-finance-summary').textContent.includes('343,500')",'finance summary exact amount');
  await check("!document.getElementById('upgrade-finance-export').classList.contains('hidden')",'authorized CSV export button');
  await ev("openUpgradeAction('RMA-20261216-0001',0,'collect')");
  await check("document.getElementById('upgrade-action-amount').value==='343500' && !!document.getElementById('upgrade-action-date').value && getComputedStyle(document.getElementById('upgrade-action-reject')).display==='none'",'collection modal amount/date and hidden reject');
+ await wait("document.getElementById('upgrade-finance-flow').value==='test-finance'",'finance flow default');
  await ev("document.getElementById('upgrade-action-ref').value='TEST-BANK-001'; submitUpgradeAction()");
- await wait("document.getElementById('upgrade-action-modal').classList.contains('hidden') && document.getElementById('upgrade-finance-table').textContent.includes('TEST-BANK-001')",'collection success refresh');
+ await wait("document.getElementById('upgrade-action-modal').classList.contains('hidden') && document.getElementById('upgrade-finance-table').textContent.includes('Payment approval pending')",'receipt submitted for review');
+ assert.equal(records[0].items[0].resolution.upgrade.payment,null);
+ await check("document.getElementById('upgrade-finance-summary').textContent.includes('Outstanding: IDR 343,500')",'pending receipt is not counted as paid');
+ await ev("openUpgradeAction('RMA-20261216-0001',0,'finance_withdraw')");
+ await check("!!document.getElementById('upgrade-action-comment')",'withdrawal form opens');
+ await ev("document.getElementById('upgrade-action-comment').value='Incorrect input';submitUpgradeAction()");
+ await wait("document.getElementById('upgrade-finance-table').textContent.includes('Finance request withdrawn')",'withdrawal releases request');
+ await ev("openUpgradeAction('RMA-20261216-0001',0,'collect')");
+ await wait("document.getElementById('upgrade-finance-flow').value==='test-finance'",'resubmit flow');
+ await ev("document.getElementById('upgrade-action-ref').value='TEST-BANK-001';submitUpgradeAction()");
+ await wait("document.getElementById('upgrade-finance-table').textContent.includes('Payment approval pending')",'resubmitted receipt');
+ await approveFinance();
+ await wait("document.getElementById('upgrade-finance-table').textContent.includes('TEST-BANK-001')",'terminal approval refresh');
  await check("document.getElementById('upgrade-finance-summary').textContent.includes('Outstanding: IDR 0')",'outstanding updates to zero');
  const csv=await ev("(async()=>{const saved=URL.createObjectURL,click=HTMLAnchorElement.prototype.click,revoke=URL.revokeObjectURL;let blob;URL.createObjectURL=b=>{blob=b;return 'blob:test'};URL.revokeObjectURL=()=>{};HTMLAnchorElement.prototype.click=()=>{};try{exportUpgradeFinance();return await blob.text();}finally{URL.createObjectURL=saved;URL.revokeObjectURL=revoke;HTMLAnchorElement.prototype.click=click;}})()");
  assert.ok(csv.includes('Actual receipt date')&&csv.includes('343500')&&csv.includes('TEST-BANK-001'));console.log('PASS CSV export content');
  await ev("openUpgradeAction('RMA-20261216-0001',0,'reverse_payment')");
  await check("document.getElementById('upgrade-action-fields').textContent.includes('does not refund')",'correction warning');
+ await wait("document.getElementById('upgrade-finance-flow').value==='test-finance'",'reversal approval flow');
  await ev("document.getElementById('upgrade-action-reverse-reason').value='Wrong reference';submitUpgradeAction()");
- await wait("document.getElementById('upgrade-action-modal').classList.contains('hidden')&&document.getElementById('upgrade-finance-summary').textContent.includes('Outstanding: IDR 343,500')",'receipt correction updates balance');
+ await wait("document.getElementById('upgrade-action-modal').classList.contains('hidden')&&document.getElementById('upgrade-finance-table').textContent.includes('Payment correction approval pending')",'reversal pending');
+ assert.equal(records[0].items[0].resolution.upgrade.payment.reference,'TEST-BANK-001');
+ await approveFinance();
+ await wait("document.getElementById('upgrade-finance-summary').textContent.includes('Outstanding: IDR 343,500')",'approved receipt correction updates balance');
  assert.equal(records[0].items[0].resolution.upgrade.payment_history[0].payment.reference,'TEST-BANK-001');
  await ev("openUpgradeAction('RMA-20261216-0001',0,'collect')");
+ await wait("document.getElementById('upgrade-finance-flow').value==='test-finance'",'re-collection flow');
  await ev("document.getElementById('upgrade-action-ref').value='TEST-BANK-002';submitUpgradeAction()");
- await wait("document.getElementById('upgrade-action-modal').classList.contains('hidden')&&document.getElementById('upgrade-finance-table').textContent.includes('TEST-BANK-002')",'re-collection');
+ await wait("document.getElementById('upgrade-action-modal').classList.contains('hidden')&&document.getElementById('upgrade-finance-table').textContent.includes('Payment approval pending')",'re-collection pending');
+ await approveFinance();
+ await wait("document.getElementById('upgrade-finance-table').textContent.includes('TEST-BANK-002')",'re-collection approved');
 
  await ev("switchLanguage('id-ID')");
  await wait("document.getElementById('upgrade-finance-table').textContent.includes('Sudah dibayar')",'Indonesian finance translation');
@@ -102,7 +156,7 @@ async function main(){
  await check("getComputedStyle(document.getElementById('upgrade-fields')).display!=='none' && document.getElementById('upgrade-preview').textContent.includes('343500')",'new form auto-calculates top-up');
  await ev("submitBatchProcess()");
  await wait("document.getElementById('batch-process-modal').classList.contains('hidden')",'submit resolution');
- await ev("showPage('approval'); approveResolutionItem('RMA-20261216-0003',0)");
+ await ev("showPage('approval');document.getElementById('appr-type').value='all'; approveResolutionItem('RMA-20261216-0003',0)");
  await wait("!document.getElementById('upgrade-action-modal').classList.contains('hidden')",'upgrade review modal');
  await check("document.getElementById('upgrade-action-summary').textContent.includes('G821')&&getComputedStyle(document.getElementById('upgrade-action-reject')).display!=='none'",'review shows SKU and decision buttons');
  await ev("submitUpgradeAction('approve')");
