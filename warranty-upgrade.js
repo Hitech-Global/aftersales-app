@@ -79,7 +79,7 @@ function redactRecord(record,actor){
     if(!isUpgrade(r)||!u)return item;
     if((r.approvers||[]).some(a=>a.approver_id===actor.id&&perms.includes(a.permission)))return item;
     const {previous_attempts,remark,attachments,approval_history,...safe}=r;
-    return {...item,resolution:{...safe,approval_history:(approval_history||[]).map(({comment,...h})=>h),upgrade:{redacted:true,original_sku:u.original_sku,replacement_sku:u.replacement_sku,quantity:u.quantity,country:u.country,currency:u.currency,requires_payment:u.due_minor>0,payment_confirmed:!!u.payment,approved_original_disposition:u.approved_original_disposition}}};
+    return {...item,resolution:{...safe,approval_history:(approval_history||[]).map(({comment,...h})=>h),upgrade:{redacted:true,original_sku:u.original_sku,replacement_sku:u.replacement_sku,quantity:u.quantity,country:u.country,currency:u.currency,requires_payment:u.due_minor>0,payment_confirmed:!!u.payment,finance_status:u.finance_approval?.status,finance_type:u.finance_approval?.type,approved_original_disposition:u.approved_original_disposition}}};
   })};
 }
 module.exports={TYPES,isUpgrade,minor,buildUpgrade,advanceUpgrade,fail,redactRecord,businessDate,localDay};

@@ -18,6 +18,7 @@ const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/cl
 const { query, getPool, initDatabase } = require('./db');
 
 const warrantyUpgrade = require('./warranty-upgrade');
+const financeApproval = require('./finance-approval');
 
 const AFTERSALES_COUNTRIES = new Set(['ID', 'MY', 'TH', 'SG']);
 function normalizeAftersalesCountry(value) {
@@ -918,12 +919,14 @@ app.post('/api/roles', requireApiPermission('role_manage'), async (req, res) => 
 // ---- 售后记录 API ----
 
 // 根据 approval_flow_id 展开为 approver_level1/2/3 字段
-async function resolveFlowApprovers(flowId) {
+async function resolveFlowApprovers(flowId,returnOnly=false) {
   if (!flowId) return null;
   try {
-    const { rows } = await query('SELECT id, name, nodes FROM approval_flows WHERE id = $1', [flowId]);
+    const { rows } = await query('SELECT id, name, nodes, flow_type FROM approval_flows WHERE id = $1', [flowId]);
     if (!rows.length) return { _deleted: true };
     const flow = rows[0];
+    if(returnOnly&&flow.flow_type&&flow.flow_type!=='return_approval')return {_wrong_type:true};
+    if(flow.flow_type==='finance_approval')return {_deleted:true};
     const nodes = typeof flow.nodes === 'string' ? JSON.parse(flow.nodes || '[]') : (flow.nodes || []);
     // 查所有相关用户拿到 name
     const ids = [...new Set(nodes.slice(0, 3).map(n => n.approver_id).filter(Boolean))];
@@ -1290,7 +1293,8 @@ app.post('/api/records', requireApiPermission('record_create'), async (req, res)
     let flowLevel3Id = approver_level3_id, flowLevel3Name = approver_level3_name;
     let flowName = '';
     if (approval_flow_id) {
-      const expanded = await resolveFlowApprovers(approval_flow_id);
+      const expanded = await resolveFlowApprovers(approval_flow_id,true);
+      if(expanded?._wrong_type)return res.status(400).json({error:'UPGRADE_FINANCE_FLOW_INVALID'});
       if (expanded && !expanded._deleted) {
         flowLevel1Id = expanded.approver_level1_id;
         flowLevel1Name = expanded.approver_level1_name;
@@ -1341,7 +1345,8 @@ app.put('/api/records/:id', requireApiPermission('record_edit'), async (req, res
     let flowLevel3Id = approver_level3_id, flowLevel3Name = approver_level3_name;
     let flowName;
     if (approval_flow_id !== undefined) {
-      const expanded = await resolveFlowApprovers(approval_flow_id);
+      const expanded = await resolveFlowApprovers(approval_flow_id,true);
+      if(expanded?._wrong_type)return res.status(400).json({error:'UPGRADE_FINANCE_FLOW_INVALID'});
       if (expanded && !expanded._deleted) {
         flowLevel1Id = expanded.approver_level1_id;
         flowLevel1Name = expanded.approver_level1_name;
@@ -1969,6 +1974,42 @@ app.post('/api/records/:id/resolution-execution', requireApiPermission('record_e
   }finally{client.release();}
 });
 
+
+async function financeActor(userId){
+  const u=await loadCurrentUser(userId);
+  return u?{id:u.id,name:u.name,permissions:u.permissions||[],finance:(u.permissions||[]).includes('record_view')&&(u.roleId==='role_admin'||(u.permissions||[]).includes('resolution_finance_confirm'))}:null;
+}
+async function financeFlowSnapshot(flow,submitter){
+  const nodes=parseJsonValue(flow.nodes,[]);
+  if(!Array.isArray(nodes)||nodes.length<1||nodes.length>3||nodes.some(n=>!n||typeof n!=='object'))warrantyUpgrade.fail('UPGRADE_FINANCE_FLOW_INVALID');
+  const ids=[...new Set(nodes.flatMap(n=>[n.approver_id,n.backup_approver_id]).filter(Boolean))];
+  const actors=(await Promise.all(ids.map(financeActor))).filter(Boolean);
+  return financeApproval.snapshotNodes(nodes,actors,submitter);
+}
+async function reserveFinanceReference(client,u,reference,recordId,index){
+  await client.query("SELECT pg_advisory_xact_lock(hashtext('warranty-upgrade-payment'),hashtext($1))",[u.country+':'+reference.toLowerCase()]);
+  const dup=await client.query(`SELECT 1 FROM aftersales_records r CROSS JOIN LATERAL
+    jsonb_array_elements(CASE WHEN jsonb_typeof(r.items)='array' THEN r.items ELSE '[]'::jsonb END) WITH ORDINALITY AS i(v,n)
+    WHERE r.country=$1 AND NOT (r.id=$3 AND i.n=$4+1) AND
+    (lower(i.v->'resolution'->'upgrade'->'payment'->>'reference')=lower($2)
+     OR (i.v->'resolution'->'upgrade'->'finance_approval'->>'status'='pending'
+     AND i.v->'resolution'->'upgrade'->'finance_approval'->>'type'='collect'
+     AND lower(i.v->'resolution'->'upgrade'->'finance_approval'->'request'->>'reference')=lower($2))) LIMIT 1`,[u.country,reference,recordId,index]);
+  if(dup.rows.length)warrantyUpgrade.fail('UPGRADE_DUPLICATE_PAYMENT',409);
+}
+async function notifyFinanceApproval(recordId,f){
+  if(!feishuConfigured)return;
+  const ids=f.status==='pending'?[f.approvers.find(a=>a.level===f.current_level)?.approver_id]:[f.submitted_by,...(f.status==='approved'?(f.cc_users||[]).map(u=>u.id):[])];
+  const token=await getTenantAccessToken();if(!token.token)throw Error('Finance notification token unavailable');
+  const users=await resolveApproversForNotify([...new Set(ids.filter(Boolean))].map(id=>({id})));
+  const title=f.type==='collect'?'After-sales payment approval':'After-sales payment correction approval';
+  for(const user of users){
+    const receiver=getFeishuReceiver(user);if(!receiver){console.warn('[Finance approval] recipient not bound',user.id);continue;}
+    const result=await sendFeishuInteractiveMessage({token:token.token,receiver,recipientName:user.name,context:{type:'finance_approval',recordId,financeId:f.id,status:f.status,level:f.current_level},card:{config:{wide_screen_mode:true},header:{title:{tag:'plain_text',content:title},template:'blue'},elements:[{tag:'div',text:{tag:'plain_text',content:recordId+' · '+(f.status==='pending'?'Pending level '+f.current_level:f.status==='approved'?'Approved':f.status==='withdrawn'?'Withdrawn':'Rejected')}},{tag:'action',actions:[{tag:'button',text:{tag:'plain_text',content:'Open after-sales'},type:'primary',url:APP_BASE_URL+'/#page=detail&id='+encodeURIComponent(recordId)}]}]}});
+    if(!result.success)console.warn('[Finance approval] delivery failed',recordId,f.id,user.id);
+  }
+}
+
 // Read-only finance ledger; the approved resolution is the single source of truth.
 app.get('/api/upgrade-finance',requireApiPermission('record_view'),async(req,res)=>{
   if(req.currentUserRole!=='role_admin'&&!(req.currentUserPermissions||[]).includes('resolution_finance_confirm'))return res.status(403).json({error:'UPGRADE_FORBIDDEN'});
@@ -1990,7 +2031,7 @@ app.get('/api/upgrade-finance',requireApiPermission('record_view'),async(req,res
 
 app.post('/api/records/:id/upgrade-execution', requireApiPermission('record_view'), async (req,res) => {
   const index=Number(req.body.item_index), action=String(req.body.action||'');
-  if(!Number.isInteger(req.body.item_index)||index<0||!['collect','complete','reverse_payment'].includes(action))return res.status(400).json({error:'UPGRADE_INVALID_ACTION'});
+  if(!Number.isInteger(req.body.item_index)||index<0||!['collect','complete','reverse_payment','finance_decide','finance_withdraw'].includes(action))return res.status(400).json({error:'UPGRADE_INVALID_ACTION'});
   const pool=getPool();if(!pool)return res.status(503).json({error:'UPGRADE_UNAVAILABLE'});
   const client=await pool.connect();
   try{
@@ -2002,16 +2043,33 @@ app.post('/api/records/:id/upgrade-execution', requireApiPermission('record_view
     if(!item)warrantyUpgrade.fail('UPGRADE_INVALID_STATE',404);
     if(!item.resolution?.resolution_id||req.body.expected_resolution_id!==item.resolution.resolution_id)warrantyUpgrade.fail('UPGRADE_INVALID_STATE',409);
     const perms=req.currentUserPermissions||[];
-    warrantyUpgrade.advanceUpgrade(item,action,req.body,{id:req.currentUserId,name:req.currentUser?.name,finance:req.currentUserRole==='role_admin'||perms.includes('resolution_finance_confirm'),edit:perms.includes('record_edit')},new Date().toISOString());
-    if(action==='collect'){
-      const payment=item.resolution.upgrade.payment,u=item.resolution.upgrade;
-      await client.query("SELECT pg_advisory_xact_lock(hashtext('warranty-upgrade-payment'),hashtext($1))",[u.country+':'+payment.reference.toLowerCase()]);
-      const dup=await client.query("SELECT 1 FROM aftersales_records r CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.items)='array' THEN r.items ELSE '[]'::jsonb END) AS i(v) WHERE r.country=$1 AND lower(i.v->'resolution'->'upgrade'->'payment'->>'reference')=lower($2) LIMIT 1",[u.country,payment.reference]);
-      if(dup.rows.length)warrantyUpgrade.fail('UPGRADE_DUPLICATE_PAYMENT',409);
+    const actor={id:req.currentUserId,name:req.currentUser?.name,permissions:perms,finance:req.currentUserRole==='role_admin'||perms.includes('resolution_finance_confirm'),edit:perms.includes('record_edit')};
+    const now=new Date().toISOString(),u=item.resolution.upgrade;
+    if(!warrantyUpgrade.isUpgrade(item.resolution)||!u)warrantyUpgrade.fail('UPGRADE_INVALID_STATE',409);
+    let financeTask=null;
+    if(action==='collect'||action==='reverse_payment'){
+      if(!actor.edit&&!actor.finance)warrantyUpgrade.fail('UPGRADE_FORBIDDEN',403);
+      if(action==='reverse_payment'&&!actor.finance)warrantyUpgrade.fail('UPGRADE_FORBIDDEN',403);
+      const flowId=String(req.body.finance_flow_id||'').trim();
+      if(!flowId)warrantyUpgrade.fail('UPGRADE_FINANCE_FLOW_REQUIRED');
+      const flow=(await client.query("SELECT * FROM approval_flows WHERE id=$1 AND flow_type='finance_approval' AND enabled=true",[flowId])).rows[0];
+      if(!flow)warrantyUpgrade.fail('UPGRADE_FINANCE_FLOW_REQUIRED');
+      const approvers=await financeFlowSnapshot(flow,actor.id);
+      financeTask=financeApproval.submit(item,action,req.body,actor,flow,approvers,now);
+      if(action==='collect')await reserveFinanceReference(client,u,financeTask.request.reference,req.params.id,index);
+    }else if(action==='finance_withdraw'){
+      financeTask=financeApproval.withdraw(item,req.body,actor,now);
+    }else if(action==='finance_decide'){
+      financeTask=financeApproval.decide(item,req.body,actor,now);
+      if(financeTask.status==='approved'&&financeTask.type==='collect')await reserveFinanceReference(client,u,u.payment.reference,req.params.id,index);
+    }else{
+      if(financeApproval.pending(u))warrantyUpgrade.fail('UPGRADE_FINANCE_PENDING',409);
+      warrantyUpgrade.advanceUpgrade(item,action,req.body,actor,now);
     }
     await client.query('UPDATE aftersales_records SET items=$1,updated_at=NOW() WHERE id=$2',[JSON.stringify(items),req.params.id]);
     await client.query('COMMIT');
-    res.json({success:true,resolution:item.resolution});
+    res.json({success:true,resolution:item.resolution,item});
+    if(financeTask)notifyFinanceApproval(req.params.id,financeTask).catch(e=>console.warn('[Finance approval] notification failed',e.message));
   }catch(e){
     await client.query('ROLLBACK').catch(()=>{});
     res.status(e.status||500).json({error:e.status?e.message:'UPGRADE_UNAVAILABLE'});
@@ -2247,7 +2305,8 @@ app.post('/api/approval-flows', requireApiPermission('system_config'), async (re
   try {
     const { id, name, flow_type, scope, enabled, nodes, cc_users } = req.body;
     if (!name) return res.status(400).json({ error: '流程名称不能为空' });
-    const normalizedFlowType = flow_type === 'resolution_approval' ? 'resolution_approval' : 'return_approval';
+    const normalizedFlowType = ['resolution_approval','finance_approval'].includes(flow_type) ? flow_type : 'return_approval';
+    if(normalizedFlowType==='finance_approval'&&enabled)await financeFlowSnapshot({nodes},'');
     const result = await query(
       `INSERT INTO approval_flows (id, name, flow_type, scope, enabled, nodes, cc_users, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, NOW(), NOW()) RETURNING *`,
@@ -2256,7 +2315,7 @@ app.post('/api/approval-flows', requireApiPermission('system_config'), async (re
     );
     const row = result.rows[0];
     res.json({ ...row, nodes: typeof row.nodes === 'string' ? JSON.parse(row.nodes || '[]') : (row.nodes || []) });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.status(e.status||500).json({ error: e.message }); }
 });
 
 app.put('/api/approval-flows/:id', requireApiPermission('system_config'), async (req, res) => {
@@ -2268,7 +2327,10 @@ app.put('/api/approval-flows/:id', requireApiPermission('system_config'), async 
     let idx = 1;
     const add = (field, val) => { if (val !== undefined) { fields.push(`${field} = $${idx++}`); values.push(val); } };
     add('name', name);
-    if (flow_type !== undefined) add('flow_type', flow_type === 'resolution_approval' ? 'resolution_approval' : 'return_approval');
+    if (flow_type !== undefined) add('flow_type', ['resolution_approval','finance_approval'].includes(flow_type)?flow_type:'return_approval');
+    if(id==='flow_standard'&&flow_type==='finance_approval')return res.status(400).json({error:'UPGRADE_FINANCE_FLOW_INVALID'});
+    const existing=(await query('SELECT * FROM approval_flows WHERE id=$1',[id])).rows[0];
+    if(existing&&(flow_type??existing.flow_type)==='finance_approval'&&(enabled??existing.enabled))await financeFlowSnapshot({nodes:nodes??existing.nodes},'');
     add('scope', scope);
     add('enabled', enabled);
     add('nodes', nodes !== undefined ? JSON.stringify(nodes) : undefined);
@@ -2282,7 +2344,7 @@ app.put('/api/approval-flows/:id', requireApiPermission('system_config'), async 
     if (result.rows.length === 0) return res.status(404).json({ error: '审批流不存在' });
     const row = result.rows[0];
     res.json({ ...row, nodes: typeof row.nodes === 'string' ? JSON.parse(row.nodes || '[]') : (row.nodes || []) });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.status(e.status||500).json({ error: e.message }); }
 });
 
 app.delete('/api/approval-flows/:id', requireApiPermission('system_config'), async (req, res) => {
