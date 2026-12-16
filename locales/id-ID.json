@@ -1683,6 +1683,7 @@
     }
   },
   "ux": {
+    "chartUnavailable": "Grafik sementara tidak tersedia",
     "loading": "Memuat…",
     "loadFailed": "Gagal memuat data. Silakan coba lagi.",
     "retry": "Muat ulang"

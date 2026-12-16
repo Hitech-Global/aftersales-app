@@ -1684,6 +1684,7 @@
     }
   },
   "ux": {
+    "chartUnavailable": "Charts temporarily unavailable",
     "loading": "Loading…",
     "loadFailed": "Could not load data. Please retry.",
     "retry": "Retry"
