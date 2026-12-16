@@ -1622,5 +1622,64 @@
       "BOX_DUPLICATE": "该入库单明细已用于其他售后记录",
       "BOX_REJECT_REASON": "驳回原因必填，最多 500 字"
     }
+  },
+  "repair": {
+    "lastReference": "最近节点凭证",
+    "lastOperator": "最近操作人",
+    "finalReference": "最终出入库单号",
+    "sheetName": "返厂维修",
+    "qualityPassed": "仓库已收货，实物、SKU、数量核对无误，功能和配件检验合格",
+    "openQueue": "返厂维修中",
+    "factory": "维修工厂",
+    "planNote": "返厂维修方案及说明",
+    "review": "审核返厂维修方案",
+    "detail": "查看维修进度",
+    "pendingApproval": "待维修方案审批",
+    "rejected": "维修方案已驳回",
+    "history": "维修审批与执行记录",
+    "actualDate": "实际发生日期",
+    "result": "维修结果",
+    "note": "检验结果或维修说明",
+    "warehouse": "实际出入库仓库编号",
+    "verify": "已核对实物、SKU、数量和实际单据",
+    "blockedHint": "维修未成功，案件保持开放。仅在取得新的真实维修结果后更新，不能直接入库或换新关闭。",
+    "manualHint": "请先在 BigSeller 完成实际出入库。本系统仅登记确认结果。",
+    "stages": {
+      "dispatch": "确认寄往工厂",
+      "factory_receive": "确认工厂签收",
+      "repair_result": "登记维修结果",
+      "repair_blocked": "维修异常 · 更新结果",
+      "return_dispatch": "确认工厂寄回",
+      "receive_return": "确认仓库收货及质检",
+      "stockin": "确认维修品入库",
+      "customer_dispatch": "确认客户换新出库",
+      "completed": "维修处理完成"
+    },
+    "results": {
+      "repaired": "已修复",
+      "same_sku_replaced": "工厂换回同型号良品",
+      "not_repaired": "未修复 / 无法维修"
+    },
+    "reference": {
+      "dispatch": "寄厂运单号",
+      "factory_receive": "工厂签收凭证",
+      "repair_result": "工厂维修报告编号",
+      "repair_blocked": "新维修报告编号",
+      "return_dispatch": "工厂返程运单号",
+      "receive_return": "仓库签收及质检凭证",
+      "stockin": "BigSeller 入库单号",
+      "customer_dispatch": "BigSeller 出库单号"
+    },
+    "errors": {
+      "REPAIR_REPORT_DUPLICATE": "该维修报告已登记，请使用新的真实报告",
+      "REPAIR_STATE": "维修状态已变化或不允许此操作，请刷新",
+      "REPAIR_REQUIRED": "请完整填写必填信息，内容不能超长",
+      "REPAIR_COUNTRY": "国家无效",
+      "REPAIR_QUANTITY": "实际数量必须与审批数量一致",
+      "REPAIR_DATE": "实际日期不能早于上一维修节点",
+      "REPAIR_RESULT": "请选择真实维修结果",
+      "REPAIR_VERIFY": "请先核实实际商品及单据",
+      "REPAIR_COMMENT": "驳回原因必填，意见最多 500 字"
+    }
   }
 }

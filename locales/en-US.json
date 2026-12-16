@@ -1623,5 +1623,64 @@
       "BOX_DUPLICATE": "Receipt line already linked to another after-sales item",
       "BOX_REJECT_REASON": "Rejection reason required; maximum 500 characters"
     }
+  },
+  "repair": {
+    "lastReference": "Latest event reference",
+    "lastOperator": "Latest operator",
+    "finalReference": "Final inventory document",
+    "sheetName": "Factory repairs",
+    "qualityPassed": "Received and inspected: physical goods, SKU and quantity match; function and accessories passed",
+    "openQueue": "Factory repairs in progress",
+    "factory": "Repair factory",
+    "planNote": "Factory repair plan and notes",
+    "review": "Review factory repair plan",
+    "detail": "View repair progress",
+    "pendingApproval": "Repair plan awaiting approval",
+    "rejected": "Repair plan rejected",
+    "history": "Repair approvals and execution history",
+    "actualDate": "Actual event date",
+    "result": "Repair result",
+    "note": "Inspection result or repair notes",
+    "warehouse": "Actual inventory warehouse ID",
+    "verify": "Verified physical goods, SKU, quantity and actual document",
+    "blockedHint": "Repair unsuccessful; the case stays open. Update only after receiving a new actual repair result. Do not close by stock-in or replacement.",
+    "manualHint": "Post the actual inventory movement in BigSeller first. This system records confirmation only.",
+    "stages": {
+      "dispatch": "Confirm dispatch to factory",
+      "factory_receive": "Confirm factory receipt",
+      "repair_result": "Record repair result",
+      "repair_blocked": "Repair exception · Update result",
+      "return_dispatch": "Confirm factory return dispatch",
+      "receive_return": "Confirm warehouse receipt and inspection",
+      "stockin": "Confirm repaired stock-in",
+      "customer_dispatch": "Confirm customer replacement dispatch",
+      "completed": "Repair processing completed"
+    },
+    "results": {
+      "repaired": "Repaired",
+      "same_sku_replaced": "Factory returned same-SKU replacement",
+      "not_repaired": "Not repaired / Unrepairable"
+    },
+    "reference": {
+      "dispatch": "Outbound tracking number",
+      "factory_receive": "Factory receipt reference",
+      "repair_result": "Factory repair report ID",
+      "repair_blocked": "New repair report ID",
+      "return_dispatch": "Return tracking number",
+      "receive_return": "Warehouse receipt and inspection reference",
+      "stockin": "BigSeller stock-in document number",
+      "customer_dispatch": "BigSeller outbound document number"
+    },
+    "errors": {
+      "REPAIR_REPORT_DUPLICATE": "This repair report has already been recorded. Use a new actual report.",
+      "REPAIR_STATE": "Repair state changed or action unavailable. Refresh.",
+      "REPAIR_REQUIRED": "Complete all required fields within the length limits",
+      "REPAIR_COUNTRY": "Invalid country",
+      "REPAIR_QUANTITY": "Actual quantity must match approved quantity",
+      "REPAIR_DATE": "Actual date cannot precede the previous repair event",
+      "REPAIR_RESULT": "Select the actual repair result",
+      "REPAIR_VERIFY": "Verify actual goods and document first",
+      "REPAIR_COMMENT": "Rejection reason required; maximum 500 characters"
+    }
   }
 }
