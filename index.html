@@ -1961,6 +1961,7 @@ html[data-theme="dark"]{color-scheme:dark}
   <div class="modal-body"><div id="box-action-summary"></div><div class="form-group" id="box-action-fields"></div></div>
   <div class="modal-footer"><button class="btn btn-secondary" onclick="closeBoxAction()" data-i18n="upgrade.cancel"></button><button id="box-action-reject" class="btn btn-secondary hidden" onclick="submitBoxAction('reject')" data-i18n="upgrade.reject"></button><button id="box-action-confirm" class="btn btn-primary" onclick="submitBoxAction()" data-i18n="upgrade.confirm"></button></div></div>
 </div>
+<div id="repair-action-modal" class="modal-overlay hidden"><div class="modal"><div class="modal-header"><h3 id="repair-action-title"></h3><button class="modal-close" onclick="closeRepairAction()">&times;</button></div><div class="modal-body"><div id="repair-action-summary"></div><div id="repair-action-fields" class="form-group"></div></div><div class="modal-footer"><button class="btn btn-secondary" onclick="closeRepairAction()" data-i18n="upgrade.cancel"></button><button id="repair-action-reject" class="btn btn-secondary hidden" onclick="submitRepairAction('reject')" data-i18n="upgrade.reject"></button><button id="repair-action-confirm" class="btn btn-primary" onclick="submitRepairAction()" data-i18n="upgrade.confirm"></button></div></div></div>
 <!-- 批量处理售后明细弹窗 -->
 <div id="batch-process-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeBatchProcessModal()">
   <div class="modal">
@@ -1987,6 +1988,7 @@ html[data-theme="dark"]{color-scheme:dark}
           <select id="batch-resolution-flow"></select>
         </div>
         <div class="form-group" id="batch-erp-date-group" style="display:none"></div>
+        <div id="repair-plan-fields" class="form-group form-group-full hidden"><div class="form-group"><label data-i18n="repair.factory"></label><input id="repair-plan-factory" maxlength="160"></div><div class="form-group"><label data-i18n="repair.planNote"></label><textarea id="repair-plan-note" maxlength="500" rows="2"></textarea></div></div>
         <div id="box-stockin-fields" class="form-group form-group-full hidden">
           <div class="form-group"><label data-i18n="boxStockin.warehouse"></label><select id="box-stockin-warehouse"></select><small id="box-stockin-hint" style="color:var(--text-secondary)"></small></div>
           <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px"><input type="checkbox" id="box-stockin-quality"><span data-i18n="boxStockin.qualityCheck"></span></label>
@@ -2877,7 +2879,7 @@ function canApproveResolution(item){
 }
 function resolutionExecutionAction(item){
   const r=getItemResolution(item);
-  if(!r||r.status!=='approved'||isUpgradeType(r.type)||isBoxType(r.type)) return '';
+  if(!r||r.status!=='approved'||isUpgradeType(r.type)||isBoxType(r.type)||managedRepair(item)) return '';
   if(r.execution_status==='in_progress') return 'complete';
   if(r.execution_status==='completed') return '';
   return 'start';
@@ -4404,6 +4406,7 @@ function matchQuickFilter(r, key){
     case 'pendingProcessing': return items.some(it=>isPendingProcessItem(it));
     case 'pendingRma': return items.some(it=>isPendingRmaItem(it));
     case 'boxStockin': return r.status==='审批通过'&&items.some(it=>isAwaitingBoxStockin(it));
+    case 'repairOpen': return r.status==='审批通过'&&items.some(it=>repairNext(it));
     case 'overdue': return items.some(it=>isOverdueItem(it,r));
     case 'completed': return isFullyCompleted(r);
   }
@@ -4415,13 +4418,13 @@ function isTodoRecord(r){
   return (r.items||[]).some(it=>{
     if(canApproveResolution(it)||canApproveFinance(it)||canWithdrawFinance(it)) return true;
     if(r.status==='审批通过'&&isPendingProcessItem(it)&&canSubmitResolution(it)&&hasPermission('record_edit')) return true;
-    if(upgradeAction(it)||canConfirmBox(it)) return true;
+    if(upgradeAction(it)||canConfirmBox(it)||canExecuteRepair(it)) return true;
     if(resolutionExecutionAction(it)&&hasPermission('record_edit')) return true;
     return false;
   });
 }
 function computeQuickCounts(list){
-  const c={all:list.length,todo:0,pendingApproval:0,pendingProcessing:0,pendingRma:0,boxStockin:0,overdue:0,completed:0};
+  const c={all:list.length,todo:0,pendingApproval:0,pendingProcessing:0,pendingRma:0,boxStockin:0,repairOpen:0,overdue:0,completed:0};
   for(const r of list){
     const items=r.items||[];
     if(isTodoRecord(r)) c.todo++;
@@ -4429,6 +4432,7 @@ function computeQuickCounts(list){
     if(items.some(it=>isPendingProcessItem(it))) c.pendingProcessing++;
     if(items.some(it=>isPendingRmaItem(it))) c.pendingRma++;
     if(r.status==='审批通过'&&items.some(it=>isAwaitingBoxStockin(it)))c.boxStockin++;
+    if(r.status==='审批通过'&&items.some(it=>repairNext(it)))c.repairOpen++;
     if(items.some(it=>isOverdueItem(it,r))) c.overdue++;
     if(isFullyCompleted(r)) c.completed++;
   }
@@ -4437,7 +4441,7 @@ function computeQuickCounts(list){
 function setQuickFilter(key){
   if(key==='pendingApproval'){ showPage('approval'); return; }
   quickFilter = (key==='all')?'':key;
-  if(key==='boxStockin'){switchListMode('item');return;}
+  if(key==='boxStockin'||key==='repairOpen'){switchListMode('item');return;}
   listPage=1; renderList();
 }
 function renderQuickFilterBar(counts){
@@ -4450,6 +4454,7 @@ function renderQuickFilterBar(counts){
     {key:'pendingProcessing',label:t('list.quickFilter.pendingProcessing'),alert:true},
     {key:'pendingRma',label:t('list.quickFilter.pendingRma'),alert:true},
     {key:'boxStockin',label:t('boxStockin.awaitStockinShort'),alert:true},
+    {key:'repairOpen',label:t('repair.openQueue'),alert:true},
     {key:'overdue',label:t('list.quickFilter.overdue'),alert:true},
     {key:'completed',label:t('list.quickFilter.completed'),alert:false}
   ];
@@ -4466,6 +4471,7 @@ function getNextActionForItem(record,item){
   if(canApproveRecord(record)||canApproveResolution(item)||canApproveFinance(item)) return {key:'approval',label:t('list.nextAction.goApproval')};
   if(record?.status==='审批通过'&&isPendingProcessItem(item)&&canSubmitResolution(item)&&hasPermission('record_edit')) return {key:'resolution',label:t('list.nextAction.submitResolution')};
   const ur=getItemResolution(item);
+  if(repairNext(item))return {key:'process',label:repairStageLabel(repairNext(item))};
   if(isBoxType(ur?.type)&&ur.status==='approved'&&ur.execution_status!=='completed')return {key:'process',label:t('boxStockin.awaitStockin')};
   if(isUpgradeType(ur?.type)&&ur.status==='approved'&&ur.execution_status!=='completed') return {key:'process',label:t(financeStateKey(ur.upgrade))};
   if(resolutionExecutionAction(item)&&hasPermission('record_edit')) return {key:'process',label:t('list.nextAction.executeProcess')};
@@ -4662,7 +4668,7 @@ async function renderList(){
     </tr></thead><tbody>`;
     pageRecords.forEach(r=>{
       (r.items||[]).forEach((it,idx)=>{
-        const showItem=(quickFilter!=='boxStockin'||isAwaitingBoxStockin(it))&&(!progressFilter||itemProcessProgress(it)===progressFilter)&&(!returnReason||normalizeReturnReasonToCode(it.return_reason)===returnReason)&&(!channel||it.platform===channel)&&(!riskFilter||riskFilter!=='pending'&&riskFilter!=='overdue'||(riskFilter==='pending'?isPendingProcessItem(it):isOverdueItem(it,r)));
+        const showItem=(quickFilter!=='repairOpen'||!!repairNext(it))&&(quickFilter!=='boxStockin'||isAwaitingBoxStockin(it))&&(!progressFilter||itemProcessProgress(it)===progressFilter)&&(!returnReason||normalizeReturnReasonToCode(it.return_reason)===returnReason)&&(!channel||it.platform===channel)&&(!riskFilter||riskFilter!=='pending'&&riskFilter!=='overdue'||(riskFilter==='pending'?isPendingProcessItem(it):isOverdueItem(it,r)));
         if(!showItem) return;
         const canApprove = canApproveRecord(r);
           const canProcess = r.status==='审批通过' && isPendingProcessItem(it) && canSubmitResolution(it) && hasPermission('record_edit');
@@ -4673,7 +4679,7 @@ async function renderList(){
           <td class="col-checkbox"><input type="checkbox" class="item-checkbox" data-record-id="${escAttr(String(r.id))}" data-item-index="${idx}" onchange="onItemCheckboxChange()"></td>
           <td class="cell-id">${r.id}</td>
           <td><span class="status-badge">${esc(tApprovalStatus(r.status || r.approval_status || r.approvalStatus)) || t('approvalStatusDisplay.pending')}</span></td>
-          <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderResolutionBadge(it)}${renderUpgradeSummary(it)}${renderBoxSummary(it)}</td>
+          <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderResolutionBadge(it)}${renderUpgradeSummary(it)}${renderBoxSummary(it)}${renderRepairSummary(it)}</td>
           <td>${renderRiskBadge([it], r)}</td>
           <td>${renderNextAction(getNextActionForItem(r,it))}</td>
           <td class="cell-date">${formatDate(r.aftersales_date)}</td>
@@ -4695,6 +4701,8 @@ async function renderList(){
             ...(canResolutionApprove?[{text:t('resolutionApproval.approveAction'),icon:ICON_ACTION.check,onclick:`approveResolutionItem('${escAttr(String(r.id))}',${idx})`}]:[]),
             ...(canApproveFinance(it)?[{text:t('upgrade.financeReview'),icon:ICON_ACTION.check,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'finance_decide')`}]:[]),
             ...(canWithdrawFinance(it)?[{text:t('upgrade.financeWithdraw'),icon:ICON_ACTION.process,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'finance_withdraw')`}]:[]),
+            ...(canExecuteRepair(it)?[{text:repairStageLabel(repairNext(it)),icon:ICON_ACTION.process,onclick:`openRepairAction('${escAttr(String(r.id))}',${idx},'execute')`}]:[]),
+            ...(managedRepair(it)?[{text:t('repair.detail'),icon:ICON_ACTION.view,onclick:`openRepairAction('${escAttr(String(r.id))}',${idx},'view')`}]:[]),
             ...(canConfirmBox(it)?[{text:t('boxStockin.confirmStockin'),icon:ICON_ACTION.process,onclick:`openBoxAction('${escAttr(String(r.id))}',${idx},'confirm')`}]:[]),
             ...(isBoxType(getItemResolution(it)?.type)?[{text:t('boxStockin.detail'),icon:ICON_ACTION.view,onclick:`openBoxAction('${escAttr(String(r.id))}',${idx},'view')`}]:[]),
             ...(upgradeOp?[{text:t(upgradeOp==='collect'?'upgrade.submitPayment':'upgrade.confirmOutbound'),icon:ICON_ACTION.process,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'${upgradeOp}')`}]:[]),
@@ -4954,6 +4962,51 @@ async function submitBatchProcess(){
 // 处理方案审批：批量操作只提交 resolution_approval，不再绕过审批直接改 process_progress。
 let _resolutionBatchRefs = null;
 let _resolutionFlows = [];
+const REPAIR_TYPES=new Set(['factory_repair_return_warehouse','factory_repair_customer_replacement']);
+function managedRepair(item){const r=getItemResolution(item);return !!(REPAIR_TYPES.has(r?.type)&&r.repair);}
+function repairError(code){return typeof code==='string'&&code.startsWith('REPAIR_')?t('repair.errors.'+code):boxError(code);}
+function repairStageLabel(stage){return t('repair.stages.'+stage);}
+function repairNext(item){const r=getItemResolution(item);if(!managedRepair(item)||r.status!=='approved'||r.execution_status==='completed')return '';return r.repair.stage;}
+function canExecuteRepair(item){const stage=repairNext(item);return !!(stage&&hasPermission('record_view')&&(['receive_return','stockin'].includes(stage)?hasPermission('resolution_stockin_confirm'):hasPermission('record_edit')));}
+function renderRepairSummary(item){
+ if(!managedRepair(item))return '';const r=getItemResolution(item),b=r.repair;
+ const label=r.status==='pending'?t('repair.pendingApproval'):r.status==='rejected'?t('repair.rejected'):repairStageLabel(b.stage);
+ return '<div style="font-size:12px;white-space:normal;margin-top:4px"><strong>'+esc(label)+'</strong><br>'+esc(b.factory+' · '+b.quantity+' PCS')+(b.events.length?'<br>'+esc(b.events.at(-1).reference+' · '+b.events.at(-1).date):'')+'</div>';
+}
+function toggleRepairFields(){document.getElementById('repair-plan-fields').classList.toggle('hidden',!REPAIR_TYPES.has(document.getElementById('batch-resolution-type').value));}
+let repairContext=null,repairBusy=false;
+function repairHistory(r){
+ const b=r.repair,prior=(r.previous_attempts||[]).map(a=>'<div>'+esc(a.repair?.factory||a.type)+' · '+esc(t('repair.rejected'))+'</div>').join('');
+ const approvals=(r.approval_history||[]).map(h=>'<div>'+esc(h.operator_name||h.operator_id)+' · '+esc(t('upgrade.financeState.'+(h.action==='approve'?'approved':'rejected')))+' · '+esc(formatDateTime(h.timestamp))+(h.comment?' · '+esc(h.comment):'')+'</div>').join('');
+ return '<details open style="margin:12px 0"><summary>'+esc(t('repair.history'))+' ('+b.events.length+')</summary>'+prior+approvals+b.events.map(e=>'<div style="padding:8px 0;border-bottom:1px solid var(--border)"><strong>'+esc(repairStageLabel(e.stage))+' · '+esc(e.date)+'</strong><div>'+esc(e.reference)+(e.line_reference?' / '+esc(e.line_reference):'')+(e.warehouse?' · '+esc(e.warehouse):'')+'</div><small>'+esc(e.operator_name||e.operator_id)+(e.result?' · '+esc(t('repair.results.'+e.result)):'')+(e.note?' · '+esc(e.note):'')+'</small></div>').join('')+'</details>';
+}
+async function openRepairAction(recordId,itemIndex,mode){
+ const record=(_recordsCache||await getRecords()).find(r=>String(r.id)===String(recordId)),item=record?.items?.[itemIndex],r=getItemResolution(item);
+ if(!managedRepair(item)||mode==='approve'&&!canApproveResolution(item)||mode==='execute'&&!canExecuteRepair(item))return;
+ const b=r.repair,stage=b.stage;
+ repairContext={recordId,itemIndex,mode,stage,resolutionId:r.resolution_id,level:r.current_approval_level,eventCount:b.events.length,quantity:b.quantity};
+ const modal=document.getElementById('repair-action-modal'),confirm=document.getElementById('repair-action-confirm'),fields=document.getElementById('repair-action-fields');
+ document.getElementById('repair-action-title').textContent=mode==='approve'?t('repair.review'):mode==='view'?t('repair.detail'):repairStageLabel(stage);
+ document.getElementById('repair-action-summary').innerHTML='<div class="detail-grid"><div><small>'+esc(t('list.col.sku'))+'</small><div><strong>'+esc(b.sku+' · '+b.quantity+' PCS')+'</strong></div></div><div><small>'+esc(t('repair.factory'))+'</small><div><strong>'+esc(b.factory)+'</strong></div></div><div><small>'+esc(t('batchProcess.label.resolutionType'))+'</small><div>'+esc(tResolutionType(r.type))+'</div></div><div><small>'+esc(t('repair.planNote'))+'</small><div>'+esc(b.plan_note)+'</div></div></div>'+renderRepairSummary(item)+repairHistory(r);
+ const result=['repair_result','repair_blocked'].includes(stage),stock=['stockin','customer_dispatch'].includes(stage),verify=stock||stage==='receive_return';
+ fields.innerHTML=mode==='approve'?'<label>'+esc(t('upgrade.comment'))+'</label><textarea id="repair-action-comment" maxlength="500" rows="3"></textarea>':mode==='view'?'':'<div class="form-grid"><div class="form-group"><label>'+esc(t('repair.reference.'+stage))+'</label><input id="repair-action-ref" maxlength="160"></div><div class="form-group"><label>'+esc(t('repair.actualDate'))+'</label><input id="repair-action-date" type="date" value="'+upgradeLocalDay(Date.now(),b.country)+'" max="'+upgradeLocalDay(Date.now(),b.country)+'"'+(b.events.length?' min="'+b.events.at(-1).date+'"':'')+'></div><div class="form-group"><label>'+esc(t('boxStockin.actualQty'))+'</label><input id="repair-action-qty" type="number" min="1" step="1" value="'+b.quantity+'"></div>'+(result?'<div class="form-group"><label>'+esc(t('repair.result'))+'</label><select id="repair-action-result"><option value="">—</option>'+['repaired','same_sku_replaced','not_repaired'].map(v=>'<option value="'+v+'">'+esc(t('repair.results.'+v))+'</option>').join('')+'</select></div>':'')+(stock?'<div class="form-group"><label>'+esc(t('repair.warehouse'))+'</label><input id="repair-action-warehouse" maxlength="160"></div><div class="form-group"><label>'+esc(t('boxStockin.lineReference'))+'</label><input id="repair-action-line" maxlength="160"></div>':'')+((result||stage==='receive_return')?'<div class="form-group form-group-full"><label>'+esc(t('repair.note'))+'</label><textarea id="repair-action-note" maxlength="500" rows="2"></textarea></div>':'')+'</div>'+(verify?'<label style="display:flex;gap:8px;margin:12px 0"><input id="repair-action-verified" type="checkbox"><span>'+esc(t(stage==='receive_return'?'repair.qualityPassed':'repair.verify'))+'</span></label>':'')+(stage==='repair_blocked'?'<small>'+esc(t('repair.blockedHint'))+'</small>':'')+(stock?'<small>'+esc(t('repair.manualHint'))+'</small>':'');
+ confirm.classList.toggle('hidden',mode==='view');confirm.disabled=false;confirm.textContent=t(mode==='approve'?'approval.task.approve':'upgrade.confirm');
+ document.getElementById('repair-action-reject').classList.toggle('hidden',mode!=='approve');modal.classList.remove('hidden');
+}
+function closeRepairAction(){if(!repairBusy){repairContext=null;document.getElementById('repair-action-modal').classList.add('hidden');}}
+async function submitRepairAction(decision='approve'){
+ if(!repairContext||repairBusy||repairContext.mode==='view')return;
+ const c=repairContext,v=id=>document.getElementById(id)?.value?.trim()||'',approval=c.mode==='approve';
+ if(approval&&decision==='reject'&&!v('repair-action-comment')){showFlash(t('repair.errors.REPAIR_COMMENT'),'warning');return;}
+ const payload=approval?{item_indexes:[c.itemIndex],expected_resolution_id:c.resolutionId,expected_level:c.level,action:decision,comment:v('repair-action-comment')}:{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,expected_stage:c.stage,expected_event_count:c.eventCount,reference:v('repair-action-ref'),date:v('repair-action-date'),quantity:Number(v('repair-action-qty')),result:v('repair-action-result'),note:v('repair-action-note'),warehouse:v('repair-action-warehouse'),line_reference:v('repair-action-line'),verified:!!document.getElementById('repair-action-verified')?.checked,quality_passed:c.stage==='receive_return'&&!!document.getElementById('repair-action-verified')?.checked};
+ repairBusy=true;const buttons=document.querySelectorAll('#repair-action-modal button');buttons.forEach(b=>b.disabled=true);
+ try{const resp=await fetch('/api/records/'+encodeURIComponent(c.recordId)+(approval?'/resolution-approval':'/repair-execution'),{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});const data=await resp.json().catch(()=>({}));if(!resp.ok)throw Error(repairError(data.error)||t('upgrade.failed'));
+ if(data.item&&Array.isArray(_recordsCache)){const rec=_recordsCache.find(r=>String(r.id)===String(c.recordId));if(rec?.items?.[c.itemIndex])rec.items[c.itemIndex]=data.item;}else{_recordsCache=null;_cacheTimestamp=0;}
+ repairBusy=false;closeRepairAction();showFlash(t('upgrade.saved'),'success');
+ if(document.getElementById('page-detail').classList.contains('active'))renderDetail(c.recordId);else if(document.getElementById('page-approval').classList.contains('active'))renderApproval();else renderList();
+ }catch(e){showFlash(e.message||t('upgrade.failed'),'danger');}finally{repairBusy=false;buttons.forEach(b=>b.disabled=false);}
+}
+
 const BOX_TYPE='damaged_packaging_stockin';
 const isBoxType=type=>type===BOX_TYPE;
 function isBoxItem(item){return ['彩盒损坏','box_damage','color_box','damaged packaging','box damaged','kemasan rusak','box rusak'].includes(String(item?.return_reason||'').trim().toLowerCase());}
@@ -4984,7 +5037,7 @@ function toggleBoxFields(){
  if(boxWarehouseCache.has(country))draw(boxWarehouseCache.get(country));
  getBoxWarehouses(country).then(draw).catch(()=>{if(seq===boxLoadSeq){select.innerHTML='<option value="">—</option>';hint.textContent=t('boxStockin.loadFailed');}});
 }
-function toggleResolutionFields(){toggleUpgradeFields();toggleBoxFields();}
+function toggleResolutionFields(){toggleUpgradeFields();toggleBoxFields();toggleRepairFields();}
 let boxContext=null,boxBusy=false;
 function boxAudit(r){
  const b=r.box_stockin;
@@ -5230,6 +5283,7 @@ async function openBatchProcessModal(){
   ['upgrade-sku','upgrade-old-price','upgrade-new-price','upgrade-customer-confirmation'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('upgrade-original-disposition').value='returned';
   document.getElementById('batch-process-remark').value='';
+  document.getElementById('repair-plan-factory').value='';document.getElementById('repair-plan-note').value='';
   window._resolutionBatchRefs=refs;renderPendingAttachments();toggleResolutionFields();
   document.getElementById('batch-process-modal').classList.remove('hidden');
 }
@@ -5246,7 +5300,8 @@ async function submitBatchProcess(){
   const remark=(document.getElementById('batch-process-remark')?.value||'').trim();
   if(!refs.length){showFlash(t('validation.selectOneItem'),'warning');return;}
   if(!type||!flowId){showFlash(t('resolutionApproval.selectFlowAndType'),'warning');return;}
-  let upgrade,boxStockin;
+  let upgrade,boxStockin,repair;
+  if(REPAIR_TYPES.has(type)){repair={factory:document.getElementById('repair-plan-factory').value.trim(),plan_note:document.getElementById('repair-plan-note').value.trim()};if(!repair.factory||!repair.plan_note){showFlash(t('repair.errors.REPAIR_REQUIRED'),'warning');return;}}
   if(isBoxType(type)){
     const country=refs[0].record.country||'ID';if(refs.some(r=>!isBoxItem(r.item)||(r.record.country||'ID')!==country)){showFlash(t('boxStockin.errors.BOX_INELIGIBLE'),'warning');return;}
     boxStockin={warehouse_id:document.getElementById('box-stockin-warehouse').value,quality_confirmed:document.getElementById('box-stockin-quality').checked,quality_note:document.getElementById('box-stockin-note').value.trim()};
@@ -5267,19 +5322,21 @@ async function submitBatchProcess(){
         resolution_type:type,
         ...(upgrade?{upgrade}:{}),
         ...(boxStockin?{box_stockin:boxStockin}:{}),
+        ...(repair?{repair}:{}),
         remark,
         attachments:(pendingAttachments||[]).map(a=>({name:a.name,url:a.url||''}))
       }))
     };
     const resp=await fetch('/api/records/resolution-approval',{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});
     const data=await resp.json().catch(()=>({}));
-    if(!resp.ok){showFlash(boxError(data.error)||t('resolutionApproval.submitFailed'),'danger');return;}
+    if(!resp.ok){showFlash(repairError(data.error)||t('resolutionApproval.submitFailed'),'danger');return;}
     _recordsCache=null;_cacheTimestamp=0;showFlash(t('resolutionApproval.submitted',{count:refs.length}),'success');closeBatchProcessModal();clearBatchSelection();renderList();
   }catch(e){showFlash(t('resolutionApproval.submitFailed')+': '+e.message,'danger');}finally{batchProcessSubmitting=false;}
 }
 async function approveResolutionItem(recordId,itemIndex){
   const current=(_recordsCache||await getRecords()).find(r=>String(r.id)===String(recordId))?.items?.[itemIndex];
   const rr=getItemResolution(current);
+  if(managedRepair(current)){openRepairAction(recordId,itemIndex,'approve');return;}
   if(isBoxType(rr?.type)){openBoxAction(recordId,itemIndex,'approve');return;}
   if(isUpgradeType(rr?.type)){openUpgradeAction(recordId,itemIndex,'approve');return;}
   const approve=confirm(t('resolutionApproval.confirmApprove'));
@@ -5549,7 +5606,7 @@ async function renderDetail(id){
             <td>${it.quantity||0}</td>
             <td>${esc(displayReturnReason(it.return_reason)||'-')}</td>
             <td>${renderProcessTypeBadge(itemProcessType(it))}</td>
-            <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderUpgradeSummary(it)}${renderBoxSummary(it)}${canConfirmBox(it)?`<button class="btn btn-primary btn-sm" onclick="openBoxAction('${escAttr(String(r.id))}',${i},'confirm')">${esc(t('boxStockin.confirmStockin'))}</button>`:''}${isBoxType(getItemResolution(it)?.type)?`<button class="btn btn-secondary btn-sm" onclick="openBoxAction('${escAttr(String(r.id))}',${i},'${canApproveResolution(it)?'approve':'view'}')">${esc(t(canApproveResolution(it)?'boxStockin.review':'boxStockin.detail'))}</button>`:''}${canApproveFinance(it)?`<button class="btn btn-primary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'finance_decide')">${esc(t('upgrade.financeReview'))}</button>`:''}${canWithdrawFinance(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'finance_withdraw')">${esc(t('upgrade.financeWithdraw'))}</button>`:''}${upgradeAction(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'${upgradeAction(it)}')">${esc(t(upgradeAction(it)==='collect'?'upgrade.submitPayment':'upgrade.confirmOutbound'))}</button>`:''}</td>
+            <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderUpgradeSummary(it)}${renderBoxSummary(it)}${renderRepairSummary(it)}${canExecuteRepair(it)?`<button class="btn btn-primary btn-sm" onclick="openRepairAction('${escAttr(String(r.id))}',${i},'execute')">${esc(repairStageLabel(repairNext(it)))}</button>`:''}${managedRepair(it)?`<button class="btn btn-secondary btn-sm" onclick="openRepairAction('${escAttr(String(r.id))}',${i},'${canApproveResolution(it)?'approve':'view'}')">${esc(t(canApproveResolution(it)?'repair.review':'repair.detail'))}</button>`:''}${canConfirmBox(it)?`<button class="btn btn-primary btn-sm" onclick="openBoxAction('${escAttr(String(r.id))}',${i},'confirm')">${esc(t('boxStockin.confirmStockin'))}</button>`:''}${isBoxType(getItemResolution(it)?.type)?`<button class="btn btn-secondary btn-sm" onclick="openBoxAction('${escAttr(String(r.id))}',${i},'${canApproveResolution(it)?'approve':'view'}')">${esc(t(canApproveResolution(it)?'boxStockin.review':'boxStockin.detail'))}</button>`:''}${canApproveFinance(it)?`<button class="btn btn-primary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'finance_decide')">${esc(t('upgrade.financeReview'))}</button>`:''}${canWithdrawFinance(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'finance_withdraw')">${esc(t('upgrade.financeWithdraw'))}</button>`:''}${upgradeAction(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'${upgradeAction(it)}')">${esc(t(upgradeAction(it)==='collect'?'upgrade.submitPayment':'upgrade.confirmOutbound'))}</button>`:''}</td>
             <td class="cell-date">${it.return_stockin_date?formatDate(it.return_stockin_date):'-'}</td>
             <td class="cell-wrap">${esc(it.fault_description||'-')}</td>
             <td id="detail-item-atts-${i}" data-item-record="${esc(r.id)}" data-item-index="${i}"></td>
@@ -6928,7 +6985,7 @@ async function renderApproval(){
     pageTasks.forEach(task=>{
       const r=task.record, resolution=getItemResolution(task.item), isFinance=task.type==='finance',isResolution=task.type==='resolution';
       const itemText=(isResolution||isFinance)?(task.item?.sku_code||t('approval.task.item')):t('approval.task.wholeRecord');
-      const upgradeSummary=(isResolution||isFinance)?renderUpgradeSummary(task.item)+renderBoxSummary(task.item):'';
+      const upgradeSummary=(isResolution||isFinance)?renderUpgradeSummary(task.item)+renderBoxSummary(task.item)+renderRepairSummary(task.item):'';
       const level=isFinance?(task.finance.current_level?t('approval.levelPrefix',{level:task.finance.current_level}):'-'):isResolution?(resolution?.current_approval_level? t('approval.levelPrefix',{level:resolution.current_approval_level}):'-'):approvalTaskApprover(task);
       const action=isFinance?`<button class="btn ${task.pending?'btn-primary':'btn-secondary'} btn-sm" onclick="event.stopPropagation();openUpgradeAction('${escAttr(String(r.id))}',${task.itemIndex},'${task.pending?'finance_decide':'finance_view'}','${escAttr(task.finance.id)}')">${t(task.pending?'upgrade.financeReview':'list.action.view')}</button>`:isResolution&&task.pending
         ? `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();approveResolutionItem('${escAttr(String(r.id))}',${task.itemIndex})">${t('approval.task.approve')}</button>`
@@ -7913,7 +7970,8 @@ async function exportAftersalesExcel(){
   // The dedicated stock-in queue must export only visible pending stock-in lines.
   if(quickFilter==='boxStockin')filtered=filtered.filter(r=>matchQuickFilter(r,'boxStockin')).map(r=>({...r,items:(r.items||[]).filter(it=>isAwaitingBoxStockin(it)&&(!processProgressF||itemProcessProgress(it)===processProgressF))})).filter(r=>r.items.length);
   // 判断当前视图模式：按售后单 or 按明细
-  const isDetailView = listMode === 'item'||quickFilter==='boxStockin';
+  if(quickFilter==='repairOpen')filtered=filtered.filter(r=>matchQuickFilter(r,'repairOpen')).map(r=>({...r,items:(r.items||[]).filter(it=>repairNext(it)&&(!processProgressF||itemProcessProgress(it)===processProgressF))})).filter(r=>r.items.length);
+  const isDetailView = listMode === 'item'||quickFilter==='boxStockin'||quickFilter==='repairOpen';
 
   const headers = [
     '售后单号','售后日期','国家','平台','店铺/客户','品牌','SKU','SN Code','型号','数量','订单号',
@@ -7994,6 +8052,8 @@ async function exportAftersalesExcel(){
   XLSX.utils.book_append_sheet(wb, ws, isDetailView ? '售后明细' : '售后记录');
   const boxRows=filtered.filter(r=>!quickFilter||matchQuickFilter(r,quickFilter)).flatMap(r=>(r.items||[]).filter(it=>isBoxType(getItemResolution(it)?.type)&&(!processProgressF||itemProcessProgress(it)===processProgressF)&&(!processStatusF||itemProcessType(it)===processStatusF)&&(quickFilter!=='boxStockin'||isAwaitingBoxStockin(it))).map(it=>{const b=it.resolution.box_stockin,rec=b?.receipt;return [r.id,r.country,b?.sku||it.sku_code,b?.warehouse_name||'',b?.warehouse_code||'',b?.quantity||0,t(boxState(it)),rec?.reference||'',rec?.line_reference||'',rec?.stockin_date||'',rec?.confirmed_by_name||rec?.confirmed_by||''];}));
   if(boxRows.length){const bws=XLSX.utils.aoa_to_sheet([[t('list.col.id'),t('upgrade.country'),t('list.col.sku'),t('boxStockin.warehouse'),t('boxStockin.warehouseCodeRequired'),t('list.col.qty'),t('approval.col.status'),t('boxStockin.reference'),t('boxStockin.lineReference'),t('boxStockin.date'),t('boxStockin.confirmedBy')],...boxRows]);bws['!cols']=[{wch:24},{wch:8},{wch:20},{wch:28},{wch:20},{wch:12},{wch:26},{wch:24},{wch:18},{wch:16},{wch:24}];XLSX.utils.book_append_sheet(wb,bws,t('boxStockin.sheetName'));}
+  const repairRows=filtered.filter(r=>!quickFilter||matchQuickFilter(r,quickFilter)).flatMap(r=>(r.items||[]).filter(it=>managedRepair(it)&&(!processProgressF||itemProcessProgress(it)===processProgressF)&&(!processStatusF||itemProcessType(it)===processStatusF)&&(quickFilter!=='repairOpen'||repairNext(it))).map(it=>{const b=it.resolution.repair,last=b.events.at(-1);return [r.id,b.country,b.sku,b.quantity,b.factory,tResolutionType(it.resolution.type),it.resolution.status==='pending'?t('repair.pendingApproval'):it.resolution.status==='rejected'?t('repair.rejected'):repairStageLabel(b.stage),last?.reference||'',last?.date||'',last?.operator_name||'',b.receipt?.warehouse||'',b.receipt?.reference||'',b.receipt?.line_reference||''];}));
+  if(repairRows.length){const ws=XLSX.utils.aoa_to_sheet([[t('list.col.id'),t('upgrade.country'),t('list.col.sku'),t('list.col.qty'),t('repair.factory'),t('batchProcess.label.resolutionType'),t('approval.col.status'),t('repair.lastReference'),t('repair.actualDate'),t('repair.lastOperator'),t('repair.warehouse'),t('repair.finalReference'),t('boxStockin.lineReference')],...repairRows]);ws['!cols']=[{wch:24},{wch:8},{wch:20},{wch:10},{wch:25},{wch:32},{wch:32},{wch:24},{wch:15},{wch:24},{wch:22},{wch:24},{wch:18}];XLSX.utils.book_append_sheet(wb,ws,t('repair.sheetName'));}
   const filename = `aftersales_export_${new Date().toISOString().slice(0,10).replace(/-/g,'')}.xlsx`;
   XLSX.writeFile(wb, filename);
   showFlash(`${t('flash.export.success', {count: rows.length})}`,'success');

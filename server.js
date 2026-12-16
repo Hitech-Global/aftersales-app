@@ -20,6 +20,7 @@ const { query, getPool, initDatabase } = require('./db');
 const warrantyUpgrade = require('./warranty-upgrade');
 const financeApproval = require('./finance-approval');
 const boxStockin = require('./box-stockin');
+const factoryRepair = require('./factory-repair');
 
 const AFTERSALES_COUNTRIES = new Set(['ID', 'MY', 'TH', 'SG']);
 function normalizeAftersalesCountry(value) {
@@ -1286,7 +1287,7 @@ app.post('/api/records', requireApiPermission('record_create'), async (req, res)
     const normalizedCountry = normalizeAftersalesCountry(country);
     if (!normalizedCountry) return res.status(400).json({ error: '国家代码无效，仅支持 ID / MY / TH / SG' });
 
-    if (Array.isArray(items) && items.some(it=>warrantyUpgrade.isUpgrade(it?.resolution)||boxStockin.isBox(it?.resolution))) return res.status(400).json({error:'UPGRADE_USE_DEDICATED_EXECUTION'});
+    if (Array.isArray(items) && items.some(it=>warrantyUpgrade.isUpgrade(it?.resolution)||boxStockin.isBox(it?.resolution)||factoryRepair.managed(it?.resolution))) return res.status(400).json({error:'UPGRADE_USE_DEDICATED_EXECUTION'});
 
     // 如果指定了 approval_flow_id,优先用 flow 展开 level1/2/3
     let flowLevel1Id = approver_level1_id, flowLevel1Name = approver_level1_name;
@@ -1419,12 +1420,12 @@ app.put('/api/records/:id', requireApiPermission('record_edit'), async (req, res
     if (items !== undefined) {
       if (!Array.isArray(items)) return res.status(400).json({error:'UPGRADE_INVALID_STATE'});
       const inputParam=idx++; values.push(JSON.stringify(items));
-      upgradeGuard += ` AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(aftersales_records.items)='array' THEN aftersales_records.items ELSE '[]'::jsonb END) WITH ORDINALITY AS old_item(v,n) WHERE old_item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin') AND old_item.v IS DISTINCT FROM ($${inputParam}::jsonb -> ((old_item.n-1)::int))) AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements($${inputParam}::jsonb) WITH ORDINALITY AS new_item(v,n) WHERE new_item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin') AND new_item.v IS DISTINCT FROM (aftersales_records.items -> ((new_item.n-1)::int)))`;
+      upgradeGuard += ` AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(aftersales_records.items)='array' THEN aftersales_records.items ELSE '[]'::jsonb END) WITH ORDINALITY AS old_item(v,n) WHERE (old_item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin') OR (old_item.v->'resolution'->>'type' IN ('factory_repair_return_warehouse','factory_repair_customer_replacement') AND jsonb_typeof(old_item.v->'resolution'->'repair')='object')) AND old_item.v IS DISTINCT FROM ($${inputParam}::jsonb -> ((old_item.n-1)::int))) AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements($${inputParam}::jsonb) WITH ORDINALITY AS new_item(v,n) WHERE (new_item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin') OR (new_item.v->'resolution'->>'type' IN ('factory_repair_return_warehouse','factory_repair_customer_replacement') AND jsonb_typeof(new_item.v->'resolution'->'repair')='object')) AND new_item.v IS DISTINCT FROM (aftersales_records.items -> ((new_item.n-1)::int)))`;
     }
     const protectedFields = new Set(['status','country','approval_flow_id','approval_flow_name','current_approval_level','approval_history','approver_level1_id','approver_level1_name','approver_level2_id','approver_level2_name','approver_level3_id','approver_level3_name','approval_level1_status','approval_level2_status','cc_users','cc_notify_on_completion']);
     const protectedChecks=fields.map(f=>f.match(/^(\w+) = (\$\d+)$/)).filter(m=>m&&protectedFields.has(m[1])).map(m=>m[1]+' IS NOT DISTINCT FROM '+m[2]);
     if(protectedChecks.length){
-      upgradeGuard += " AND (NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(aftersales_records.items)='array' THEN aftersales_records.items ELSE '[]'::jsonb END) AS item(v) WHERE item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin')) OR ("+protectedChecks.join(' AND ')+"))";
+      upgradeGuard += " AND (NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(aftersales_records.items)='array' THEN aftersales_records.items ELSE '[]'::jsonb END) AS item(v) WHERE (item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin') OR (item.v->'resolution'->>'type' IN ('factory_repair_return_warehouse','factory_repair_customer_replacement') AND jsonb_typeof(item.v->'resolution'->'repair')='object'))) OR ("+protectedChecks.join(' AND ')+"))";
     }
     values.push(req.params.id);
     const result = await query(
@@ -1788,6 +1789,7 @@ app.post('/api/records/resolution-approval', requireApiPermission('record_edit')
         type,
         upgradeInput: input.upgrade,
         boxInput: input.box_stockin,
+        repairInput: input.repair,
         remark: String(input.remark || '').trim(),
         attachments: Array.isArray(input.attachments) ? input.attachments.slice(0, 10) : []
       });
@@ -1808,6 +1810,7 @@ app.post('/api/records/resolution-approval', requireApiPermission('record_edit')
         if (!item) throw Object.assign(new Error('售后明细不存在: ' + recordId + '#' + entry.itemIndex), { status: 400 });
         if (row.status !== '审批通过') throw Object.assign(new Error('仅审批通过的售后明细可以提交处理审批'), { status: 400 });
         const existing = getResolution(item);
+        if(factoryRepair.managed(existing)&&!factoryRepair.TYPES.has(entry.type))warrantyUpgrade.fail('REPAIR_STATE',409);
         if (boxStockin.isBox(existing)&&entry.type!==boxStockin.TYPE)warrantyUpgrade.fail('BOX_STATE',409);
         if (warrantyUpgrade.isUpgrade(existing) && !warrantyUpgrade.TYPES.has(entry.type)) warrantyUpgrade.fail('UPGRADE_INVALID_STATE',409);
         if (existing && ['pending', 'approved', 'in_progress'].includes(existing.status)) {
@@ -1828,7 +1831,10 @@ app.post('/api/records/resolution-approval', requireApiPermission('record_edit')
           box=boxStockin.build(item,country,warehouse,entry.boxInput);
           item.process_type='color_box';item.process_progress='pending';item.process_status='待换彩盒';
         }
+        const repair=factoryRepair.TYPES.has(entry.type)?factoryRepair.build(item,normalizeAftersalesCountry(row.country),entry.type,entry.repairInput):null;
+        if(repair){item.process_type='rma';item.process_progress='pending';item.process_status='待RMA';}
         item.resolution = {
+          ...(repair?{repair,resolution_id:crypto.randomUUID(),previous_attempts:existing?.status==='rejected'?[...(existing.previous_attempts||[]),{...existing,previous_attempts:undefined}]:[]}:{}),
           ...(box?{box_stockin:box,resolution_id:crypto.randomUUID(),previous_attempts:boxStockin.isBox(existing)?[...(existing.previous_attempts||[]),{...existing,previous_attempts:undefined}]:[]}:{}),
           ...(upgrade ? {upgrade, resolution_id: crypto.randomUUID(), previous_attempts: warrantyUpgrade.isUpgrade(existing) ? [...(existing.previous_attempts||[]), {...existing,previous_attempts:undefined}] : []} : {}),
           type: entry.type,
@@ -1885,7 +1891,8 @@ app.post('/api/records/:id/resolution-approval', async (req, res) => {
       const item = items[itemIndex];
       const resolution = getResolution(item);
       if (!resolution || resolution.status !== 'pending') throw Object.assign(new Error('该明细当前不在待处理审批状态'), { status: 409 });
-      if((warrantyUpgrade.isUpgrade(resolution)||boxStockin.isBox(resolution)) && req.body.expected_resolution_id!==resolution.resolution_id) warrantyUpgrade.fail('UPGRADE_INVALID_STATE',409);
+      if((warrantyUpgrade.isUpgrade(resolution)||boxStockin.isBox(resolution)||factoryRepair.managed(resolution)) && req.body.expected_resolution_id!==resolution.resolution_id) warrantyUpgrade.fail('UPGRADE_INVALID_STATE',409);
+      if(factoryRepair.managed(resolution)){if(req.body.expected_level===undefined)warrantyUpgrade.fail('REPAIR_STATE',409);const comment=String(req.body.comment||'').trim();if(comment.length>500||(action==='reject'&&!comment))warrantyUpgrade.fail('REPAIR_COMMENT');}
       if(boxStockin.isBox(resolution)){if(req.body.expected_level===undefined)warrantyUpgrade.fail('BOX_STATE',409);const comment=String(req.body.comment||'').trim();if(comment.length>500||(action==='reject'&&!comment))warrantyUpgrade.fail('BOX_REJECT_REASON');}
       const level = Number(resolution.current_approval_level);
       const approver = (resolution.approvers || []).find(a => Number(a.level) === level);
@@ -1962,6 +1969,7 @@ app.post('/api/records/:id/resolution-execution', requireApiPermission('record_e
       const item = items[itemIndex];
       const resolution = getResolution(item);
       if (!resolution || resolution.status !== 'approved') throw Object.assign(new Error('只有处理审批通过的明细才能执行'),{status:409});
+      if(factoryRepair.managed(resolution))warrantyUpgrade.fail('REPAIR_STATE',409);
       if(boxStockin.isBox(resolution))warrantyUpgrade.fail('BOX_STATE',409);
       if (warrantyUpgrade.isUpgrade(resolution)) throw Object.assign(new Error('UPGRADE_USE_DEDICATED_EXECUTION'),{status:409});
       resolution.execution_history = Array.isArray(resolution.execution_history) ? resolution.execution_history : [];
@@ -2105,8 +2113,32 @@ app.post('/api/records/:id/box-stockin', requireApiPermission('record_view'), as
    const items=parseJsonValue(row.items,[]),item=items[index],receipt=boxStockin.complete(item,req.body,actor,new Date().toISOString()),b=item.resolution.box_stockin;
    const lockKey=JSON.stringify([b.country,receipt.reference.toLowerCase(),receipt.line_reference.toLowerCase()]);
    await client.query("SELECT pg_advisory_xact_lock(hashtext('box-stockin'),hashtext($1))",[lockKey]);
-   const dup=await client.query(`SELECT 1 FROM aftersales_records r CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.items)='array' THEN r.items ELSE '[]'::jsonb END) AS i(v) WHERE r.country=$1 AND lower(i.v->'resolution'->'box_stockin'->'receipt'->>'reference')=lower($2) AND lower(i.v->'resolution'->'box_stockin'->'receipt'->>'line_reference')=lower($3) LIMIT 1`,[b.country,receipt.reference,receipt.line_reference]);
+   const dup=await client.query(`SELECT 1 FROM aftersales_records r CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.items)='array' THEN r.items ELSE '[]'::jsonb END) AS i(v) WHERE r.country=$1 AND ((lower(i.v->'resolution'->'box_stockin'->'receipt'->>'reference')=lower($2) AND lower(i.v->'resolution'->'box_stockin'->'receipt'->>'line_reference')=lower($3)) OR (i.v->'resolution'->'repair'->'receipt'->>'stage'='stockin' AND lower(i.v->'resolution'->'repair'->'receipt'->>'reference')=lower($2) AND lower(i.v->'resolution'->'repair'->'receipt'->>'line_reference')=lower($3))) LIMIT 1`,[b.country,receipt.reference,receipt.line_reference]);
    if(dup.rows.length)warrantyUpgrade.fail('BOX_DUPLICATE',409);
+   await client.query('UPDATE aftersales_records SET items=$1,updated_at=NOW() WHERE id=$2',[JSON.stringify(items),req.params.id]);
+   await client.query('COMMIT');res.json({success:true,item});
+ }catch(e){await client.query('ROLLBACK').catch(()=>{});res.status(e.status||500).json({error:e.status?e.message:'UPGRADE_UNAVAILABLE'});}
+ finally{client.release();}
+});
+
+app.post('/api/records/:id/repair-execution',requireApiPermission('record_view'),async(req,res)=>{
+ const index=req.body.item_index;
+ if(!Number.isInteger(index)||index<0)return res.status(400).json({error:'REPAIR_STATE'});
+ const perms=req.currentUserPermissions||[],actor={id:req.currentUserId,name:req.currentUser?.name,edit:perms.includes('record_edit'),stockin:req.currentUserRole==='role_admin'||perms.includes('resolution_stockin_confirm')};
+ const pool=getPool();if(!pool)return res.status(503).json({error:'UPGRADE_UNAVAILABLE'});
+ const client=await pool.connect();
+ try{
+   await client.query('BEGIN');
+   const row=(await client.query('SELECT status,items FROM aftersales_records WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
+   if(!row||row.status!=='审批通过')warrantyUpgrade.fail('REPAIR_STATE',409);
+   const items=parseJsonValue(row.items,[]),item=items[index],event=factoryRepair.advance(item,req.body,actor,new Date().toISOString()),b=item.resolution.repair;
+   if(['stockin','customer_dispatch'].includes(event.stage)){
+      const direction=event.stage==='stockin'?'box-stockin':'repair-outbound';
+      const key=JSON.stringify([b.country,event.reference.toLowerCase(),event.line_reference.toLowerCase()]);
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))",[direction,key]);
+      const dup=await client.query(`SELECT 1 FROM aftersales_records r CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.items)='array' THEN r.items ELSE '[]'::jsonb END) AS i(v) WHERE r.country=$1 AND ((i.v->'resolution'->'repair'->'receipt'->>'stage'=$4 AND lower(i.v->'resolution'->'repair'->'receipt'->>'reference')=lower($2) AND lower(i.v->'resolution'->'repair'->'receipt'->>'line_reference')=lower($3)) OR ($4='stockin' AND lower(i.v->'resolution'->'box_stockin'->'receipt'->>'reference')=lower($2) AND lower(i.v->'resolution'->'box_stockin'->'receipt'->>'line_reference')=lower($3))) LIMIT 1`,[b.country,event.reference,event.line_reference,event.stage]);
+      if(dup.rows.length)warrantyUpgrade.fail('BOX_DUPLICATE',409);
+   }
    await client.query('UPDATE aftersales_records SET items=$1,updated_at=NOW() WHERE id=$2',[JSON.stringify(items),req.params.id]);
    await client.query('COMMIT');res.json({success:true,item});
  }catch(e){await client.query('ROLLBACK').catch(()=>{});res.status(e.status||500).json({error:e.status?e.message:'UPGRADE_UNAVAILABLE'});}
@@ -2115,7 +2147,7 @@ app.post('/api/records/:id/box-stockin', requireApiPermission('record_view'), as
 
 app.delete('/api/records/:id', requireApiPermission('record_delete'), async (req, res) => {
   try {
-    const result = await query(`DELETE FROM aftersales_records WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(items)='array' THEN items ELSE '[]'::jsonb END) AS item(v) WHERE item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin')) RETURNING id`, [req.params.id]);
+    const result = await query(`DELETE FROM aftersales_records WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(items)='array' THEN items ELSE '[]'::jsonb END) AS item(v) WHERE (item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin') OR (item.v->'resolution'->>'type' IN ('factory_repair_return_warehouse','factory_repair_customer_replacement') AND jsonb_typeof(item.v->'resolution'->'repair')='object'))) RETURNING id`, [req.params.id]);
     if (result.rows.length === 0) {
       const existing=await query('SELECT id FROM aftersales_records WHERE id=$1',[req.params.id]);
       return res.status(existing.rows.length?409:404).json({error:existing.rows.length?'UPGRADE_USE_DEDICATED_EXECUTION':'记录不存在'});

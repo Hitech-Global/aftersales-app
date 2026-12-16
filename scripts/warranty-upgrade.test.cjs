@@ -120,3 +120,41 @@ test('new stock-in locale keys and permission labels align in all three language
  const fs=require('node:fs'),path=require('node:path'),load=l=>JSON.parse(fs.readFileSync(path.join(__dirname,'..','locales',l+'.json'),'utf8')),zh=load('zh-CN');
  for(const lang of ['en-US','id-ID']){const d=load(lang);assert.deepEqual(Object.keys(d.boxStockin).sort(),Object.keys(zh.boxStockin).sort());assert.deepEqual(Object.keys(d.boxStockin.errors).sort(),Object.keys(zh.boxStockin.errors).sort());assert.ok(d.perm.resolutionStockinConfirm.label);assert.ok(d.resolutionType.damaged_packaging_stockin);}
 });
+
+test('factory repair plans snapshot SKU, quantity, country and factory; invalid plans are rejected',()=>{
+ const repair=require('../factory-repair'),it={sku_code:'G831',quantity:2,process_progress:'pending'},input={factory:'Factory A',plan_note:'Repair, then return'};
+ const b=repair.build(it,'ID','factory_repair_return_warehouse',input);
+ assert.equal(b.stage,'dispatch');assert.equal(b.quantity,2);assert.equal(b.factory,'Factory A');assert.equal(b.events.length,0);
+ code(()=>repair.build(it,'XX','factory_repair_return_warehouse',input),'REPAIR_COUNTRY');
+ code(()=>repair.build({...it,quantity:0},'ID','factory_repair_return_warehouse',input),'REPAIR_QUANTITY');
+ code(()=>repair.build({...it,process_progress:'completed'},'ID','factory_repair_return_warehouse',input),'REPAIR_STATE');
+ code(()=>repair.build(it,'ID','factory_repair_return_warehouse',{factory:''}),'REPAIR_REQUIRED');
+ assert.equal(repair.managed({type:'factory_repair_return_warehouse'}),false);
+});
+test('repair workflow blocks stale actions, failed repair, duplicate reports, wrong quantity and unauthorized stock-in',()=>{
+ const repair=require('../factory-repair'),it={sku_code:'G831',quantity:2,process_progress:'pending'},type='factory_repair_return_warehouse';
+ it.resolution={type,status:'approved',resolution_id:'r1',execution_status:'not_started',repair:repair.build(it,'ID',type,{factory:'A',plan_note:'Repair'})};
+ const b=it.resolution.repair,operator={id:'op',edit:true},warehouse={id:'stock',stockin:true};
+ const p=(stage,count,extra={})=>({expected_resolution_id:'r1',expected_stage:stage,expected_event_count:count,reference:'R-'+count,date:'2026-12-15',quantity:2,note:'Actual report',result:'repaired',verified:true,quality_passed:true,warehouse:'WH-1',line_reference:'1',...extra});
+ code(()=>repair.advance(it,p('stockin',0),warehouse,now),'REPAIR_STATE');
+ repair.advance(it,p('dispatch',0),operator,now);
+ code(()=>repair.advance(it,p('factory_receive',0),operator,now),'REPAIR_STATE');
+ repair.advance(it,p('factory_receive',1),operator,now);
+ repair.advance(it,p('repair_result',2,{result:'not_repaired'}),operator,now);
+ assert.equal(b.stage,'repair_blocked');assert.equal(it.process_progress,'processing');
+ code(()=>repair.advance(it,p('return_dispatch',3),operator,now),'REPAIR_STATE');
+ code(()=>repair.advance(it,p('repair_blocked',3,{reference:'r-2'}),operator,now),'REPAIR_REPORT_DUPLICATE');
+ repair.advance(it,p('repair_blocked',3),operator,now);repair.advance(it,p('return_dispatch',4),operator,now);
+ code(()=>repair.advance(it,p('receive_return',5),operator,now),'UPGRADE_FORBIDDEN');
+ code(()=>repair.advance(it,p('receive_return',5,{quality_passed:false}),warehouse,now),'REPAIR_VERIFY');
+ repair.advance(it,p('receive_return',5),warehouse,now);
+ code(()=>repair.advance(it,p('stockin',6,{quantity:1}),warehouse,now),'REPAIR_QUANTITY');
+ repair.advance(it,p('stockin',6),warehouse,now);
+ assert.equal(b.stage,'completed');assert.equal(it.return_stockin_date,'2026-12-15');assert.equal(it.process_progress,'completed');assert.equal(b.events.length,7);
+ code(()=>repair.advance(it,p('stockin',6),warehouse,now),'REPAIR_STATE');
+});
+test('repair language keys and states match across all three locales',()=>{
+ const fs=require('node:fs'),path=require('node:path'),load=l=>JSON.parse(fs.readFileSync(path.join(__dirname,'..','locales',l+'.json'),'utf8')).repair;
+ const keys=o=>Object.entries(o).flatMap(([k,v])=>typeof v==='object'?keys(v).map(s=>k+'.'+s):[k]).sort();
+ for(const lang of ['en-US','id-ID'])assert.deepEqual(keys(load(lang)),keys(load('zh-CN')));
+});

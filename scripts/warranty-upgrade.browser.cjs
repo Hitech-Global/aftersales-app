@@ -4,6 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const model=require('../warranty-upgrade');
 const finance=require('../finance-approval');
 const box=require('../box-stockin');
+const repair=require('../factory-repair');
 const root=path.join(__dirname,'..'),version=require('../package.json').version;
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'aftersales-chrome-'));
 const delay=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>new Date().toISOString();
@@ -23,6 +24,7 @@ function record(n,resolution){return {id:'RMA-20261216-000'+n,country:'ID',brand
 const records=[record(1,newResolution('approved')),record(2),record(3,newResolution('pending'))];
 const warehouse={id:'test-wh',category:'damaged_warehouse_ID',code:'TEST-WH-1',label_en:'Isolated damaged packaging warehouse',enabled:true};
 const boxRecord=record(4);boxRecord.items[0]={...original,return_reason:'彩盒损坏',quantity:2};records.push(boxRecord);
+const repairRecord=record(5);repairRecord.items[0]={...original};records.push(repairRecord);
 const requests=[];
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script\s+src="https?:\/\/[^"]+"[^>]*><\/script>/gi,'').replace(/<link[^>]+href="https?:\/\/[^"]+"[^>]*>/gi,'');
 const server=http.createServer(async(req,res)=>{
@@ -53,14 +55,16 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/api/approval-flows'&&req.method==='POST'){const f={...data,id:'created-finance-'+createdFlows.length};createdFlows.push(f);return json(f);}
   if(p==='/api/records/resolution-approval'){
     const input=data.items[0],r=records.find(r=>r.id===input.record_id),i=r.items[input.item_index];
+    if(repair.TYPES.has(input.resolution_type)){i.resolution={type:input.resolution_type,status:'pending',resolution_id:crypto.randomUUID(),flow_name:flow.name,current_approval_level:1,approvers:flow.nodes,approval_history:[],execution_status:'not_started',repair:repair.build(i,r.country,input.resolution_type,input.repair)};return json({success:true});}
     if(input.resolution_type===box.TYPE){assert.equal(input.box_stockin.warehouse_id,warehouse.id);i.resolution={type:box.TYPE,status:'pending',resolution_id:crypto.randomUUID(),flow_name:flow.name,current_approval_level:1,approvers:flow.nodes,approval_history:[],execution_status:'not_started',box_stockin:box.build(i,r.country,warehouse,input.box_stockin)};i.process_type='color_box';return json({success:true});}
     assert.equal(input.resolution_type,'warranty_upgrade_topup');assert.equal(input.upgrade.replacement_sku,'G821');assert.equal(input.upgrade.original_disposition,'returned');
     i.resolution={...newResolution('pending'),upgrade:model.buildUpgrade(input.resolution_type,input.upgrade,i,'ID','G821')};return json({success:true});
   }
-  const match=p.match(/^\/api\/records\/([^/]+)\/(resolution-approval|upgrade-execution|box-stockin)$/);
+  const match=p.match(/^\/api\/records\/([^/]+)\/(resolution-approval|upgrade-execution|box-stockin|repair-execution)$/);
   if(match){const r=records.find(r=>r.id===match[1]),i=r.items[data.item_index??data.item_indexes[0]];
     assert.equal(data.expected_resolution_id,i.resolution.resolution_id);
     if(match[2]==='resolution-approval'){assert.equal(data.expected_level,1);i.resolution.status=data.action==='approve'?'approved':'rejected';i.resolution.approved_at=now();i.resolution.current_approval_level=0;return json({success:true});}
+    if(match[2]==='repair-execution'){repair.advance(i,data,{...activeUser,stockin:true,edit:true},now());return json({success:true,item:i});}
     if(match[2]==='box-stockin'){box.complete(i,data,{...activeUser,stockin:true},now());return json({success:true,item:i});}
     const actor={...activeUser,finance:true,edit:true};
     if(data.action==='collect'||data.action==='reverse_payment'){
@@ -201,6 +205,35 @@ async function main(){
  await check("document.getElementById('box-action-summary').textContent.includes('TEST-IN-01')&&document.getElementById('box-action-confirm').classList.contains('hidden')",'completed receipt read-only');
  await ev("closeBoxAction();switchLanguage('id-ID')");
  await check("t('boxStockin.confirmStockin')==='Konfirmasi stok masuk'",'Indonesian stock-in translation');
+ await ev("switchLanguage('en-US');showPage('list');openBatchProcessForItem('RMA-20261216-0005',0)");
+ await wait("!document.getElementById('batch-process-modal').classList.contains('hidden')",'repair plan opens');
+ await ev("document.getElementById('batch-resolution-type').value='factory_repair_return_warehouse';toggleResolutionFields();document.getElementById('repair-plan-factory').value='Isolated Repair Factory';document.getElementById('repair-plan-note').value='Repair and stock in'");
+ await check("getComputedStyle(document.getElementById('repair-plan-fields')).display!=='none'&&getComputedStyle(document.getElementById('box-stockin-fields')).display==='none'",'repair fields only');
+ await ev("submitBatchProcess()");
+ await wait("document.getElementById('batch-process-modal').classList.contains('hidden')",'repair plan submitted');
+ await ev("showPage('approval');approveResolutionItem('RMA-20261216-0005',0)");
+ await wait("!document.getElementById('repair-action-modal').classList.contains('hidden')",'repair approval opens');
+ await check("document.getElementById('repair-action-summary').textContent.includes('Isolated Repair Factory')",'repair approval includes factory');
+ await ev("submitRepairAction('approve')");
+ await wait("document.getElementById('repair-action-modal').classList.contains('hidden')",'repair approval saved');
+ await ev("showPage('list');setQuickFilter('repairOpen')");
+ await wait("document.getElementById('table-area').textContent.includes('RMA-20261216-0005')",'repair work queue');
+ await check("listMode==='item'&&!document.getElementById('table-area').textContent.includes('RMA-20261216-0004')",'only matching repair items in queue');
+ const stages=['dispatch','factory_receive','repair_result','repair_blocked','return_dispatch','receive_return','stockin'];
+ for(const [i,stage] of stages.entries()){
+   await ev("openRepairAction('RMA-20261216-0005',0,'execute')");
+   await wait("!document.getElementById('repair-action-modal').classList.contains('hidden')",'repair step '+stage);
+   await check("repairContext.stage==="+JSON.stringify(stage)+"&&document.getElementById('repair-action-qty').value==='1'",'current stage and quantity '+stage);
+   await ev("document.getElementById('repair-action-ref').value='REPAIR-TEST-"+i+"';if(document.getElementById('repair-action-result'))document.getElementById('repair-action-result').value='"+(stage==='repair_result'?'not_repaired':'repaired')+"';if(document.getElementById('repair-action-note'))document.getElementById('repair-action-note').value='Actual inspection';if(document.getElementById('repair-action-warehouse'))document.getElementById('repair-action-warehouse').value='WH-01';if(document.getElementById('repair-action-line'))document.getElementById('repair-action-line').value='1';if(document.getElementById('repair-action-verified'))document.getElementById('repair-action-verified').checked=true;submitRepairAction()");
+   await wait("document.getElementById('repair-action-modal').classList.contains('hidden')",'repair stage saved '+stage);
+   if(stage==='repair_result')assert.equal(repairRecord.items[0].resolution.repair.stage,'repair_blocked');
+ }
+ assert.equal(repairRecord.items[0].process_progress,'completed');assert.equal(repairRecord.items[0].resolution.repair.events.length,7);
+ await ev("openRepairAction('RMA-20261216-0005',0,'view')");
+ await wait("!document.getElementById('repair-action-modal').classList.contains('hidden')",'completed repair history opens');
+ await check("document.getElementById('repair-action-summary').textContent.includes('REPAIR-TEST-6')&&document.getElementById('repair-action-confirm').classList.contains('hidden')",'repair execution history read-only');
+ await ev("closeRepairAction();switchLanguage('id-ID')");
+ await check("t('repair.stages.factory_receive')==='Konfirmasi penerimaan pabrik'",'Indonesian repair stage translation');
  console.log('Headless Chrome frontend smoke test passed; requests used only local mock service.');
  if(errors.length)console.log('Browser runtime notes:',errors.slice(0,5).join(' | '));
 }

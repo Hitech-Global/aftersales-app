@@ -1622,5 +1622,64 @@
       "BOX_DUPLICATE": "Baris penerimaan sudah terhubung ke barang purnajual lain",
       "BOX_REJECT_REASON": "Alasan penolakan wajib; maksimum 500 karakter"
     }
+  },
+  "repair": {
+    "lastReference": "Referensi kejadian terakhir",
+    "lastOperator": "Operator terakhir",
+    "finalReference": "Dokumen stok akhir",
+    "sheetName": "Perbaikan pabrik",
+    "qualityPassed": "Barang diterima dan diperiksa: SKU, jumlah, fungsi dan kelengkapan sesuai",
+    "openQueue": "Perbaikan pabrik berjalan",
+    "factory": "Pabrik perbaikan",
+    "planNote": "Rencana dan catatan perbaikan pabrik",
+    "review": "Tinjau rencana perbaikan pabrik",
+    "detail": "Lihat progres perbaikan",
+    "pendingApproval": "Rencana perbaikan menunggu persetujuan",
+    "rejected": "Rencana perbaikan ditolak",
+    "history": "Riwayat persetujuan dan pelaksanaan perbaikan",
+    "actualDate": "Tanggal kejadian aktual",
+    "result": "Hasil perbaikan",
+    "note": "Hasil pemeriksaan atau catatan perbaikan",
+    "warehouse": "ID gudang persediaan aktual",
+    "verify": "Barang fisik, SKU, jumlah dan dokumen aktual telah diperiksa",
+    "blockedHint": "Perbaikan gagal; kasus tetap terbuka. Perbarui hanya setelah ada hasil perbaikan aktual baru. Jangan tutup melalui stok masuk atau penggantian.",
+    "manualHint": "Catat pergerakan stok aktual di BigSeller terlebih dahulu. Sistem ini hanya mencatat konfirmasi.",
+    "stages": {
+      "dispatch": "Konfirmasi pengiriman ke pabrik",
+      "factory_receive": "Konfirmasi penerimaan pabrik",
+      "repair_result": "Catat hasil perbaikan",
+      "repair_blocked": "Kendala perbaikan · Perbarui hasil",
+      "return_dispatch": "Konfirmasi pengiriman kembali dari pabrik",
+      "receive_return": "Konfirmasi penerimaan gudang dan pemeriksaan",
+      "stockin": "Konfirmasi stok masuk barang diperbaiki",
+      "customer_dispatch": "Konfirmasi pengiriman penggantian pelanggan",
+      "completed": "Proses perbaikan selesai"
+    },
+    "results": {
+      "repaired": "Diperbaiki",
+      "same_sku_replaced": "Pabrik mengembalikan pengganti SKU sama",
+      "not_repaired": "Belum diperbaiki / Tidak dapat diperbaiki"
+    },
+    "reference": {
+      "dispatch": "Nomor resi ke pabrik",
+      "factory_receive": "Referensi penerimaan pabrik",
+      "repair_result": "ID laporan perbaikan pabrik",
+      "repair_blocked": "ID laporan perbaikan baru",
+      "return_dispatch": "Nomor resi pengiriman kembali",
+      "receive_return": "Referensi penerimaan dan pemeriksaan gudang",
+      "stockin": "Nomor dokumen stok masuk BigSeller",
+      "customer_dispatch": "Nomor dokumen stok keluar BigSeller"
+    },
+    "errors": {
+      "REPAIR_REPORT_DUPLICATE": "Laporan ini sudah dicatat. Gunakan laporan aktual baru.",
+      "REPAIR_STATE": "Status perbaikan berubah atau tindakan tidak tersedia. Muat ulang.",
+      "REPAIR_REQUIRED": "Isi semua kolom wajib sesuai batas panjang",
+      "REPAIR_COUNTRY": "Negara tidak valid",
+      "REPAIR_QUANTITY": "Jumlah aktual harus sama dengan jumlah disetujui",
+      "REPAIR_DATE": "Tanggal aktual tidak boleh sebelum kejadian perbaikan sebelumnya",
+      "REPAIR_RESULT": "Pilih hasil perbaikan aktual",
+      "REPAIR_VERIFY": "Verifikasi barang dan dokumen aktual terlebih dahulu",
+      "REPAIR_COMMENT": "Alasan penolakan wajib; maksimal 500 karakter"
+    }
   }
 }
