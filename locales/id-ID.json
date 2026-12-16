@@ -1690,5 +1690,11 @@
     "loading": "Memuat…",
     "loadFailed": "Gagal memuat data. Silakan coba lagi.",
     "retry": "Muat ulang"
+  },
+  "businessGuard": {
+    "RESOLUTION_INVALID_ITEMS": "Pilihan item tidak valid atau duplikat. Pilih kembali.",
+    "RESOLUTION_ALREADY_COMPLETED": "Item ini sudah selesai diproses.",
+    "RESOLUTION_INVALID_STATE": "Status proses saat ini tidak mengizinkan tindakan ini.",
+    "RESOLUTION_STALE": "Solusi telah berubah. Muat ulang dan coba lagi."
   }
 }

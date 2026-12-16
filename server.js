@@ -1754,6 +1754,13 @@ async function findResolutionFlow(flowId) {
   return result.rows[0] || null;
 }
 
+function resolutionItemCompleted(item) {
+  return ['completed','已处理'].includes(item?.process_progress)||['completed','已处理'].includes(item?.process_status||item?.processStatus)||getResolution(item)?.execution_status==='completed';
+}
+function strictResolutionIndexes(value){
+  if(!Array.isArray(value)||!value.length||value.some(x=>!Number.isSafeInteger(x)||x<0)||new Set(value).size!==value.length)return [];
+  return value;
+}
 function nextResolutionLevel(approvers, currentLevel) {
   return (approvers || []).find(a => Number(a.level) > Number(currentLevel) && a.approver_id);
 }
@@ -1763,6 +1770,8 @@ app.post('/api/records/resolution-approval', requireApiPermission('record_edit')
   if (!pool) return res.status(500).json({ error: '数据库未配置' });
   const requests = Array.isArray(req.body.items) ? req.body.items : [];
   if (!requests.length) return res.status(400).json({ error: '至少选择一条售后明细' });
+  if(requests.some(input=>!input||typeof input!=='object'||Array.isArray(input)||typeof input.record_id!=='string'||!input.record_id.trim()||!Number.isSafeInteger(input.item_index)||input.item_index<0))return res.status(400).json({error:'RESOLUTION_INVALID_ITEMS'});
+  if(new Set(requests.map(input=>JSON.stringify([input.record_id,input.item_index]))).size!==requests.length)return res.status(400).json({error:'RESOLUTION_INVALID_ITEMS'});
   if(requests.some(input=>input.resolution_type===boxStockin.TYPE)&&requests.some(input=>input.resolution_type!==boxStockin.TYPE||input.box_stockin?.warehouse_id!==requests[0].box_stockin?.warehouse_id))return res.status(400).json({error:'BOX_WAREHOUSE'});
   if(requests.length!==1&&requests.some(input=>warrantyUpgrade.TYPES.has(input.resolution_type)))return res.status(400).json({error:'UPGRADE_SINGLE_ITEM'});
   const flow = await findResolutionFlow(req.body.flow_id);
@@ -1797,19 +1806,21 @@ app.post('/api/records/resolution-approval', requireApiPermission('record_edit')
 
     const now = new Date().toISOString();
     const updated = [];
-    for (const [recordId, entries] of grouped) {
+    // Acquire row locks in a consistent order for overlapping multi-record batches.
+    for (const [recordId, entries] of [...grouped].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)) {
       const result = await client.query('SELECT * FROM aftersales_records WHERE id = $1 FOR UPDATE', [recordId]);
       if (!result.rows.length) throw Object.assign(new Error('售后记录不存在: ' + recordId), { status: 404 });
       const row = result.rows[0];
       const items = parseJsonValue(row.items, []);
       const seen = new Set();
       for (const entry of entries) {
-        if (seen.has(entry.itemIndex)) continue;
+        if (seen.has(entry.itemIndex)) throw Object.assign(new Error('RESOLUTION_INVALID_ITEMS'),{status:400});
         seen.add(entry.itemIndex);
         const item = items[entry.itemIndex];
         if (!item) throw Object.assign(new Error('售后明细不存在: ' + recordId + '#' + entry.itemIndex), { status: 400 });
         if (row.status !== '审批通过') throw Object.assign(new Error('仅审批通过的售后明细可以提交处理审批'), { status: 400 });
         const existing = getResolution(item);
+        if(resolutionItemCompleted(item))warrantyUpgrade.fail(warrantyUpgrade.TYPES.has(entry.type)?'UPGRADE_INVALID_STATE':'RESOLUTION_ALREADY_COMPLETED',409);
         if(factoryRepair.managed(existing)&&!factoryRepair.TYPES.has(entry.type))warrantyUpgrade.fail('REPAIR_STATE',409);
         if (boxStockin.isBox(existing)&&entry.type!==boxStockin.TYPE)warrantyUpgrade.fail('BOX_STATE',409);
         if (warrantyUpgrade.isUpgrade(existing) && !warrantyUpgrade.TYPES.has(entry.type)) warrantyUpgrade.fail('UPGRADE_INVALID_STATE',409);
@@ -1834,9 +1845,11 @@ app.post('/api/records/resolution-approval', requireApiPermission('record_edit')
         const repair=factoryRepair.TYPES.has(entry.type)?factoryRepair.build(item,normalizeAftersalesCountry(row.country),entry.type,entry.repairInput):null;
         if(repair){item.process_type='rma';item.process_progress='pending';item.process_status='待RMA';}
         item.resolution = {
-          ...(repair?{repair,resolution_id:crypto.randomUUID(),previous_attempts:existing?.status==='rejected'?[...(existing.previous_attempts||[]),{...existing,previous_attempts:undefined}]:[]}:{}),
-          ...(box?{box_stockin:box,resolution_id:crypto.randomUUID(),previous_attempts:boxStockin.isBox(existing)?[...(existing.previous_attempts||[]),{...existing,previous_attempts:undefined}]:[]}:{}),
-          ...(upgrade ? {upgrade, resolution_id: crypto.randomUUID(), previous_attempts: warrantyUpgrade.isUpgrade(existing) ? [...(existing.previous_attempts||[]), {...existing,previous_attempts:undefined}] : []} : {}),
+          resolution_id:crypto.randomUUID(),
+          previous_attempts:existing?.status==='rejected'?[...(Array.isArray(existing.previous_attempts)?existing.previous_attempts:[]),{...existing,previous_attempts:undefined}]:[],
+          ...(repair?{repair}:{}),
+          ...(box?{box_stockin:box}:{}),
+          ...(upgrade?{upgrade}:{}),
           type: entry.type,
           status: 'pending',
           flow_id: flow.id,
@@ -1873,9 +1886,9 @@ app.post('/api/records/resolution-approval', requireApiPermission('record_edit')
 app.post('/api/records/:id/resolution-approval', async (req, res) => {
   const pool = getPool();
   if (!pool) return res.status(500).json({ error: '数据库未配置' });
-  const itemIndexes = Array.isArray(req.body.item_indexes) ? req.body.item_indexes.map(Number).filter(Number.isInteger) : [];
+  const itemIndexes = strictResolutionIndexes(req.body.item_indexes);
   const action = req.body.action;
-  if (!itemIndexes.length || !['approve', 'reject'].includes(action)) {
+  if (!itemIndexes.length || !['approve', 'reject'].includes(action)||!Number.isInteger(req.body.expected_level)||req.body.expected_level<1||req.body.expected_level>3) {
     return res.status(400).json({ error: '审批参数无效' });
   }
   const client = await pool.connect();
@@ -1885,13 +1898,16 @@ app.post('/api/records/:id/resolution-approval', async (req, res) => {
     const result = await client.query('SELECT * FROM aftersales_records WHERE id = $1 FOR UPDATE', [req.params.id]);
     if (!result.rows.length) throw Object.assign(new Error('记录不存在'), { status: 404 });
     const row = result.rows[0];
+    if(row.status!=='审批通过')warrantyUpgrade.fail('RESOLUTION_INVALID_STATE',409);
     const items = parseJsonValue(row.items, []);
     const now = new Date().toISOString();
     for (const itemIndex of itemIndexes) {
       const item = items[itemIndex];
       const resolution = getResolution(item);
       if (!resolution || resolution.status !== 'pending') throw Object.assign(new Error('该明细当前不在待处理审批状态'), { status: 409 });
-      if((warrantyUpgrade.isUpgrade(resolution)||boxStockin.isBox(resolution)||factoryRepair.managed(resolution)) && req.body.expected_resolution_id!==resolution.resolution_id) warrantyUpgrade.fail('UPGRADE_INVALID_STATE',409);
+      const managed=warrantyUpgrade.isUpgrade(resolution)||boxStockin.isBox(resolution)||factoryRepair.managed(resolution);
+      if((managed||resolution.resolution_id)&&req.body.expected_resolution_id!==resolution.resolution_id)warrantyUpgrade.fail(managed?'UPGRADE_INVALID_STATE':'RESOLUTION_STALE',409);
+      if(resolutionItemCompleted(item))warrantyUpgrade.fail('RESOLUTION_ALREADY_COMPLETED',409);
       if(factoryRepair.managed(resolution)){if(req.body.expected_level===undefined)warrantyUpgrade.fail('REPAIR_STATE',409);const comment=String(req.body.comment||'').trim();if(comment.length>500||(action==='reject'&&!comment))warrantyUpgrade.fail('REPAIR_COMMENT');}
       if(boxStockin.isBox(resolution)){if(req.body.expected_level===undefined)warrantyUpgrade.fail('BOX_STATE',409);const comment=String(req.body.comment||'').trim();if(comment.length>500||(action==='reject'&&!comment))warrantyUpgrade.fail('BOX_REJECT_REASON');}
       const level = Number(resolution.current_approval_level);
@@ -1943,7 +1959,8 @@ app.post('/api/records/:id/resolution-approval', async (req, res) => {
     await client.query('UPDATE aftersales_records SET items = $1, updated_at = NOW() WHERE id = $2', [JSON.stringify(items), req.params.id]);
     await client.query('COMMIT');
     committed = true;
-    res.json({ success: true, status: action === 'reject' ? 'rejected' : 'approved' });
+    const statuses=itemIndexes.map(index=>items[index].resolution.status);
+    res.json({success:true,status:statuses.every(x=>x===statuses[0])?statuses[0]:'mixed',items:itemIndexes.map(index=>({item_index:index,status:items[index].resolution.status,current_approval_level:items[index].resolution.current_approval_level}))});
   } catch (e) {
     if (!committed) await client.query('ROLLBACK').catch(() => {});
     res.status(e.status || 500).json({ error: e.message });
@@ -1953,7 +1970,7 @@ app.post('/api/records/:id/resolution-approval', async (req, res) => {
 });
 
 app.post('/api/records/:id/resolution-execution', requireApiPermission('record_edit'), async (req, res) => {
-  const itemIndexes = Array.isArray(req.body.item_indexes) ? req.body.item_indexes.map(Number).filter(Number.isInteger) : [];
+  const itemIndexes = strictResolutionIndexes(req.body.item_indexes);
   const stage = String(req.body.stage || 'complete');
   if (!itemIndexes.length || !['start', 'complete'].includes(stage)) return res.status(400).json({ error: '执行参数无效' });
   const pool=getPool();
@@ -1963,6 +1980,7 @@ app.post('/api/records/:id/resolution-execution', requireApiPermission('record_e
     await client.query('BEGIN');
     const result = await client.query('SELECT * FROM aftersales_records WHERE id = $1 FOR UPDATE', [req.params.id]);
     if (!result.rows.length) throw Object.assign(new Error('记录不存在'),{status:404});
+    if(result.rows[0].status!=='审批通过')warrantyUpgrade.fail('RESOLUTION_INVALID_STATE',409);
     const items = parseJsonValue(result.rows[0].items, []);
     const now = new Date().toISOString();
     for (const itemIndex of itemIndexes) {
@@ -1972,6 +1990,9 @@ app.post('/api/records/:id/resolution-execution', requireApiPermission('record_e
       if(factoryRepair.managed(resolution))warrantyUpgrade.fail('REPAIR_STATE',409);
       if(boxStockin.isBox(resolution))warrantyUpgrade.fail('BOX_STATE',409);
       if (warrantyUpgrade.isUpgrade(resolution)) throw Object.assign(new Error('UPGRADE_USE_DEDICATED_EXECUTION'),{status:409});
+      if(resolutionItemCompleted(item))warrantyUpgrade.fail('RESOLUTION_ALREADY_COMPLETED',409);
+      if(resolution.resolution_id&&req.body.expected_resolution_id!==resolution.resolution_id)warrantyUpgrade.fail('RESOLUTION_STALE',409);
+      if(stage==='start'&&resolution.execution_status==='in_progress')warrantyUpgrade.fail('RESOLUTION_INVALID_STATE',409);
       resolution.execution_history = Array.isArray(resolution.execution_history) ? resolution.execution_history : [];
       resolution.execution_history.push({ stage, operator_id: req.currentUserId, operator_name: req.currentUser && req.currentUser.name || req.currentUserId, timestamp: now });
       resolution.execution_status = stage === 'start' ? 'in_progress' : 'completed';

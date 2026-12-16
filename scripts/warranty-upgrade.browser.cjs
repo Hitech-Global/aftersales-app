@@ -337,6 +337,14 @@ async function main(){
  await wait("!document.getElementById('import-modal').classList.contains('hidden')&&document.activeElement.closest('#import-modal')",'legacy record import focus');
  await ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
  await wait("document.getElementById('import-modal').classList.contains('hidden')",'Escape closes record import');
+ // Ordinary replacement uses the same approval attempt token, without changing its terminal rule.
+ const ordinary=record(88);ordinary.items[0].resolution={type:'customer_replacement',status:'pending',resolution_id:'ordinary-attempt-test',current_approval_level:1,approvers:flow.nodes,approval_history:[],execution_status:'not_started',execution_history:[]};records.push(ordinary);
+ await ev("invalidateRecords();getRecords(true)");
+ const previousRequests=requests.length;
+ await ev("(async()=>{const c=window.confirm,p=window.prompt;window.confirm=()=>true;window.prompt=()=> 'Isolated approval';try{await approveResolutionItem('RMA-20261216-00088',0);}finally{window.confirm=c;window.prompt=p;}})()");
+ const ordinaryRequest=requests.slice(previousRequests).find(x=>x.p.endsWith('/00088/resolution-approval')||x.p.includes('RMA-20261216-00088/resolution-approval'));
+ assert.ok(ordinaryRequest,'ordinary approval submitted');assert.equal(ordinaryRequest.data.expected_resolution_id,'ordinary-attempt-test');assert.equal(ordinaryRequest.data.expected_level,1);
+ console.log('PASS ordinary replacement frontend includes approval level and attempt ID');
  activeUser={...admin,id:'test-viewer',roleId:'role_viewer',role_id:'role_viewer',permissions:['record_view']};
  await ev("bootstrapSession()");
  await check("_recordsCache===null&&upgradeFinanceRows.length===0&&document.getElementById('detail-content').textContent===''&&!hasPermission('resolution_finance_confirm')",'account change clears prior data and uses authenticated permissions');

@@ -1690,5 +1690,11 @@
     "loading": "正在加载…",
     "loadFailed": "加载失败，请重试。当前不是空记录。",
     "retry": "重新加载"
+  },
+  "businessGuard": {
+    "RESOLUTION_INVALID_ITEMS": "明细选择无效或重复，请重新选择",
+    "RESOLUTION_ALREADY_COMPLETED": "该明细已完成处理，不能重复操作",
+    "RESOLUTION_INVALID_STATE": "当前业务状态不允许执行此操作",
+    "RESOLUTION_STALE": "处理方案已更新，请刷新后重试"
   }
 }

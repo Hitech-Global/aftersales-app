@@ -1691,5 +1691,11 @@
     "loading": "Loading…",
     "loadFailed": "Could not load data. Please retry.",
     "retry": "Retry"
+  },
+  "businessGuard": {
+    "RESOLUTION_INVALID_ITEMS": "Invalid or duplicate item selection. Select again.",
+    "RESOLUTION_ALREADY_COMPLETED": "This item is already completed.",
+    "RESOLUTION_INVALID_STATE": "The current workflow state does not allow this action.",
+    "RESOLUTION_STALE": "The resolution has changed. Refresh and try again."
   }
 }
