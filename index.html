@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.44"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.45"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -1235,6 +1235,24 @@ html[data-theme="dark"]{color-scheme:dark}
 @media(max-width:600px){#upgrade-action-modal,#box-action-modal,#repair-action-modal{padding:12px}#upgrade-action-modal .modal,#box-action-modal .modal,#repair-action-modal .modal{max-height:calc(100dvh - 24px)}}
 @media(prefers-reduced-motion:reduce){.modal,.modal-panel,.toast{animation:none!important}.btn,.modal-close{transition:none!important}}
 
+
+/* Shared dialog surfaces. Keep the record sheet full-height, not a small modal. */
+.ux-dialog-overlay:not(.record-fs-overlay):not(#image-preview-overlay){padding:24px;align-items:center!important;justify-content:center!important;overscroll-behavior:contain}
+.ux-dialog-panel{max-height:calc(100dvh - 48px)!important;min-width:0;box-sizing:border-box;background:var(--card-bg)!important;overflow:hidden!important;display:flex;flex-direction:column}
+.ux-dialog-panel>.modal-header,.ux-dialog-panel>.ux-dialog-header,.ux-dialog-panel>.modal-footer{flex-shrink:0;border-color:var(--border)}
+.ux-dialog-panel>.modal-body,.ux-dialog-panel>.ux-dialog-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;flex:1 1 auto;max-height:none}
+.ux-dialog-scroll>.form-actions{position:sticky;bottom:-24px;background:var(--card-bg);padding-block:12px;z-index:2}
+.ux-dialog-panel .modal-close,.ux-dialog-header .action-btn{min-width:32px;min-height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+.ux-dialog-panel :is(input,select,textarea):focus-visible,.record-fs-panel :is(input,select,textarea):focus-visible{outline:2px solid #3478f6;outline-offset:1px}
+.ux-dialog-panel button:disabled,.record-fs-panel button:disabled{cursor:not-allowed}
+.ux-preparing .record-fs-body{position:relative;opacity:.55}
+.ux-form-loading{display:none;padding:10px 28px;color:var(--text-secondary);font-size:13px;flex-shrink:0}
+.ux-preparing .ux-form-loading{display:block}
+[data-theme="dark"] .ux-dialog-panel{color-scheme:dark}
+[data-theme="dark"] #u-feishu-selected{background:rgba(52,120,246,.15)!important;color:var(--text)}
+[data-theme="dark"] #import-modal .ux-import-guide{background:rgba(52,120,246,.12)!important}
+@media(max-width:600px){.ux-dialog-overlay:not(.record-fs-overlay):not(#image-preview-overlay){padding:12px!important}.ux-dialog-panel{width:100%!important;max-height:calc(100dvh - 24px)!important}.ux-dialog-panel>.modal-body,.ux-dialog-panel>.ux-dialog-scroll{padding:16px!important}.ux-dialog-panel>.modal-footer{flex-wrap:wrap;padding:12px 16px}.record-fs-footer{padding:12px;gap:8px;flex-wrap:wrap}.record-fs-footer .btn{padding:0 14px}}
+
 </style>
 <!-- Theme: resolve effective theme BEFORE first paint to avoid FOUC. -->
 <script>
@@ -1329,7 +1347,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.44 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.45 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -1537,6 +1555,7 @@ html[data-theme="dark"]{color-scheme:dark}
               <h3 id="form-title" data-i18n="form.titleNew"></h3>
               <button type="button" class="modal-close" onclick="closeRecordForm()">&times;</button>
             </div>
+              <div class="ux-form-loading" role="status" data-i18n="ux.loading"></div>
               <div class="record-fs-body">
                 <div class="record-fs-inner">
                   <section class="form-card form-card--basic">
@@ -2085,7 +2104,7 @@ html[data-theme="dark"]{color-scheme:dark}
       <button class="action-btn" onclick="closeImportDialog()" style="font-size:20px">&times;</button>
     </div>
     <div style="padding:24px">
-      <div style="margin-bottom:20px;padding:16px;background:#f0f7ff;border-radius:8px;border-left:4px solid var(--primary)">
+      <div class="ux-import-guide" style="margin-bottom:20px;padding:16px;background:#f0f7ff;border-radius:8px;border-left:4px solid var(--primary)">
         <div style="font-weight:600;margin-bottom:8px;color:var(--text)" data-i18n="importRecord.guide.title"></div>
         <ul style="margin:0;padding-left:16px;font-size:13px;color:var(--text-secondary);line-height:1.8">
           <li data-i18n="importRecord.guide.csvFormat"></li>
@@ -2118,7 +2137,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.44';
+const FRONTEND_VERSION = '3.11.45';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -2451,7 +2470,8 @@ function clearSessionData(){
   if(typeof _renderOverviewSeq!=='undefined')_renderOverviewSeq++;
   if(typeof chartTrend30!=='undefined'){for(const chart of [chartTrend30,chartReasonTop5,chartSkuTop10,chartStageDonut])if(chart)chart.destroy();chartTrend30=chartReasonTop5=chartSkuTop10=chartStageDonut=null;}
   for(const id of ['table-area','approval-table-area','detail-content','upgrade-finance-table','upgrade-finance-summary','ov-health','ov-flow','ov-attention-list','ov-recent-list','ov-data-asof','ov-attention-badge','list-pagination','appr-pagination','chart-trend-30-wrapper','chart-stage-donut-wrapper','chart-reason-top5-wrapper','chart-sku-top10-wrapper']){const el=document.getElementById(id);if(el)el.textContent='';}
-  document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(el=>el.classList.add('hidden'));
+  document.querySelectorAll('.modal-overlay:not(.hidden),.ux-dialog-overlay:not(.hidden)').forEach(el=>el.classList.add('hidden'));
+  if(typeof _formOpenSeq!=='undefined'){_formOpenSeq++;_formPreparing=false;}
   if(typeof upgradeFinanceRows!=='undefined'){upgradeFinanceRows=[];upgradeFinanceFiltered=[];upgradeFinanceOwner='';upgradeFinanceCountry='';upgradeFinanceSeq++;}
   document.querySelectorAll('.page.active').forEach(el=>el.classList.remove('active'));
 }
@@ -3936,6 +3956,7 @@ function setSidebarActive(page){
 
 // ==================== PAGE ROUTING ====================
 function showPage(page, recordId=null){
+  if(_formSubmitting&&!document.getElementById('record-form-modal').classList.contains('hidden'))return;
   closeRecordForm();
   if(!canAccessPage(page, recordId)){
     showFlash(t('flash.noPagePermission'),'danger');
@@ -5378,7 +5399,8 @@ async function openBatchProcessModal(){
   window._resolutionBatchRefs=refs;renderPendingAttachments();toggleResolutionFields();
   document.getElementById('batch-process-modal').classList.remove('hidden');
 }
-function closeBatchProcessModal(){
+function closeBatchProcessModal(force=false){
+  if(batchProcessSubmitting&&!force)return;
   document.getElementById('batch-process-modal').classList.add('hidden');
   pendingAttachments=[];approvalAttachmentTarget='modal';_resolutionBatchRefs=null;window._resolutionBatchRefs=null;
 }
@@ -5403,7 +5425,7 @@ async function submitBatchProcess(){
     upgrade={replacement_sku:document.getElementById('upgrade-sku').value.trim(),original_unit_price:document.getElementById('upgrade-old-price').value.trim(),replacement_unit_price:document.getElementById('upgrade-new-price').value.trim(),customer_confirmation:document.getElementById('upgrade-customer-confirmation').value.trim(),original_disposition:document.getElementById('upgrade-original-disposition').value};
     if(Object.values(upgrade).some(v=>!v)){showFlash(t('upgrade.required'),'warning');return;}
   }
-  batchProcessSubmitting=true;
+  batchProcessSubmitting=true;const release=beginDialogBusy('batch-process-modal','[onclick="submitBatchProcess()"]');
   try{
     const payload={
       flow_id:flowId,
@@ -5421,8 +5443,8 @@ async function submitBatchProcess(){
     const resp=await fetch('/api/records/resolution-approval',{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});
     const data=await resp.json().catch(()=>({}));
     if(!resp.ok){showFlash(repairError(data.error)||t('resolutionApproval.submitFailed'),'danger');return;}
-    invalidateRecords();showFlash(t('resolutionApproval.submitted',{count:refs.length}),'success');closeBatchProcessModal();clearBatchSelection();renderList();
-  }catch(e){showFlash(t('resolutionApproval.submitFailed')+': '+e.message,'danger');}finally{batchProcessSubmitting=false;}
+    invalidateRecords();showFlash(t('resolutionApproval.submitted',{count:refs.length}),'success');closeBatchProcessModal(true);clearBatchSelection();renderList();
+  }catch(e){showFlash(t('resolutionApproval.submitFailed')+': '+e.message,'danger');}finally{batchProcessSubmitting=false;release();}
 }
 async function approveResolutionItem(recordId,itemIndex){
   const current=(_recordsCache||await getRecords()).find(r=>String(r.id)===String(recordId))?.items?.[itemIndex];
@@ -5747,15 +5769,26 @@ async function openRecordForm(recordId){
   } else {
     if(!hasPermission('record_create')){ showFlash(t('flash.noPermissionCreate'),'warning'); return; }
   }
-  document.getElementById('record-form-modal').classList.remove('hidden');
-  await resetForm(recordId);
+  if(_formSubmitting)return;
+  const seq=++_formOpenSeq,owner=getCurrentUser()?.id;
+  const modal=document.getElementById('record-form-modal');
+  const current=()=>seq===_formOpenSeq&&owner===getCurrentUser()?.id&&!modal.classList.contains('hidden');
+  _formPreparing=true;_activeFlowId='';_approvalFlowsCache=[];
+  document.getElementById('detail-items-tbody').textContent='';
+  document.getElementById('detail-total-qty').textContent='0';
+  document.getElementById('form-title').textContent=t(recordId?'form.titleEdit':'form.titleNew');
+  modal.classList.remove('hidden');setRecordPreparing(true);
+  try{if(await resetForm(recordId,current)===false){if(current())closeRecordForm();return;}}catch(e){if(current()){showFlash(t('ux.loadFailed'),'danger');closeRecordForm();}return;}
+  if(!current())return;
   // Preload dictionaries + approval flow (并行加载,避免其中一个失败阻塞另一个)
   Promise.all([
     refreshReturnReasonsFromDict().catch(() => {}),
-    loadDictOptions('platform').then(p => _platformCache = p).catch(() => { _platformCache = []; }),
-    populateApproverSelects()
+    loadDictOptions('platform').then(p => {if(current())_platformCache=p;}).catch(() => {if(current())_platformCache=[];}),
+    populateApproverSelects(current)
   ]).finally(() => {
-    refreshPlatformSelects();
+    if(!current())return;
+    refreshPlatformSelects(current);
+    _formPreparing=false;setRecordPreparing(false);
     // 字典加载完成后刷新已渲染行的退货原因下拉（resetForm 时 RETURN_REASONS 还是默认值）
     document.querySelectorAll('#detail-items-tbody select.type-select').forEach(sel => {
       const cur = sel.value;
@@ -5779,7 +5812,11 @@ async function editRecord(recordId){
 
 let _platformCache = [];
 
-function closeRecordForm(){
+let _formOpenSeq=0,_formPreparing=false;
+function setRecordPreparing(busy){const modal=document.getElementById('record-form-modal');modal.classList.toggle('ux-preparing',busy);modal.setAttribute('aria-busy',String(busy));modal.querySelector('.record-fs-body').inert=busy;['form-submit-btn','form-draft-btn'].forEach(id=>document.getElementById(id).disabled=busy);}
+function closeRecordForm(force=false){
+  if(_formSubmitting&&!force)return;
+  ++_formOpenSeq;_formPreparing=false;setRecordPreparing(false);
   document.getElementById('record-form-modal').classList.add('hidden');
   // 关闭表单时清空临时 ID，确保下次打开新建表单生成全新的 tmp_<UUID>
   currentTempRecordId = null;
@@ -5791,8 +5828,9 @@ function closeRecordForm(){
   if(_skuAcCleanup){ _skuAcCleanup(); _skuAcCleanup = null; }
 }
 
-function refreshPlatformSelects(){
+function refreshPlatformSelects(current=()=>true){
   loadDictOptions('platform').then(opts => {
+    if(!current())return;
     document.querySelectorAll('#detail-items-tbody select.platform-select').forEach(sel => {
       const cur = sel.value;
       const ph = t('form.option.pleaseSelect');
@@ -6195,11 +6233,11 @@ async function onSkuChanged(input){
   // Could show brand hint - but user said remove auto fields, so just keep SKU lookups working
 }
 
-async function resetForm(recordId){
+async function resetForm(recordId,current=()=>true){
   if(recordId){
-    const records=await getRecords();
+    const records=await getRecords(true);if(!current())return false;
     const record=records.find(r=>String(r.id)===String(recordId));
-    if(!record){ showFlash(t('flash.recordNotFound'),'warning'); return; }
+    if(!record){ showFlash(t('flash.recordNotFound'),'warning'); return false; }
     document.getElementById('form-title').textContent=t('form.titleEdit');
     document.getElementById('form-submit-btn').textContent=t('form.btnSubmit');
     setDateInputValue('f-aftersales-date', record.aftersales_date || formatDateLocal(new Date()));
@@ -6213,6 +6251,7 @@ async function resetForm(recordId){
     const attsAllPromise = fetchRecordAttachments(recordId).catch(() => []);
     // 先等 platformOpts 确定涉及哪些平台,再发起店铺字典并行加载
     const platformOpts = await platformOptsPromise;
+    if(!current())return false;
     _platformCache = platformOpts;
     const platformCodes = [...new Set(items.map(it => resolvePlatformCode(it.platform, platformOpts)).filter(Boolean))];
     const shopCache = {};  // { platformCode: [shopOptions] }
@@ -6221,6 +6260,7 @@ async function resetForm(recordId){
     });
     // 平台字典、附件、所有店铺字典 全部并行等待
     const [attsAll] = await Promise.all([attsAllPromise, ...shopLoadPromises]);
+    if(!current())return false;
     // 渲染明细行
     for(let i=0;i<items.length;i++){
       const it=items[i];
@@ -6461,7 +6501,7 @@ function selectSkuAcOption(sku){
   onSkuChanged(input);
 }
 
-async function populateApproverSelects(){
+async function populateApproverSelects(current=()=>true){
   // 加载所有 enabled 审批流,自动取第一条作为当前生效流程,只读展示节点预览
   const card = document.getElementById('f-approval-flow-card');
   const nameEl = document.getElementById('f-approval-flow-name');
@@ -6480,9 +6520,9 @@ async function populateApproverSelects(){
       fetch('/api/users', { headers: getAuthHeaders() }).catch(() => null)
     ]);
     const flows = (await flowResp.json()) || [];
-    if (userResp && userResp.ok) {
-      _allUsersCache = (await userResp.json()) || [];
-    }
+    const users=userResp&&userResp.ok?(await userResp.json())||[]:[];
+    if(!current())return;
+    if(userResp&&userResp.ok)_allUsersCache=users;
     const enabled = flows.filter(f => f.enabled && (!f.flow_type||f.flow_type==='return_approval'));
     if (enabled.length === 0) {
       _approvalFlowsCache = [];
@@ -6503,6 +6543,7 @@ async function populateApproverSelects(){
     tagEl.style.display = '';
     renderFlowPreview(active);
   } catch (e) {
+    if(!current())return;
     console.error('加载审批流失败:', e);
     card.classList.add('empty');
     nameEl.textContent = t('form.flow.noEnabled');
@@ -6591,6 +6632,8 @@ function renderFlowPreview(flow){
 
 let _formSubmitting = false;
 function setFormButtonsBusy(activeBtnId, loadingKey){
+  const modal=document.getElementById('record-form-modal');modal.setAttribute('aria-busy','true');modal.querySelector('.record-fs-body').inert=true;
+  modal.querySelectorAll('[onclick="closeRecordForm()"]').forEach(b=>b.disabled=true);
   ['form-submit-btn','form-draft-btn'].forEach(function(id){
     const b=document.getElementById(id); if(!b) return;
     b.disabled=true;
@@ -6601,6 +6644,8 @@ function setFormButtonsBusy(activeBtnId, loadingKey){
   });
 }
 function resetFormButtons(){
+  const modal=document.getElementById('record-form-modal');modal.setAttribute('aria-busy','false');modal.querySelector('.record-fs-body').inert=false;
+  modal.querySelectorAll('[onclick="closeRecordForm()"]').forEach(b=>b.disabled=false);
   ['form-submit-btn','form-draft-btn'].forEach(function(id){
     const b=document.getElementById(id); if(!b) return;
     b.disabled=false;
@@ -6615,7 +6660,7 @@ function showCenterActionResult(type, message){
   if(old){ if(old._timer) clearTimeout(old._timer); old.remove(); }
   const card=document.createElement('div');
   card.id='center-action-result';
-  card.className='center-result-card '+(type==='success'?'crc-success':'crc-error');
+  card.className='center-result-card '+(type==='success'?'crc-success':'crc-error');card.setAttribute('role',type==='success'?'status':'alert');
   const icon = type==='success'
     ? '<svg class="crc-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="11" fill="#34c759"/><path d="M7 12.5l3 3 7-7" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     : '<svg class="crc-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="11" fill="#ff3b30"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -6629,11 +6674,11 @@ function showCenterActionResult(type, message){
   _centerResultTimer = setTimeout(function(){
     card.classList.remove('show');
     setTimeout(function(){ if(card.parentNode) card.parentNode.removeChild(card); }, 420);
-  }, 2000);
+  }, type==='success'?2000:6500);
 }
 async function submitForApproval(e){
   e.preventDefault();
-  if(_formSubmitting) return;
+  if(_formSubmitting||_formPreparing) return;
   _formSubmitting = true;
   setFormButtonsBusy('form-submit-btn', 'form.btnSubmittingApproval');
   const isEdit = !!currentEditingRecordId;
@@ -6754,7 +6799,7 @@ async function submitForApproval(e){
     // CC 抄送通知已由服务端在提交成功逻辑内部触发（四.4：服务端内部调用，前端不再决定 cc_users/收件人）
     invalidateRecords();
     // 确认保存成功后返回 RMA Cases，刷新列表与顶部数量，再在列表页中央显示成功卡片
-    showPage('list');
+    closeRecordForm(true);showPage('list');
     showCenterActionResult('success', t('result.submittedForApproval'));
   } catch(err) {
     showCenterActionResult('error', (t('result.submitFailed') || 'Failed to submit') + (err && err.message ? '：' + err.message : ''));
@@ -6765,7 +6810,7 @@ async function submitForApproval(e){
 }
 
 async function saveAsDraft(){
-  if(_formSubmitting) return;
+  if(_formSubmitting||_formPreparing) return;
   _formSubmitting = true;
   setFormButtonsBusy('form-draft-btn', 'form.btnSavingDraft');
   const isEdit = !!currentEditingRecordId;
@@ -6846,7 +6891,7 @@ async function saveAsDraft(){
   }
   await saveRecordsAsync(records);
     invalidateRecords();
-    showPage('list');
+    closeRecordForm(true);showPage('list');
     showCenterActionResult('success', t('result.draftSaved'));
   } catch(err) {
     showCenterActionResult('error', (t('result.saveFailed') || 'Failed to save draft') + (err && err.message ? '：' + err.message : ''));
@@ -7232,7 +7277,8 @@ async function openLegacyApprovalModal(recordId){
   document.getElementById('approval-modal').classList.remove('hidden');
 }
 
-function closeApprovalModal(){
+function closeApprovalModal(force=false){
+  if(_approvalSubmitting&&!force)return;
   document.getElementById('approval-modal').classList.add('hidden');
   currentApprovalRecordId=null;
   pendingAttachments=[];
@@ -7240,7 +7286,12 @@ function closeApprovalModal(){
   approvalUploadError=false;
 }
 
-async function doApproval(action, source='modal'){
+let _approvalSubmitting=false;
+async function doApproval(action,source='modal'){
+  if(_approvalSubmitting)return;_approvalSubmitting=true;
+  try{await doApprovalImpl(action,source);}catch(e){showFlash(t('ux.saveFailed'),'danger');}finally{_approvalSubmitting=false;for(const a of ['approve','reject']){const b=document.querySelector(`button[onclick="doApproval('${a}','${source}')"]`);if(b){b.disabled=false;if(b.dataset.originalText){b.textContent=b.dataset.originalText;delete b.dataset.originalText;}}}}
+}
+async function doApprovalImpl(action, source='modal'){
   // 防止重复提交：审批过程中禁用按钮
   const prefix=source==='detail'?'detail-appr':'appr';
   const approveBtn = document.querySelector(`button[onclick="doApproval('approve','${source}')"]`);
@@ -7274,7 +7325,7 @@ async function doApproval(action, source='modal'){
   if(saved){
     // 强制清除缓存，确保重新拉取最新数据（包含刚完成的审批结果）
     invalidateRecords();
-    if(source==='modal') closeApprovalModal();
+    if(source==='modal') closeApprovalModal(true);
     else {
       pendingAttachments=[];
       pendingErpScreenshots={};
@@ -7548,7 +7599,7 @@ function openImportDialog(){
   document.getElementById('import-result').innerHTML='';
   document.getElementById('import-file-input').value='';
 }
-function closeImportDialog(){ document.getElementById('import-modal').classList.add('hidden'); }
+function closeImportDialog(){if(dialogBusy.has('import-modal'))return;document.getElementById('import-modal').classList.add('hidden');}
 
 async function downloadImportTemplate(){
   const c=t('importRecord.template.col');
@@ -7631,6 +7682,7 @@ function handleImportDrop(event){
 }
 
 function processImportFile(file){
+  if(dialogBusy.has('import-modal'))return;
   const lowerName=file.name.toLowerCase();
   const isCsv=lowerName.endsWith('.csv');
   const isXlsx=lowerName.endsWith('.xlsx');
@@ -7831,7 +7883,8 @@ function showImportPreview(totalRows){
   `);
 }
 
-async function confirmRecordImport(){
+async function confirmRecordImport(){if(dialogBusy.has("import-modal"))return;const release=beginDialogBusy("import-modal",'[onclick="confirmRecordImport()"]');try{await confirmRecordImportImpl();}catch(e){showImportResult("error",t("ux.loadFailed"));}finally{release();}}
+async function confirmRecordImportImpl(){
   if(pendingRecordImports.length===0){
     showImportResult('error',t('importRecord.noValidRows'));
     return;
@@ -7890,7 +7943,7 @@ function openProductImportModal(){
   document.getElementById('btn-confirm-import').disabled = true;
   document.getElementById('product-import-modal').classList.remove('hidden');
 }
-function closeProductImportModal(){ document.getElementById('product-import-modal').classList.add('hidden'); pendingImportProducts = []; }
+function closeProductImportModal(){if(dialogBusy.has('product-import-modal'))return;document.getElementById('product-import-modal').classList.add('hidden');pendingImportProducts=[];}
 
 function handleProductImportDrop(e){
   e.preventDefault();
@@ -7901,7 +7954,7 @@ function handleProductImportDrop(e){
 }
 
 function handleProductImportFile(file){
-  if(!file) return;
+  if(!file||dialogBusy.has('product-import-modal')) return;
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   if(!['xlsx','csv'].includes(ext)){
     showFlash(t('flash.onlySupportExcelCsv'),'warning');
@@ -7954,7 +8007,8 @@ function handleProductImportFile(file){
   else reader.readAsArrayBuffer(file);
 }
 
-async function confirmProductImport(){
+async function confirmProductImport(){if(dialogBusy.has("product-import-modal")||document.getElementById("btn-confirm-import").disabled)return;const release=beginDialogBusy("product-import-modal","#btn-confirm-import");try{await confirmProductImportImpl();}finally{release();document.getElementById("btn-confirm-import").disabled=pendingImportProducts.length===0;}}
+async function confirmProductImportImpl(){
   if(pendingImportProducts.length === 0) return;
   document.getElementById('btn-confirm-import').disabled = true;
   try{
@@ -7965,6 +8019,7 @@ async function confirmProductImport(){
     });
     const result = await resp.json();
     if(result.error){ showFlash(result.error,'danger'); return; }
+    pendingImportProducts=[];
     lastImportErrors = result.errors || [];
     let html = `<div style="background:#f6ffed;border:1px solid #b7eb8f;border-radius:8px;padding:14px 16px;font-size:13px">
       <div style="font-weight:600;margin-bottom:8px">导入完成</div>
@@ -8361,7 +8416,7 @@ async function openProductModal(productId){
   }
 }
 
-function closeProductModal(){ document.getElementById('product-modal').classList.add('hidden'); }
+function closeProductModal(force=false){if(!force&&document.getElementById('btn-save-product').disabled)return;document.getElementById('product-modal').classList.add('hidden');}
 
 async function saveProduct(e){
   e.preventDefault();
@@ -8369,7 +8424,7 @@ async function saveProduct(e){
   // 防重复点击：保存进行中直接忽略后续点击（按钮同步置灰前的再入保护）
   if(btn && btn.disabled) return;
   const saveLabel=btn?btn.textContent:'';
-  if(btn){ btn.disabled=true; btn.textContent='保存中…'; }
+  if(btn){ btn.disabled=true; btn.textContent=t('ux.saving'); }
   try{
     clearSkuError();
     const editId=document.getElementById('prod-edit-id').value;
@@ -8411,7 +8466,7 @@ async function saveProduct(e){
     // 单条保存：新建=1 个 POST，编辑=1 个 PUT，绝不遍历现有商品列表
     const isNew=!editId;
     await saveProductSingle(data, isNew);
-    closeProductModal();
+    closeProductModal(true);
     showFlash(isNew?t('flash.product.createSuccess'):t('flash.product.updateSuccess'),'success');
     renderProducts();
   }catch(err){
@@ -8659,7 +8714,7 @@ async function openUserModal(userId){
     if(dropdownEl) dropdownEl.style.display = 'none';
   }
 }
-function closeUserModal(){ document.getElementById('user-modal').classList.add('hidden'); }
+function closeUserModal(force=false){if(!force&&dialogBusy.has('user-modal'))return;document.getElementById('user-modal').classList.add('hidden');}
 
 // ==================== 飞书通讯录搜索 ====================
 let feishuSearchTimer = null;
@@ -8807,7 +8862,8 @@ function clearFeishuSelection() {
   feishuSearchResults = [];
 }
 
-async function saveUser(e){
+async function saveUser(e){e.preventDefault();if(dialogBusy.has('user-modal'))return;const release=beginDialogBusy('user-modal','button[type="submit"]');try{await saveUserImpl(e);}catch(err){showFlash(t('ux.saveFailed'),'danger');}finally{release();}}
+async function saveUserImpl(e){
   e.preventDefault();
   if(!requirePermission('user_manage')) return;
   const editId=document.getElementById('user-edit-id').value;
@@ -8865,7 +8921,7 @@ async function saveUser(e){
   }
   await saveUsers(users);
   selectedFeishuContact = null;
-  closeUserModal();
+  closeUserModal(true);
   showFlash(editId?t('flash.user.updateSuccess'):t('flash.user.createSuccess'),'success');
   renderUsers();
 }
@@ -8935,9 +8991,10 @@ async function openRoleModal(roleId){
     document.querySelectorAll('input[name="r-perm"]').forEach(cb=>cb.checked=false);
   }
 }
-function closeRoleModal(){ document.getElementById('role-modal').classList.add('hidden'); }
+function closeRoleModal(force=false){if(!force&&dialogBusy.has('role-modal'))return;document.getElementById('role-modal').classList.add('hidden');}
 
-async function saveRole(e){
+async function saveRole(e){e.preventDefault();if(dialogBusy.has('role-modal'))return;const release=beginDialogBusy('role-modal','button[type="submit"]');try{await saveRoleImpl(e);}catch(err){showFlash(t('ux.saveFailed'),'danger');}finally{release();}}
+async function saveRoleImpl(e){
   e.preventDefault();
   if(!requirePermission('role_manage')) return;
   const editId=document.getElementById('role-edit-id').value;
@@ -8953,7 +9010,7 @@ async function saveRole(e){
     roles.push({id:'role_'+Date.now(), name, description, permissions, created_at:new Date().toISOString(), system:false});
   }
   await saveRoles(roles);
-  closeRoleModal();
+  closeRoleModal(true);
   showFlash(editId?t('flash.role.updateSuccess'):t('flash.role.createSuccess'),'success');
   renderRoles();
   initSidebarCollapse();
@@ -10118,7 +10175,8 @@ function showDictAddForm() {
   codeEl.oninput = () => { codeEl.dataset.touched = '1'; };
 }
 
-function closeDictAddForm() {
+function closeDictAddForm(force=false) {
+  if(!force&&document.getElementById('dict-add-submit')?.disabled)return;
   const m = document.getElementById('dict-add-modal');
   if (m) m.classList.add('hidden');
   const nameEl = document.getElementById('dict-add-name');
@@ -10145,6 +10203,7 @@ async function submitDictAddForm() {
   const nameEl = document.getElementById('dict-add-name');
   const codeEl = document.getElementById('dict-add-code');
   const submitBtn = document.getElementById('dict-add-submit');
+  if(submitBtn?.disabled)return;
   const hintEl = document.getElementById('dict-add-name-hint');
   const name = nameEl.value.trim();
   if (!name) {
@@ -10176,8 +10235,7 @@ async function submitDictAddForm() {
     const parentSel = document.getElementById('dict-add-parent');
     if (parentSel) parentCode = parentSel.value || '';
   }
-  await createDictItem(code, name, parentCode);
-  if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = t('dictionaries.btnSave') || '保存'; }
+  try{await createDictItem(code,name,parentCode);}finally{if(submitBtn){submitBtn.disabled=false;submitBtn.textContent=t('dictionaries.btnSave')||'保存';}}
 }
 
 async function createDictItem(code, name, parentCode) {
@@ -10190,7 +10248,7 @@ async function createDictItem(code, name, parentCode) {
       body: JSON.stringify(body)
     });
     if (resp.ok) {
-      closeDictAddForm();
+      closeDictAddForm(true);
       await renderDictionaries();
       toast(t('dictionaries.addSuccess'), 'success');
     } else {
@@ -10483,26 +10541,62 @@ window.ThemeManager=(function(){
 })();
 
 // New action dialogs share keyboard behavior without touching form submission or approvals.
-(function setupActionDialogAccessibility(){
- const ids=['upgrade-action-modal','box-action-modal','repair-action-modal'];
- const close={ 'upgrade-action-modal':()=>closeUpgradeAction(),'box-action-modal':()=>closeBoxAction(),'repair-action-modal':()=>closeRepairAction()};
- let current=null,returnFocus=null;
- const dialogs=ids.map(id=>document.getElementById(id)).filter(Boolean);
- const visible=()=>dialogs.find(el=>!el.classList.contains('hidden'));
- function focusable(el){return Array.from(el.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')).filter(x=>!x.disabled&&x.getClientRects().length>0);}
- for(const el of dialogs){const panel=el.querySelector('.modal');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');const title=el.querySelector('h3');if(title)panel.setAttribute('aria-labelledby',title.id);el.querySelector('.modal-close')?.setAttribute('aria-label',t('toast.close'));}
- const observer=new MutationObserver(()=>{
-   const next=visible();if(next===current)return;
-   if(next){returnFocus=document.activeElement;current=next;const body=next.querySelector('.modal-body');if(body)body.scrollTop=0;const btn=next.querySelector('.modal-close');btn?.setAttribute('aria-label',t('toast.close'));btn?.focus({preventScroll:true});}
-   else{current=null;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;}
+
+const dialogBusy=new Set();
+function beginDialogBusy(id,activeSelector){
+ const el=document.getElementById(id);dialogBusy.add(id);el.setAttribute('aria-busy','true');
+ const controls=[...el.querySelectorAll('button,input,select,textarea')].filter(x=>!x.disabled);
+ const button=activeSelector?el.querySelector(activeSelector):null;const old=button?.innerHTML;
+ if(button)button.innerHTML='<span class="btn-spinner" aria-hidden="true"></span>'+esc(t('ux.saving'));
+ controls.forEach(x=>x.disabled=true);
+ return ()=>{dialogBusy.delete(id);el.setAttribute('aria-busy','false');controls.forEach(x=>x.disabled=false);if(button)button.innerHTML=old;};
+}
+(function setupDialogAccessibility(){
+ const close={
+ 'record-form-modal':()=>closeRecordForm(),'upgrade-action-modal':()=>closeUpgradeAction(),'box-action-modal':()=>closeBoxAction(),'repair-action-modal':()=>closeRepairAction(),
+ 'batch-process-modal':()=>closeBatchProcessModal(),'dict-add-modal':()=>closeDictAddForm(),'user-modal':()=>closeUserModal(),'role-modal':()=>closeRoleModal(),
+ 'product-modal':()=>closeProductModal(),'product-import-modal':()=>closeProductImportModal(),'approval-modal':()=>closeApprovalModal(),'import-modal':()=>closeImportDialog(),'image-preview-overlay':()=>closeImagePreview()
+ };
+ const dialogs=Object.keys(close).map(id=>document.getElementById(id)).filter(Boolean),stack=[],priorFocus=new Map();
+ const shown=el=>!el.classList.contains('hidden')&&el.getClientRects().length>0;
+ const focusable=el=>[...el.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length>0&&!x.closest('[inert]')&&x.tabIndex>=0);
+ let current=null;
+ function focusDialog(el){const target=el.querySelector('.modal-close:not(:disabled),.ux-dialog-header .action-btn:not(:disabled),.record-fs-header button:not(:disabled)')||focusable(el)[0]||el;target.focus({preventScroll:true});}
+ for(const el of dialogs){
+   const sheet=el.id==='record-form-modal',image=el.id==='image-preview-overlay',panel=sheet?el.querySelector('.record-fs-panel'):image?el:el.firstElementChild;
+   el.classList.add('ux-dialog-overlay');el.tabIndex=-1;
+   if(!sheet&&!image){panel.classList.add('ux-dialog-panel');if(!panel.classList.contains('modal')&&!panel.classList.contains('modal-panel')){panel.firstElementChild?.classList.add('ux-dialog-header');panel.children[1]?.classList.add('ux-dialog-scroll');}}
+   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+   const title=panel.querySelector('h3');if(title){if(!title.id)title.id=el.id+'-ux-title';panel.setAttribute('aria-labelledby',title.id);}else panel.setAttribute('aria-label',t('ux.preview'));
+ }
+ const observer=new MutationObserver(records=>{
+   for(const {target:el} of records){
+     const i=stack.indexOf(el);
+     if(shown(el)&&i<0){priorFocus.set(el,document.activeElement);stack.push(el);const sc=el.querySelector('.modal-body,.ux-dialog-scroll,.record-fs-body');if(sc)sc.scrollTop=0;const btn=el.querySelector('.modal-close,.ux-dialog-header .action-btn');if(btn)btn.setAttribute('aria-label',t('toast.close'));}
+     else if(!shown(el)&&i>=0){stack.splice(i,1);}
+   }
+   const next=stack.filter(shown).sort((a,b)=>(parseInt(getComputedStyle(a).zIndex)||0)-(parseInt(getComputedStyle(b).zIndex)||0)).at(-1)||null;
+   if(next===current)return;
+   const previous=current;current=next;
+   if(previous&&!shown(previous)){const target=priorFocus.get(previous);priorFocus.delete(previous);if(target?.isConnected&&target.getClientRects().length&&!target.disabled&&(!current||current.contains(target))){target.focus({preventScroll:true});return;}}
+   if(current)focusDialog(current);
  });
  dialogs.forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));
  document.addEventListener('keydown',e=>{
-   if(!current||current.classList.contains('hidden')||e.defaultPrevented||e.isComposing)return;
-   if(e.key==='Escape'){e.preventDefault();close[current.id]();}
-   else if(e.key==='Tab'){const nodes=focusable(current);if(!nodes.length)return;const first=nodes[0],last=nodes.at(-1),focused=document.activeElement;
-   if(e.shiftKey&&(focused===first||!current.contains(focused))){e.preventDefault();last.focus();}
-   else if(!e.shiftKey&&(focused===last||!current.contains(focused))){e.preventDefault();first.focus();}}
+   if(!current||!shown(current)||e.defaultPrevented||e.isComposing)return;
+   if(e.key==='Escape'){
+     if(document.querySelector('.sku-ac-dropdown,.shop-ac-dropdown')&&current.id==='record-form-modal')return;
+     e.preventDefault();
+     if(dialogBusy.has(current.id)||(current.getAttribute('aria-busy')==='true'&&current.id!=='record-form-modal'))return;
+     // A record sheet is an editor: Escape does not silently discard the draft.
+     if(current.id==='record-form-modal'&&!_formPreparing)return;
+     close[current.id]();
+   }else if(e.key==='Tab'){
+     const nodes=focusable(current);if(!nodes.length){e.preventDefault();current.focus({preventScroll:true});return;}
+     const first=nodes[0],last=nodes.at(-1),focused=document.activeElement;
+     if(e.shiftKey&&(focused===first||!current.contains(focused))){e.preventDefault();last.focus();}
+     else if(!e.shiftKey&&(focused===last||!current.contains(focused))){e.preventDefault();first.focus();}
+   }
  });
 })();
 </script>
