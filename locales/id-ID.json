@@ -1683,6 +1683,9 @@
     }
   },
   "ux": {
+    "saveFailed": "Gagal menyimpan. Silakan coba lagi.",
+    "saving": "Memproses…",
+    "preview": "Pratinjau gambar",
     "chartUnavailable": "Grafik sementara tidak tersedia",
     "loading": "Memuat…",
     "loadFailed": "Gagal memuat data. Silakan coba lagi.",

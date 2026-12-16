@@ -1684,6 +1684,9 @@
     }
   },
   "ux": {
+    "saveFailed": "Could not save. Please retry.",
+    "saving": "Processing…",
+    "preview": "Image preview",
     "chartUnavailable": "Charts temporarily unavailable",
     "loading": "Loading…",
     "loadFailed": "Could not load data. Please retry.",

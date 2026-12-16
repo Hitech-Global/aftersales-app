@@ -25,7 +25,7 @@ const records=[record(1,newResolution('approved')),record(2),record(3,newResolut
 const warehouse={id:'test-wh',category:'damaged_warehouse_ID',code:'TEST-WH-1',label_en:'Isolated damaged packaging warehouse',enabled:true};
 const boxRecord=record(4);boxRecord.items[0]={...original,return_reason:'彩盒损坏',quantity:2};records.push(boxRecord);
 const repairRecord=record(5);repairRecord.items[0]={...original};records.push(repairRecord);
-const requests=[],getPaths=[];let recordReads=0,recordReadFailure=false,recordReadDelay=0,chartReads=0,excelReads=0,failExcel=false,holdChart=false;
+const requests=[],getPaths=[];let recordReads=0,recordReadFailure=false,recordReadDelay=0,chartReads=0,excelReads=0,failExcel=false,holdChart=false,holdFlows=false,holdBulk=false,bulkCount=0;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script\s+src="https?:\/\/[^"]+"[^>]*><\/script>/gi,'').replace(/<link[^>]+href="https?:\/\/[^"]+"[^>]*>/gi,'');
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1'),p=url.pathname;
@@ -44,7 +44,7 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/api/records'){recordReads++;const failed=recordReadFailure,snapshot=structuredClone(records),ms=recordReadDelay;if(ms)await delay(ms);return failed?json({error:'isolated simulated failure'},503):json(snapshot);}
   if(p==='/api/records/cc')return json([]);
   if(p==='/api/dictionaries')return json(url.searchParams.get('category')===warehouse.category?[warehouse]:[]);
-  if(p==='/api/approval-flows')return json([financeFlow,flow,returnFlow,...createdFlows].filter(f=>!url.searchParams.get('flow_type')||f.flow_type===url.searchParams.get('flow_type')));
+  if(p==='/api/approval-flows'){while(holdFlows)await delay(20);return json([financeFlow,flow,returnFlow,...createdFlows].filter(f=>!url.searchParams.get('flow_type')||f.flow_type===url.searchParams.get('flow_type')));}
   if(p==='/api/auth/feishu/status')return json({enabled:true,configured:true});
   if(p==='/api/upgrade-finance')return json(records.flatMap(r=>r.items.map((i,index)=>({record_id:r.id,item_index:index,country:r.country,brand:r.brand,resolution:i.resolution})).filter(x=>x.resolution?.status==='approved')).filter(r=>!url.searchParams.get('country')||r.country===url.searchParams.get('country')));
   if(p.startsWith('/api/'))return json([]);
@@ -55,6 +55,7 @@ const server=http.createServer(async(req,res)=>{
  let body='';for await(const c of req)body+=c;let data={};try{data=JSON.parse(body||'{}');}catch(e){}
  requests.push({p,data});
  try{
+  if(p==='/api/products/bulk-import'){bulkCount++;while(holdBulk)await delay(20);return json({created:1,updated:0,deleted:0,failed:0,errors:[]});}
   if(p==='/api/approval-flows'&&req.method==='POST'){const f={...data,id:'created-finance-'+createdFlows.length};createdFlows.push(f);return json(f);}
   if(p==='/api/records/resolution-approval'){
     const input=data.items[0],r=records.find(r=>r.id===input.record_id),i=r.items[input.item_index];
@@ -303,6 +304,39 @@ async function main(){
  await wait("document.getElementById('repair-action-modal').classList.contains('hidden')",'escape dismisses view dialog');
  await ev("showFlash('UX isolated duplicate','info');showFlash('UX isolated duplicate','info')");
  await check("Array.from(document.querySelectorAll('#toast-container .toast')).filter(x=>x.dataset.message==='UX isolated duplicate').length===1",'identical toast deduplicated');
+ // Shared dialog and new-record safety tests.
+ await ev("showPage('list');clearListFilter()");
+ await wait("!!document.querySelector('#btn-new-record-table')",'record form trigger ready');
+ holdFlows=true;
+ await ev("document.getElementById('btn-new-record-table').focus();window.__openForm=openRecordForm();true");
+ await wait("_formPreparing&&document.getElementById('form-submit-btn').disabled",'record form preparation blocks submit');
+ await check("document.querySelector('.record-fs-body').inert&&document.getElementById('record-form-modal').getAttribute('aria-busy')==='true'",'record form loading state');
+ await ev("closeRecordForm();window.__secondForm=openRecordForm();true");
+ holdFlows=false;
+ await wait("!_formPreparing&&document.querySelectorAll('#detail-items-tbody tr').length===1",'new form ready after rapid close and reopen');
+ await check("!document.getElementById('form-submit-btn').disabled&&_activeFlowId==='test-return'&&currentTempRecordId!=null",'only current form data applied');
+ await ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+ await check("!document.getElementById('record-form-modal').classList.contains('hidden')",'Escape cannot discard record editor');
+ await ev("_formSubmitting=true;setFormButtonsBusy('form-draft-btn','form.btnSavingDraft');closeRecordForm();showPage('approval')");
+ await check("!document.getElementById('record-form-modal').classList.contains('hidden')&&document.getElementById('form-draft-btn').disabled&&document.querySelector('.record-fs-body').inert",'pending save cannot close or navigate');
+ await ev("_formSubmitting=false;resetFormButtons();closeRecordForm();openProductImportModal()");
+ await wait("!document.getElementById('product-import-modal').classList.contains('hidden')&&document.activeElement.closest('#product-import-modal')",'legacy import modal gets focus');
+ await check("document.querySelector('#product-import-modal .ux-dialog-panel').getAttribute('role')==='dialog'",'legacy modal accessible title and panel');
+ holdBulk=true;
+ await ev("pendingImportProducts=[{sku_code:'UX-IMPORT',brand:'Test'}];document.getElementById('btn-confirm-import').disabled=false;window.__bulk=confirmProductImport();confirmProductImport();closeProductImportModal();true");
+ await wait("dialogBusy.has('product-import-modal')",'bulk submit locked');
+ await check("!document.getElementById('product-import-modal').classList.contains('hidden')&&document.getElementById('btn-confirm-import').disabled",'in-flight import cannot close or resubmit');
+ holdBulk=false;await ev("window.__bulk");
+ assert.equal(bulkCount,1,'duplicate bulk click produces one request');
+ await check("!dialogBusy.has('product-import-modal')&&document.getElementById('btn-confirm-import').disabled&&pendingImportProducts.length===0",'completed import cannot be submitted twice');
+ await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:740,deviceScaleFactor:1,mobile:false});
+ await ev("closeProductImportModal();openImportDialog()");
+ await wait("!document.getElementById('import-modal').classList.contains('hidden')",'small-screen dialog shown');
+ await check("(()=>{const r=document.querySelector('#import-modal .ux-dialog-panel').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&r.top>=0;})()",'small-screen dialog stays in viewport');
+ await cdp('Emulation.clearDeviceMetricsOverride');
+ await wait("!document.getElementById('import-modal').classList.contains('hidden')&&document.activeElement.closest('#import-modal')",'legacy record import focus');
+ await ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+ await wait("document.getElementById('import-modal').classList.contains('hidden')",'Escape closes record import');
  activeUser={...admin,id:'test-viewer',roleId:'role_viewer',role_id:'role_viewer',permissions:['record_view']};
  await ev("bootstrapSession()");
  await check("_recordsCache===null&&upgradeFinanceRows.length===0&&document.getElementById('detail-content').textContent===''&&!hasPermission('resolution_finance_confirm')",'account change clears prior data and uses authenticated permissions');

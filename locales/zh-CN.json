@@ -1683,6 +1683,9 @@
     }
   },
   "ux": {
+    "saveFailed": "保存失败，请重试",
+    "saving": "处理中…",
+    "preview": "图片预览",
     "chartUnavailable": "图表暂不可用",
     "loading": "正在加载…",
     "loadFailed": "加载失败，请重试。当前不是空记录。",
