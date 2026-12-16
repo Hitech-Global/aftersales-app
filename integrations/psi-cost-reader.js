@@ -1,0 +1,40 @@
+'use strict';
+// Server-only evidence adapter. Does not change RMA execution, approvals, finance
+// posting, inventory, or select an applicable latest WAC.
+const ERROR=(code)=>Object.assign(new Error(code),{code});
+function required(v,max=150){if(typeof v!=='string'||!v.length||v!==v.trim()||v.length>max||v==='*')throw ERROR('PSI_INVALID_INPUT');return v}
+function date(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}/.test(v))return false;const d=Date.parse(v.slice(0,10)+'T00:00:00Z');return Number.isFinite(d)&&new Date(d).toISOString().slice(0,10)===v.slice(0,10)}
+function createPsiCostReader({callTool}={}){
+ if(typeof callTool!=='function')throw new TypeError('MCP callTool required');
+ return Object.freeze({
+  async readCandidates({sku_code,brand,country,warehouse,offset=0}={}){
+   const key={sku_code:required(sku_code),brand:required(brand),country:required(country),warehouse:required(warehouse)};
+   if(!Number.isInteger(offset)||offset<0||offset>5000)throw ERROR('PSI_INVALID_INPUT');
+   let result;
+   try{result=await callTool({name:'get_confirmed_wac_history',arguments:{...key,limit:20,offset}})}catch(_){throw ERROR('PSI_UNAVAILABLE')}
+   if(result?.isError)throw ERROR('PSI_COST_QUERY_REJECTED');
+   const data=result?.structuredContent?.data;
+   if(!data||!Array.isArray(data.items)||data.items.length>20||typeof data.has_more!=='boolean'||(data.has_more&&data.next_offset!==null&&(!Number.isInteger(data.next_offset)||data.next_offset<=offset||data.next_offset>5000)))throw ERROR('PSI_INVALID_RESPONSE');
+   const seen=new Set();
+   const candidates=data.items.map(r=>{
+    if(!r||r.sku_code!==key.sku_code||r.country!==key.country||r.warehouse!==key.warehouse||typeof r.brand!=='string'||r.brand.toLowerCase()!==key.brand.toLowerCase()||typeof r.wac_history_id!=='string'||!r.wac_history_id||seen.has(r.wac_history_id))throw ERROR('PSI_INVALID_RESPONSE');
+    seen.add(r.wac_history_id);
+    // Decimal strings are kept verbatim. No float conversion, FX or fallback cost.
+    const validAmount=typeof r.new_avg_cost==='string'&&/^\d{1,24}(?:\.\d{1,18})?$/.test(r.new_avg_cost);
+    const validCurrency=typeof r.local_currency==='string'&&/^[A-Z]{3}$/.test(r.local_currency);
+    const validDate=date(r.confirmed_at);
+    return Object.freeze({
+      ...key,wac_history_id:r.wac_history_id,
+      new_avg_cost:validAmount?r.new_avg_cost:null,
+      local_currency:validCurrency?r.local_currency:null,
+      confirmed_at:validDate?r.confirmed_at:null,
+      last_inbound_date:typeof r.last_inbound_date==='string'?r.last_inbound_date:null,
+      effective_end_date:typeof r.effective_end_date==='string'?r.effective_end_date:null,
+      status:validAmount&&validCurrency&&validDate?'candidate':'incomplete'
+    });
+   });
+   return Object.freeze({source:'PSI_MCP',status:candidates.length?'review_required':'missing',candidates:Object.freeze(candidates),has_more:data.has_more,next_offset:data.has_more?data.next_offset:null});
+  }
+ });
+}
+module.exports={createPsiCostReader};
