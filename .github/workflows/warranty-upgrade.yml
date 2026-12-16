@@ -1,0 +1,25 @@
+name: Warranty business regression
+on:
+  pull_request:
+  push:
+    branches: [main, 'feature/aftersales-*']
+permissions:
+  contents: read
+jobs:
+  warranty-business:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node --check server.js && node --check warranty-upgrade.js && git diff --check
+      - run: npm run test:warranty
+      - name: PostgreSQL-compatible route regression
+        run: |
+          npm install --prefix "$RUNNER_TEMP/aftersales-test-deps" --no-save --no-audit --no-fund @electric-sql/pglite@0.6.3
+          PGLITE_PATH="$RUNNER_TEMP/aftersales-test-deps/node_modules/@electric-sql/pglite" node --test scripts/warranty-upgrade.integration.cjs
+      - name: Browser workflow regression
+        run: CHROME_PATH="$(command -v google-chrome)" node scripts/warranty-upgrade.browser.cjs
