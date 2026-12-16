@@ -1956,6 +1956,11 @@ html[data-theme="dark"]{color-scheme:dark}
   <div class="modal-body"><div id="upgrade-action-summary"></div><div class="form-group" id="upgrade-action-fields"></div></div>
   <div class="modal-footer"><button class="btn btn-secondary" onclick="closeUpgradeAction()" data-i18n="upgrade.cancel"></button><button id="upgrade-action-reject" class="btn btn-secondary hidden" onclick="submitUpgradeAction('reject')" data-i18n="upgrade.reject"></button><button id="upgrade-action-confirm" class="btn btn-primary" onclick="submitUpgradeAction()" data-i18n="upgrade.confirm"></button></div></div>
 </div>
+<div id="box-action-modal" class="modal-overlay hidden">
+  <div class="modal"><div class="modal-header"><h3 id="box-action-title"></h3><button class="modal-close" onclick="closeBoxAction()">&times;</button></div>
+  <div class="modal-body"><div id="box-action-summary"></div><div class="form-group" id="box-action-fields"></div></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeBoxAction()" data-i18n="upgrade.cancel"></button><button id="box-action-reject" class="btn btn-secondary hidden" onclick="submitBoxAction('reject')" data-i18n="upgrade.reject"></button><button id="box-action-confirm" class="btn btn-primary" onclick="submitBoxAction()" data-i18n="upgrade.confirm"></button></div></div>
+</div>
 <!-- 批量处理售后明细弹窗 -->
 <div id="batch-process-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeBatchProcessModal()">
   <div class="modal">
@@ -1968,12 +1973,13 @@ html[data-theme="dark"]{color-scheme:dark}
       <div class="form-grid">
         <div class="form-group">
           <label data-i18n="batchProcess.label.resolutionType"></label>
-          <select id="batch-resolution-type" onchange="toggleUpgradeFields()">
+          <select id="batch-resolution-type" onchange="toggleResolutionFields()">
             <option value="customer_replacement" data-i18n="resolutionType.customer_replacement"></option>
             <option value="factory_repair_return_warehouse" data-i18n="resolutionType.factory_repair_return_warehouse"></option>
             <option value="factory_repair_customer_replacement" data-i18n="resolutionType.factory_repair_customer_replacement"></option>
             <option value="warranty_upgrade" data-i18n="resolutionType.warranty_upgrade"></option>
             <option value="warranty_upgrade_topup" data-i18n="resolutionType.warranty_upgrade_topup"></option>
+            <option value="damaged_packaging_stockin" data-i18n="resolutionType.damaged_packaging_stockin"></option>
           </select>
         </div>
         <div class="form-group">
@@ -1981,6 +1987,11 @@ html[data-theme="dark"]{color-scheme:dark}
           <select id="batch-resolution-flow"></select>
         </div>
         <div class="form-group" id="batch-erp-date-group" style="display:none"></div>
+        <div id="box-stockin-fields" class="form-group form-group-full hidden">
+          <div class="form-group"><label data-i18n="boxStockin.warehouse"></label><select id="box-stockin-warehouse"></select><small id="box-stockin-hint" style="color:var(--text-secondary)"></small></div>
+          <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px"><input type="checkbox" id="box-stockin-quality"><span data-i18n="boxStockin.qualityCheck"></span></label>
+          <div class="form-group"><label data-i18n="boxStockin.qualityNote"></label><textarea id="box-stockin-note" maxlength="500" rows="2"></textarea></div>
+        </div>
         <div id="upgrade-fields" class="form-group form-group-full hidden">
           <div class="form-grid">
             <div class="form-group"><label data-i18n="upgrade.replacementSku"></label><input id="upgrade-sku" autocomplete="off" list="upgrade-product-options"><datalist id="upgrade-product-options"></datalist></div>
@@ -2128,6 +2139,7 @@ const _PERM_CONFIG = [
   {key:'record_create', path:'perm.recordCreate'},
   {key:'record_edit', path:'perm.recordEdit'},
   {key:'resolution_finance_confirm', path:'perm.resolutionFinanceConfirm'},
+  {key:'resolution_stockin_confirm',path:'perm.resolutionStockinConfirm'},
   {key:'record_delete', path:'perm.recordDelete'},
   {key:'record_import', path:'perm.recordImport'},
   {key:'record_export', path:'perm.recordExport'},
@@ -2800,7 +2812,7 @@ function hasPermission(perm){
   if(!user) return false;
   const role=getUserRole(user);
   if(!role) return false;
-  return (perm==='resolution_finance_confirm'&&role.id==='role_admin') || normalizePermissions(role.permissions).includes(perm);
+  return (['resolution_finance_confirm','resolution_stockin_confirm'].includes(perm)&&role.id==='role_admin') || normalizePermissions(role.permissions).includes(perm);
 }
 
 function requirePermission(perm){
@@ -2841,7 +2853,7 @@ function getDefaultAccessiblePage(){
 // ==================== UTILITIES ====================
 const PROCESS_TYPE_VALUES = ['erp','color_box','parts','rma','scrap'];
 const PROCESS_PROGRESS_VALUES = ['pending','processing','completed'];
-const RESOLUTION_TYPE_VALUES = ['customer_replacement','factory_repair_return_warehouse','factory_repair_customer_replacement','warranty_upgrade','warranty_upgrade_topup'];
+const RESOLUTION_TYPE_VALUES = ['customer_replacement','factory_repair_return_warehouse','factory_repair_customer_replacement','warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin'];
 const RESOLUTION_TYPE_LABELS = {
   customer_replacement: '客户换新',
   factory_repair_return_warehouse: '返厂维修后回仓入库',
@@ -2865,7 +2877,7 @@ function canApproveResolution(item){
 }
 function resolutionExecutionAction(item){
   const r=getItemResolution(item);
-  if(!r||r.status!=='approved'||isUpgradeType(r.type)) return '';
+  if(!r||r.status!=='approved'||isUpgradeType(r.type)||isBoxType(r.type)) return '';
   if(r.execution_status==='in_progress') return 'complete';
   if(r.execution_status==='completed') return '';
   return 'start';
@@ -4391,6 +4403,7 @@ function matchQuickFilter(r, key){
     case 'pendingApproval': return isPendingApproval(r);
     case 'pendingProcessing': return items.some(it=>isPendingProcessItem(it));
     case 'pendingRma': return items.some(it=>isPendingRmaItem(it));
+    case 'boxStockin': return r.status==='审批通过'&&items.some(it=>isAwaitingBoxStockin(it));
     case 'overdue': return items.some(it=>isOverdueItem(it,r));
     case 'completed': return isFullyCompleted(r);
   }
@@ -4402,19 +4415,20 @@ function isTodoRecord(r){
   return (r.items||[]).some(it=>{
     if(canApproveResolution(it)||canApproveFinance(it)||canWithdrawFinance(it)) return true;
     if(r.status==='审批通过'&&isPendingProcessItem(it)&&canSubmitResolution(it)&&hasPermission('record_edit')) return true;
-    if(upgradeAction(it)) return true;
+    if(upgradeAction(it)||canConfirmBox(it)) return true;
     if(resolutionExecutionAction(it)&&hasPermission('record_edit')) return true;
     return false;
   });
 }
 function computeQuickCounts(list){
-  const c={all:list.length,todo:0,pendingApproval:0,pendingProcessing:0,pendingRma:0,overdue:0,completed:0};
+  const c={all:list.length,todo:0,pendingApproval:0,pendingProcessing:0,pendingRma:0,boxStockin:0,overdue:0,completed:0};
   for(const r of list){
     const items=r.items||[];
     if(isTodoRecord(r)) c.todo++;
     if(isPendingApproval(r)) c.pendingApproval++;
     if(items.some(it=>isPendingProcessItem(it))) c.pendingProcessing++;
     if(items.some(it=>isPendingRmaItem(it))) c.pendingRma++;
+    if(r.status==='审批通过'&&items.some(it=>isAwaitingBoxStockin(it)))c.boxStockin++;
     if(items.some(it=>isOverdueItem(it,r))) c.overdue++;
     if(isFullyCompleted(r)) c.completed++;
   }
@@ -4422,7 +4436,9 @@ function computeQuickCounts(list){
 }
 function setQuickFilter(key){
   if(key==='pendingApproval'){ showPage('approval'); return; }
-  quickFilter = (key==='all')?'':key; listPage=1; renderList();
+  quickFilter = (key==='all')?'':key;
+  if(key==='boxStockin'){switchListMode('item');return;}
+  listPage=1; renderList();
 }
 function renderQuickFilterBar(counts){
   const bar=document.getElementById('quick-filter-bar');
@@ -4433,6 +4449,7 @@ function renderQuickFilterBar(counts){
     {key:'pendingApproval',label:t('list.quickFilter.pendingApproval'),alert:true},
     {key:'pendingProcessing',label:t('list.quickFilter.pendingProcessing'),alert:true},
     {key:'pendingRma',label:t('list.quickFilter.pendingRma'),alert:true},
+    {key:'boxStockin',label:t('boxStockin.awaitStockinShort'),alert:true},
     {key:'overdue',label:t('list.quickFilter.overdue'),alert:true},
     {key:'completed',label:t('list.quickFilter.completed'),alert:false}
   ];
@@ -4449,6 +4466,7 @@ function getNextActionForItem(record,item){
   if(canApproveRecord(record)||canApproveResolution(item)||canApproveFinance(item)) return {key:'approval',label:t('list.nextAction.goApproval')};
   if(record?.status==='审批通过'&&isPendingProcessItem(item)&&canSubmitResolution(item)&&hasPermission('record_edit')) return {key:'resolution',label:t('list.nextAction.submitResolution')};
   const ur=getItemResolution(item);
+  if(isBoxType(ur?.type)&&ur.status==='approved'&&ur.execution_status!=='completed')return {key:'process',label:t('boxStockin.awaitStockin')};
   if(isUpgradeType(ur?.type)&&ur.status==='approved'&&ur.execution_status!=='completed') return {key:'process',label:t(financeStateKey(ur.upgrade))};
   if(resolutionExecutionAction(item)&&hasPermission('record_edit')) return {key:'process',label:t('list.nextAction.executeProcess')};
   if(isPendingRmaItem(item)) return {key:'rma',label:t('list.nextAction.pendingRma')};
@@ -4497,7 +4515,7 @@ function computeTopRisk(items, r){
   for(const it of arr){
     // RMA 未创建 > 7d：退货原因映射为 rma，但当前 process_type 仍非 rma 且未完成。
     // 作为独立风险类别，优先于通用「超期」判断，避免被吞掉。
-    const isRmaNc = itemProcessProgress(it)!=='completed' && RETURN_REASON_TO_PROCESS_TYPE[it.return_reason]==='rma' && itemProcessType(it)!=='rma';
+    const isRmaNc = !isBoxType(getItemResolution(it)?.type)&&itemProcessProgress(it)!=='completed' && RETURN_REASON_TO_PROCESS_TYPE[it.return_reason]==='rma' && itemProcessType(it)!=='rma';
     if(isRmaNc){
       const s=parseDateValue(itemAgeStartDate(it,r));
       if(s && (now-s)/86400000>7) risks.push('rmaNotCreated');
@@ -4644,7 +4662,7 @@ async function renderList(){
     </tr></thead><tbody>`;
     pageRecords.forEach(r=>{
       (r.items||[]).forEach((it,idx)=>{
-        const showItem=(!progressFilter||itemProcessProgress(it)===progressFilter);
+        const showItem=(quickFilter!=='boxStockin'||isAwaitingBoxStockin(it))&&(!progressFilter||itemProcessProgress(it)===progressFilter)&&(!returnReason||normalizeReturnReasonToCode(it.return_reason)===returnReason)&&(!channel||it.platform===channel)&&(!riskFilter||riskFilter!=='pending'&&riskFilter!=='overdue'||(riskFilter==='pending'?isPendingProcessItem(it):isOverdueItem(it,r)));
         if(!showItem) return;
         const canApprove = canApproveRecord(r);
           const canProcess = r.status==='审批通过' && isPendingProcessItem(it) && canSubmitResolution(it) && hasPermission('record_edit');
@@ -4655,7 +4673,7 @@ async function renderList(){
           <td class="col-checkbox"><input type="checkbox" class="item-checkbox" data-record-id="${escAttr(String(r.id))}" data-item-index="${idx}" onchange="onItemCheckboxChange()"></td>
           <td class="cell-id">${r.id}</td>
           <td><span class="status-badge">${esc(tApprovalStatus(r.status || r.approval_status || r.approvalStatus)) || t('approvalStatusDisplay.pending')}</span></td>
-          <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderResolutionBadge(it)}${renderUpgradeSummary(it)}</td>
+          <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderResolutionBadge(it)}${renderUpgradeSummary(it)}${renderBoxSummary(it)}</td>
           <td>${renderRiskBadge([it], r)}</td>
           <td>${renderNextAction(getNextActionForItem(r,it))}</td>
           <td class="cell-date">${formatDate(r.aftersales_date)}</td>
@@ -4677,6 +4695,8 @@ async function renderList(){
             ...(canResolutionApprove?[{text:t('resolutionApproval.approveAction'),icon:ICON_ACTION.check,onclick:`approveResolutionItem('${escAttr(String(r.id))}',${idx})`}]:[]),
             ...(canApproveFinance(it)?[{text:t('upgrade.financeReview'),icon:ICON_ACTION.check,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'finance_decide')`}]:[]),
             ...(canWithdrawFinance(it)?[{text:t('upgrade.financeWithdraw'),icon:ICON_ACTION.process,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'finance_withdraw')`}]:[]),
+            ...(canConfirmBox(it)?[{text:t('boxStockin.confirmStockin'),icon:ICON_ACTION.process,onclick:`openBoxAction('${escAttr(String(r.id))}',${idx},'confirm')`}]:[]),
+            ...(isBoxType(getItemResolution(it)?.type)?[{text:t('boxStockin.detail'),icon:ICON_ACTION.view,onclick:`openBoxAction('${escAttr(String(r.id))}',${idx},'view')`}]:[]),
             ...(upgradeOp?[{text:t(upgradeOp==='collect'?'upgrade.submitPayment':'upgrade.confirmOutbound'),icon:ICON_ACTION.process,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'${upgradeOp}')`}]:[]),
             ...(execAction?[{text:execAction==='start'?t('resolutionApproval.startAction'):t('resolutionApproval.completeAction'),icon:ICON_ACTION.process,onclick:`executeResolutionItem('${escAttr(String(r.id))}',${idx},'${execAction}')`}]:[])
           ])}</td>
@@ -4934,6 +4954,71 @@ async function submitBatchProcess(){
 // 处理方案审批：批量操作只提交 resolution_approval，不再绕过审批直接改 process_progress。
 let _resolutionBatchRefs = null;
 let _resolutionFlows = [];
+const BOX_TYPE='damaged_packaging_stockin';
+const isBoxType=type=>type===BOX_TYPE;
+function isBoxItem(item){return ['彩盒损坏','box_damage','color_box','damaged packaging','box damaged','kemasan rusak','box rusak'].includes(String(item?.return_reason||'').trim().toLowerCase());}
+function boxError(code){if(typeof code==='string'&&code.startsWith('BOX_'))return t('boxStockin.errors.'+code);return upgradeError(code);}
+function isAwaitingBoxStockin(item){const r=getItemResolution(item);return !!(isBoxType(r?.type)&&r.status==='approved'&&r.execution_status!=='completed'&&r.box_stockin&&!r.box_stockin.receipt);}
+function canConfirmBox(item){return isAwaitingBoxStockin(item)&&hasPermission('record_view')&&hasPermission('resolution_stockin_confirm');}
+function boxState(item){const r=getItemResolution(item);return r?.execution_status==='completed'?'boxStockin.completed':r?.status==='pending'?'boxStockin.pendingApproval':r?.status==='rejected'?'boxStockin.rejected':'boxStockin.awaitStockin';}
+function renderBoxSummary(item){
+ const r=getItemResolution(item),b=r?.box_stockin;if(!isBoxType(r?.type)||!b)return '';
+ return '<div style="font-size:12px;white-space:normal;margin-top:4px"><strong>'+esc(t(boxState(item)))+'</strong><br>'+esc(b.country+' · '+b.warehouse_name+' · '+b.quantity+' PCS')+(b.receipt?'<br>'+esc(b.receipt.reference+' / '+b.receipt.line_reference+' · '+b.receipt.stockin_date):'')+'</div>';
+}
+let boxWarehouseCache=new Map(),boxWarehousePending=new Map(),boxLoadSeq=0;
+function getBoxWarehouses(country){
+ if(boxWarehousePending.has(country))return boxWarehousePending.get(country);
+ const req=fetch('/api/dictionaries?category='+encodeURIComponent('damaged_warehouse_'+country),{headers:getAuthHeaders()}).then(async r=>{if(!r.ok)throw Error(t('boxStockin.loadFailed'));const rows=await r.json();const data=Array.isArray(rows)?rows.filter(x=>x.enabled&&x.category==='damaged_warehouse_'+country):[];boxWarehouseCache.set(country,data);return data;}).finally(()=>boxWarehousePending.delete(country));
+ boxWarehousePending.set(country,req);return req;
+}
+function toggleBoxFields(){
+ const active=isBoxType(document.getElementById('batch-resolution-type').value),fields=document.getElementById('box-stockin-fields'),seq=++boxLoadSeq;
+ fields.classList.toggle('hidden',!active);if(!active)return;
+ const refs=window._resolutionBatchRefs||[],country=refs[0]?.record?.country||'ID',select=document.getElementById('box-stockin-warehouse'),hint=document.getElementById('box-stockin-hint');
+ select.innerHTML='<option value="">'+esc(t('upgrade.loading'))+'</option>';
+ if(!refs.length||refs.some(r=>!isBoxItem(r.item)||(r.record.country||'ID')!==country)){select.innerHTML='<option value="">—</option>';hint.textContent=t('boxStockin.errors.BOX_INELIGIBLE');return;}
+ const draw=rows=>{if(seq!==boxLoadSeq||!isBoxType(document.getElementById('batch-resolution-type').value))return;const old=select.value;
+   select.innerHTML='<option value="">'+esc(t('boxStockin.selectWarehouse'))+'</option>'+rows.map(w=>'<option value="'+escAttr(w.id)+'">'+esc((w.label_en||w.label_zh||w.label_id||w.code)+' · '+w.code)+'</option>').join('');
+   select.value=rows.some(w=>w.id===old)?old:rows.length===1?rows[0].id:'';
+   hint.textContent=rows.length?t('boxStockin.manualHint'):t('boxStockin.noWarehouse')+' ('+country+')';};
+ if(boxWarehouseCache.has(country))draw(boxWarehouseCache.get(country));
+ getBoxWarehouses(country).then(draw).catch(()=>{if(seq===boxLoadSeq){select.innerHTML='<option value="">—</option>';hint.textContent=t('boxStockin.loadFailed');}});
+}
+function toggleResolutionFields(){toggleUpgradeFields();toggleBoxFields();}
+let boxContext=null,boxBusy=false;
+function boxAudit(r){
+ const b=r.box_stockin;
+ const list=[...(r.previous_attempts||[]),r].map(a=>'<div style="padding:8px 0;border-bottom:1px solid var(--border)">'+esc(a.flow_name||'')+' · '+esc(t('upgrade.financeState.'+(a.status==='pending'?'pending':a.status==='approved'?'approved':'rejected')))+(a.box_stockin?'<div>'+esc(a.box_stockin.warehouse_name+' · '+a.box_stockin.quality_note)+'</div>':'')+(a.approval_history||[]).map(h=>'<div>'+esc(h.operator_name||h.operator_id)+' · '+esc(t('upgrade.financeState.'+(h.action==='approve'?'approved':'rejected')))+' · '+esc(formatDateTime(h.timestamp))+(h.comment?' · '+esc(h.comment):'')+'</div>').join('')+'</div>').join('');
+ return '<details style="margin-top:8px"><summary>'+esc(t('boxStockin.history'))+'</summary>'+list+(b.receipt?'<p>'+esc(t('boxStockin.confirmedBy')+': '+(b.receipt.confirmed_by_name||b.receipt.confirmed_by)+' · '+formatDateTime(b.receipt.confirmed_at))+'</p>':'')+'</details>';
+}
+async function openBoxAction(recordId,itemIndex,mode){
+ const record=(_recordsCache||await getRecords()).find(r=>String(r.id)===String(recordId)),item=record?.items?.[itemIndex],r=getItemResolution(item),b=r?.box_stockin;
+ if(!isBoxType(r?.type)||!b)return;
+ if(mode==='approve'&&!canApproveResolution(item)||mode==='confirm'&&!canConfirmBox(item))return;
+ boxContext={recordId,itemIndex,mode,resolutionId:r.resolution_id,level:r.current_approval_level,warehouse:b.warehouse_code,quantity:b.quantity};
+ document.getElementById('box-action-title').textContent=t(mode==='approve'?'boxStockin.review':mode==='confirm'?'boxStockin.confirmStockin':'boxStockin.detail');
+ document.getElementById('box-action-summary').innerHTML='<div class="detail-grid"><div><small>'+esc(t('list.col.sku'))+'</small><div><strong>'+esc(b.sku)+'</strong></div></div><div><small>'+esc(t('list.col.qty'))+'</small><div><strong>'+b.quantity+' PCS</strong></div></div><div><small>'+esc(t('boxStockin.warehouse'))+'</small><div><strong>'+esc(b.country+' · '+b.warehouse_name)+'</strong></div><div>'+esc(b.warehouse_code)+'</div></div><div><small>'+esc(t('boxStockin.qualityNote'))+'</small><div>'+esc(b.quality_note)+'</div></div></div>'+renderBoxSummary(item)+boxAudit(r);
+ const fields=document.getElementById('box-action-fields');
+ fields.innerHTML=mode==='confirm'?'<div class="form-grid"><div class="form-group"><label>'+esc(t('boxStockin.reference'))+'</label><input id="box-action-ref" maxlength="160" autocomplete="off"></div><div class="form-group"><label>'+esc(t('boxStockin.lineReference'))+'</label><input id="box-action-line" maxlength="160" autocomplete="off"></div><div class="form-group"><label>'+esc(t('boxStockin.date'))+'</label><input id="box-action-date" type="date" value="'+upgradeLocalDay(Date.now(),b.country)+'" max="'+upgradeLocalDay(Date.now(),b.country)+'"></div><div class="form-group"><label>'+esc(t('boxStockin.actualQty'))+'</label><input id="box-action-qty" type="number" min="1" step="1" value="'+b.quantity+'"></div></div><label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="box-action-verified"><span>'+esc(t('boxStockin.verify'))+'</span></label><small>'+esc(t('boxStockin.manualHint'))+'</small>':mode==='approve'?'<label>'+esc(t('upgrade.comment'))+'</label><textarea id="box-action-comment" rows="3" maxlength="500"></textarea>':'';
+ document.getElementById('box-action-reject').classList.toggle('hidden',mode!=='approve');
+ const confirm=document.getElementById('box-action-confirm');confirm.classList.toggle('hidden',mode==='view');confirm.disabled=false;confirm.textContent=t(mode==='approve'?'approval.task.approve':'boxStockin.confirmStockin');
+ document.getElementById('box-action-modal').classList.remove('hidden');
+}
+function closeBoxAction(){if(!boxBusy){boxContext=null;document.getElementById('box-action-modal').classList.add('hidden');}}
+async function submitBoxAction(decision='approve'){
+ if(!boxContext||boxBusy||boxContext.mode==='view')return;
+ const c=boxContext,v=id=>document.getElementById(id)?.value?.trim()||'',approve=c.mode==='approve';
+ if(approve&&decision==='reject'&&!v('box-action-comment')){showFlash(t('boxStockin.rejectReason'),'warning');return;}
+ const payload=approve?{item_indexes:[c.itemIndex],expected_resolution_id:c.resolutionId,expected_level:c.level,action:decision,comment:v('box-action-comment')}:{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,warehouse_code:c.warehouse,reference:v('box-action-ref'),line_reference:v('box-action-line'),stockin_date:v('box-action-date'),quantity:Number(v('box-action-qty')),verified:!!document.getElementById('box-action-verified')?.checked};
+ if(!approve&&(!payload.reference||!payload.line_reference||!payload.stockin_date||payload.quantity!==c.quantity||!payload.verified)){showFlash(t('boxStockin.validate'),'warning');return;}
+ boxBusy=true;const buttons=document.querySelectorAll('#box-action-modal button');buttons.forEach(b=>b.disabled=true);
+ try{const resp=await fetch('/api/records/'+encodeURIComponent(c.recordId)+(approve?'/resolution-approval':'/box-stockin'),{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});const data=await resp.json().catch(()=>({}));if(!resp.ok)throw Error(boxError(data.error)||t('upgrade.failed'));
+   if(data.item&&Array.isArray(_recordsCache)){const rec=_recordsCache.find(x=>String(x.id)===String(c.recordId));if(rec?.items?.[c.itemIndex])rec.items[c.itemIndex]=data.item;}else{_recordsCache=null;_cacheTimestamp=0;}
+   boxBusy=false;closeBoxAction();showFlash(t('upgrade.saved'),'success');
+   if(document.getElementById('page-detail').classList.contains('active'))renderDetail(c.recordId);else if(document.getElementById('page-approval').classList.contains('active'))renderApproval();else renderList();
+ }catch(e){showFlash(e.message||t('upgrade.failed'),'danger');}finally{boxBusy=false;buttons.forEach(b=>b.disabled=false);}
+}
+
 function isUpgradeType(type){return type==='warranty_upgrade'||type==='warranty_upgrade_topup';}
 function upgradeError(code){if(typeof code!=='string'||!code.startsWith('UPGRADE_'))return code;const msg=t('upgrade.errors.'+code);return msg.startsWith('upgrade.errors.')?t('upgrade.failed'):msg;}
 function upgradeMoney(n,u){return u.currency+' '+(n/10**u.decimals).toLocaleString(undefined,{minimumFractionDigits:u.decimals,maximumFractionDigits:u.decimals});}
@@ -5133,17 +5218,19 @@ async function openBatchProcessModal(){
   if(!refs.length){showFlash(t('validation.selectOneItem'),'warning');return;}
   if(refs.some(ref=>ref.record.status!=='审批通过')){showFlash(t('validation.onlyApprovedItems'),'warning');return;}
   if(refs.some(ref=>!canSubmitResolution(ref.item))){showFlash(t('resolutionApproval.alreadySubmitted'),'warning');return;}
-  try{const resp=await fetch('/api/approval-flows?flow_type=resolution_approval',{headers:getAuthHeaders()});_resolutionFlows=resp.ok?await resp.json():[];}catch(_){_resolutionFlows=[];}
+  try{const resp=await fetch('/api/approval-flows?flow_type=resolution_approval',{headers:getAuthHeaders()});_resolutionFlows=resp.ok?(await resp.json()).filter(f=>f.enabled&&f.flow_type==='resolution_approval'):[];}catch(_){_resolutionFlows=[];}
   if(!_resolutionFlows.length){showFlash(t('resolutionApproval.noEnabledFlow'),'warning');return;}
   const flowSelect=document.getElementById('batch-resolution-flow');
-  if(flowSelect) flowSelect.innerHTML=_resolutionFlows.map((f,i)=>'<option value="'+escAttr(f.id)+'">'+esc(t('approvalFlows.flowType.resolution')+(_resolutionFlows.length>1?' '+(i+1):''))+'</option>').join('');
+  if(flowSelect) flowSelect.innerHTML=_resolutionFlows.map((f,i)=>'<option value="'+escAttr(f.id)+'">'+esc(f.name||t('approvalFlows.flowType.resolution'))+'</option>').join('');
   pendingAttachments=[];approvalAttachmentTarget='batch';
   document.getElementById('batch-process-summary').textContent=t('batchProcess.summary',{count:refs.length});
-  document.getElementById('batch-resolution-type').value='customer_replacement';
+  const boxEligible=refs.every(ref=>isBoxItem(ref.item)&&(ref.record.country||'ID')===(refs[0].record.country||'ID'));
+  const typeSelect=document.getElementById('batch-resolution-type');typeSelect.querySelector('option[value="damaged_packaging_stockin"]').disabled=!boxEligible;typeSelect.value=boxEligible?'damaged_packaging_stockin':'customer_replacement';
+  document.getElementById('box-stockin-quality').checked=false;document.getElementById('box-stockin-note').value='';
   ['upgrade-sku','upgrade-old-price','upgrade-new-price','upgrade-customer-confirmation'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('upgrade-original-disposition').value='returned';
   document.getElementById('batch-process-remark').value='';
-  window._resolutionBatchRefs=refs;renderPendingAttachments();toggleUpgradeFields();
+  window._resolutionBatchRefs=refs;renderPendingAttachments();toggleResolutionFields();
   document.getElementById('batch-process-modal').classList.remove('hidden');
 }
 function closeBatchProcessModal(){
@@ -5159,7 +5246,12 @@ async function submitBatchProcess(){
   const remark=(document.getElementById('batch-process-remark')?.value||'').trim();
   if(!refs.length){showFlash(t('validation.selectOneItem'),'warning');return;}
   if(!type||!flowId){showFlash(t('resolutionApproval.selectFlowAndType'),'warning');return;}
-  let upgrade;
+  let upgrade,boxStockin;
+  if(isBoxType(type)){
+    const country=refs[0].record.country||'ID';if(refs.some(r=>!isBoxItem(r.item)||(r.record.country||'ID')!==country)){showFlash(t('boxStockin.errors.BOX_INELIGIBLE'),'warning');return;}
+    boxStockin={warehouse_id:document.getElementById('box-stockin-warehouse').value,quality_confirmed:document.getElementById('box-stockin-quality').checked,quality_note:document.getElementById('box-stockin-note').value.trim()};
+    if(!boxStockin.warehouse_id||!boxStockin.quality_confirmed||!boxStockin.quality_note){showFlash(t('boxStockin.validatePlan'),'warning');return;}
+  }
   if(isUpgradeType(type)){
     if(refs.length!==1){showFlash(t('upgrade.singleItem'),'warning');return;}
     upgrade={replacement_sku:document.getElementById('upgrade-sku').value.trim(),original_unit_price:document.getElementById('upgrade-old-price').value.trim(),replacement_unit_price:document.getElementById('upgrade-new-price').value.trim(),customer_confirmation:document.getElementById('upgrade-customer-confirmation').value.trim(),original_disposition:document.getElementById('upgrade-original-disposition').value};
@@ -5174,19 +5266,21 @@ async function submitBatchProcess(){
         item_index:ref.itemIndex,
         resolution_type:type,
         ...(upgrade?{upgrade}:{}),
+        ...(boxStockin?{box_stockin:boxStockin}:{}),
         remark,
         attachments:(pendingAttachments||[]).map(a=>({name:a.name,url:a.url||''}))
       }))
     };
     const resp=await fetch('/api/records/resolution-approval',{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});
     const data=await resp.json().catch(()=>({}));
-    if(!resp.ok){showFlash(upgradeError(data.error)||t('resolutionApproval.submitFailed'),'danger');return;}
+    if(!resp.ok){showFlash(boxError(data.error)||t('resolutionApproval.submitFailed'),'danger');return;}
     _recordsCache=null;_cacheTimestamp=0;showFlash(t('resolutionApproval.submitted',{count:refs.length}),'success');closeBatchProcessModal();clearBatchSelection();renderList();
   }catch(e){showFlash(t('resolutionApproval.submitFailed')+': '+e.message,'danger');}finally{batchProcessSubmitting=false;}
 }
 async function approveResolutionItem(recordId,itemIndex){
   const current=(_recordsCache||await getRecords()).find(r=>String(r.id)===String(recordId))?.items?.[itemIndex];
   const rr=getItemResolution(current);
+  if(isBoxType(rr?.type)){openBoxAction(recordId,itemIndex,'approve');return;}
   if(isUpgradeType(rr?.type)){openUpgradeAction(recordId,itemIndex,'approve');return;}
   const approve=confirm(t('resolutionApproval.confirmApprove'));
   if(!approve && !confirm(t('resolutionApproval.confirmReject')))return;
@@ -5455,7 +5549,7 @@ async function renderDetail(id){
             <td>${it.quantity||0}</td>
             <td>${esc(displayReturnReason(it.return_reason)||'-')}</td>
             <td>${renderProcessTypeBadge(itemProcessType(it))}</td>
-            <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderUpgradeSummary(it)}${canApproveFinance(it)?`<button class="btn btn-primary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'finance_decide')">${esc(t('upgrade.financeReview'))}</button>`:''}${canWithdrawFinance(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'finance_withdraw')">${esc(t('upgrade.financeWithdraw'))}</button>`:''}${upgradeAction(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'${upgradeAction(it)}')">${esc(t(upgradeAction(it)==='collect'?'upgrade.submitPayment':'upgrade.confirmOutbound'))}</button>`:''}</td>
+            <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderUpgradeSummary(it)}${renderBoxSummary(it)}${canConfirmBox(it)?`<button class="btn btn-primary btn-sm" onclick="openBoxAction('${escAttr(String(r.id))}',${i},'confirm')">${esc(t('boxStockin.confirmStockin'))}</button>`:''}${isBoxType(getItemResolution(it)?.type)?`<button class="btn btn-secondary btn-sm" onclick="openBoxAction('${escAttr(String(r.id))}',${i},'${canApproveResolution(it)?'approve':'view'}')">${esc(t(canApproveResolution(it)?'boxStockin.review':'boxStockin.detail'))}</button>`:''}${canApproveFinance(it)?`<button class="btn btn-primary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'finance_decide')">${esc(t('upgrade.financeReview'))}</button>`:''}${canWithdrawFinance(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'finance_withdraw')">${esc(t('upgrade.financeWithdraw'))}</button>`:''}${upgradeAction(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'${upgradeAction(it)}')">${esc(t(upgradeAction(it)==='collect'?'upgrade.submitPayment':'upgrade.confirmOutbound'))}</button>`:''}</td>
             <td class="cell-date">${it.return_stockin_date?formatDate(it.return_stockin_date):'-'}</td>
             <td class="cell-wrap">${esc(it.fault_description||'-')}</td>
             <td id="detail-item-atts-${i}" data-item-record="${esc(r.id)}" data-item-index="${i}"></td>
@@ -6834,7 +6928,7 @@ async function renderApproval(){
     pageTasks.forEach(task=>{
       const r=task.record, resolution=getItemResolution(task.item), isFinance=task.type==='finance',isResolution=task.type==='resolution';
       const itemText=(isResolution||isFinance)?(task.item?.sku_code||t('approval.task.item')):t('approval.task.wholeRecord');
-      const upgradeSummary=(isResolution||isFinance)?renderUpgradeSummary(task.item):'';
+      const upgradeSummary=(isResolution||isFinance)?renderUpgradeSummary(task.item)+renderBoxSummary(task.item):'';
       const level=isFinance?(task.finance.current_level?t('approval.levelPrefix',{level:task.finance.current_level}):'-'):isResolution?(resolution?.current_approval_level? t('approval.levelPrefix',{level:resolution.current_approval_level}):'-'):approvalTaskApprover(task);
       const action=isFinance?`<button class="btn ${task.pending?'btn-primary':'btn-secondary'} btn-sm" onclick="event.stopPropagation();openUpgradeAction('${escAttr(String(r.id))}',${task.itemIndex},'${task.pending?'finance_decide':'finance_view'}','${escAttr(task.finance.id)}')">${t(task.pending?'upgrade.financeReview':'list.action.view')}</button>`:isResolution&&task.pending
         ? `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();approveResolutionItem('${escAttr(String(r.id))}',${task.itemIndex})">${t('approval.task.approve')}</button>`
@@ -7816,8 +7910,10 @@ async function exportAftersalesExcel(){
     filtered = filtered.filter(r => (r.items || []).some(it => itemProcessProgress(it) === processProgressF));
   }
 
+  // The dedicated stock-in queue must export only visible pending stock-in lines.
+  if(quickFilter==='boxStockin')filtered=filtered.filter(r=>matchQuickFilter(r,'boxStockin')).map(r=>({...r,items:(r.items||[]).filter(it=>isAwaitingBoxStockin(it)&&(!processProgressF||itemProcessProgress(it)===processProgressF))})).filter(r=>r.items.length);
   // 判断当前视图模式：按售后单 or 按明细
-  const isDetailView = listMode === 'item';
+  const isDetailView = listMode === 'item'||quickFilter==='boxStockin';
 
   const headers = [
     '售后单号','售后日期','国家','平台','店铺/客户','品牌','SKU','SN Code','型号','数量','订单号',
@@ -7896,6 +7992,8 @@ async function exportAftersalesExcel(){
   ws['!cols'] = headers.map(() => ({ wch: 18 }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, isDetailView ? '售后明细' : '售后记录');
+  const boxRows=filtered.filter(r=>!quickFilter||matchQuickFilter(r,quickFilter)).flatMap(r=>(r.items||[]).filter(it=>isBoxType(getItemResolution(it)?.type)&&(!processProgressF||itemProcessProgress(it)===processProgressF)&&(!processStatusF||itemProcessType(it)===processStatusF)&&(quickFilter!=='boxStockin'||isAwaitingBoxStockin(it))).map(it=>{const b=it.resolution.box_stockin,rec=b?.receipt;return [r.id,r.country,b?.sku||it.sku_code,b?.warehouse_name||'',b?.warehouse_code||'',b?.quantity||0,t(boxState(it)),rec?.reference||'',rec?.line_reference||'',rec?.stockin_date||'',rec?.confirmed_by_name||rec?.confirmed_by||''];}));
+  if(boxRows.length){const bws=XLSX.utils.aoa_to_sheet([[t('list.col.id'),t('upgrade.country'),t('list.col.sku'),t('boxStockin.warehouse'),t('boxStockin.warehouseCodeRequired'),t('list.col.qty'),t('approval.col.status'),t('boxStockin.reference'),t('boxStockin.lineReference'),t('boxStockin.date'),t('boxStockin.confirmedBy')],...boxRows]);bws['!cols']=[{wch:24},{wch:8},{wch:20},{wch:28},{wch:20},{wch:12},{wch:26},{wch:24},{wch:18},{wch:16},{wch:24}];XLSX.utils.book_append_sheet(wb,bws,t('boxStockin.sheetName'));}
   const filename = `aftersales_export_${new Date().toISOString().slice(0,10).replace(/-/g,'')}.xlsx`;
   XLSX.writeFile(wb, filename);
   showFlash(`${t('flash.export.success', {count: rows.length})}`,'success');
@@ -9608,8 +9706,9 @@ async function deleteApprovalFlow(id, name) {
 }
 
 // ==================== 字典管理 ====================
-const DICT_CATEGORY_IDS = ['return_reason', 'platform', 'return_method', 'shop_customer', 'common'];
+const DICT_CATEGORY_IDS = ['return_reason', 'platform', 'return_method', 'shop_customer', 'common','damaged_warehouse_ID','damaged_warehouse_MY','damaged_warehouse_TH','damaged_warehouse_SG'];
 function _dictGetCategoryLabel(id) {
+  if(id.startsWith('damaged_warehouse_'))return t('boxStockin.warehouseCategory')+' · '+id.slice(-2);
   // 从 i18n 取类别名,跟随顶部语言切换
   try {
     const t = (window.t ? window.t : (k) => k);
@@ -9638,6 +9737,7 @@ let _dictCurrent = 'return_reason';
 let _dictCache = {};
 
 async function renderDictionaries() {
+  boxWarehouseCache.clear();
   if (!document.getElementById('dict-category-list')) return;
   try {
     const resp = await fetch('/api/dictionaries', { headers: getAuthHeaders() });
@@ -9809,7 +9909,8 @@ function showDictAddForm() {
   // 重置
   nameEl.value = '';
   codeEl.value = '';
-  codeEl.readOnly = false;
+  codeEl.readOnly = false;codeEl.maxLength=_dictCurrent.startsWith('damaged_warehouse_')?128:40;
+  codeEl.placeholder=_dictCurrent.startsWith('damaged_warehouse_')?t('boxStockin.warehouseCodeRequired'):'';
   if (hintEl) { hintEl.style.display = 'none'; hintEl.textContent = ''; }
   if (titleEl) titleEl.textContent = t('dictionaries.modal.title');
   if (submitBtn) {
@@ -9838,7 +9939,7 @@ function showDictAddForm() {
     const name = nameEl.value.trim();
     if (!name) { codeEl.value = ''; return; }
     // 只在用户没手动改过 code 时才覆盖
-    if (!codeEl.dataset.touched) {
+    if (!codeEl.dataset.touched&&!_dictCurrent.startsWith('damaged_warehouse_')) {
       codeEl.value = _dictSlugify(name);
     }
   };
@@ -9882,15 +9983,16 @@ async function submitDictAddForm() {
   // 名称中含 CJK 时，code 不能为空且不能与现有重复
   const hasCJK = /[　-鿿]/.test(name);
   let code = codeEl.value.trim();
+  if(_dictCurrent.startsWith('damaged_warehouse_')&&!code){if(hintEl){hintEl.textContent=t('boxStockin.warehouseCodeRequired');hintEl.style.display='block';}codeEl.focus();return;}
   if (!code) {
-    if (hasCJK) {
+    if (hasCJK||_dictCurrent.startsWith('damaged_warehouse_')) {
       if (hintEl) { hintEl.textContent = t('dictionaries.codeRequired'); hintEl.style.display = 'block'; }
       codeEl.focus();
       return;
     }
     code = _dictSlugify(name);
   }
-  if (!/^[a-zA-Z0-9_]+$/.test(code)) {
+  if (!(_dictCurrent.startsWith('damaged_warehouse_')?/^[a-zA-Z0-9_-]{1,128}$/:/^[a-zA-Z0-9_]+$/).test(code)) {
     if (hintEl) { hintEl.textContent = t('dictionaries.codeRequired'); hintEl.style.display = 'block'; }
     codeEl.focus();
     return;

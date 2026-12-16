@@ -909,6 +909,7 @@
     "btnCancel": "取消"
   },
   "perm": {
+    "resolutionStockinConfirm": {"label":"售后入库确认","desc":"核实 BigSeller 实际入库凭证并完成彩盒损坏商品入库记录"},
     "resolutionFinanceConfirm": {"label":"售后差价收款确认","desc":"确认售后差价已收款"},
     "recordView": {
       "label": "查看售后记录",
@@ -1147,6 +1148,7 @@
     "enterReturnDate": "请填写退货入库日期"
   },
   "resolutionType": {
+    "damaged_packaging_stockin": "彩盒损坏商品入库",
     "customer_replacement": "客户换新",
     "factory_repair_return_warehouse": "返厂维修后回仓入库",
     "factory_repair_customer_replacement": "返厂维修后给客户换新",
@@ -1578,6 +1580,47 @@
       "UPGRADE_INVALID_DATE": "日期无效或晚于当地今天",
       "UPGRADE_DUPLICATE_PAYMENT": "该国家下收款凭证编号已使用",
       "UPGRADE_SINGLE_ITEM": "升级换新每次处理一条售后明细（包含该明细全部数量）。"
+    }
+  },
+  "boxStockin": {
+    "warehouseCodeRequired": "实际 BigSeller 仓库编号（必填）",
+    "awaitStockinShort": "待彩盒入库",
+    "sheetName": "彩盒损坏入库",
+    "warehouseCategory": "彩盒损坏仓库",
+    "warehouse": "目标彩盒损坏仓库",
+    "selectWarehouse": "请选择已配置仓库",
+    "noWarehouse": "尚未配置该国家的彩盒损坏仓库，请在字典管理中添加实际仓库",
+    "qualityCheck": "已检查商品功能正常、配件齐全，仅彩盒损坏",
+    "qualityNote": "质检结果及说明",
+    "manualHint": "请在 BigSeller 实际入库后再确认。本系统不会自动修改 BigSeller 库存。",
+    "loadFailed": "仓库加载失败，请重试",
+    "pendingApproval": "待入库方案审批",
+    "rejected": "入库方案已驳回",
+    "awaitStockin": "待彩盒损坏仓入库",
+    "completed": "彩盒损坏商品已入库",
+    "history": "入库方案审批与执行记录",
+    "confirmedBy": "入库确认人",
+    "review": "审核彩盒损坏入库方案",
+    "confirmStockin": "确认入库",
+    "detail": "查看入库记录",
+    "reference": "BigSeller 入库单号",
+    "lineReference": "入库单明细行号（同一单据内唯一）",
+    "date": "实际入库日期",
+    "actualQty": "实际入库数量",
+    "verify": "已核对 BigSeller 入库成功，仓库、SKU、数量及单据明细均一致",
+    "rejectReason": "请填写驳回原因",
+    "validate": "请填写入库单号、明细行号及日期，核对数量并确认实际入库",
+    "validatePlan": "请选择目标仓库，确认质检并填写说明",
+    "errors": {
+      "BOX_REQUIRED": "必填信息缺失或过长",
+      "BOX_INELIGIBLE": "仅未完成的彩盒损坏明细可入库；批量选择须同一国家",
+      "BOX_WAREHOUSE": "目标仓库无效、未启用或国家不匹配",
+      "BOX_QUALITY": "须确认商品功能正常、配件齐全",
+      "BOX_QUANTITY": "入库数量必须等于审批数量",
+      "BOX_STATE": "状态已变化或不允许此操作，请刷新",
+      "BOX_VERIFY": "须先核实 BigSeller 已实际入库",
+      "BOX_DUPLICATE": "该入库单明细已用于其他售后记录",
+      "BOX_REJECT_REASON": "驳回原因必填，最多 500 字"
     }
   }
 }
