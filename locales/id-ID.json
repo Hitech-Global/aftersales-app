@@ -1681,5 +1681,10 @@
       "REPAIR_VERIFY": "Verifikasi barang dan dokumen aktual terlebih dahulu",
       "REPAIR_COMMENT": "Alasan penolakan wajib; maksimal 500 karakter"
     }
+  },
+  "ux": {
+    "loading": "Memuat…",
+    "loadFailed": "Gagal memuat data. Silakan coba lagi.",
+    "retry": "Muat ulang"
   }
 }

@@ -1682,5 +1682,10 @@
       "REPAIR_VERIFY": "Verify actual goods and document first",
       "REPAIR_COMMENT": "Rejection reason required; maximum 500 characters"
     }
+  },
+  "ux": {
+    "loading": "Loading…",
+    "loadFailed": "Could not load data. Please retry.",
+    "retry": "Retry"
   }
 }

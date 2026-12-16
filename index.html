@@ -1222,6 +1222,20 @@ html[data-theme="dark"]{color-scheme:dark}
 [data-theme="dark"] .record-fs-panel select{color-scheme:dark!important;-webkit-color-scheme:dark!important}
 [data-theme="dark"] .record-fs-panel select option{background:#1c1c1e;color:#f5f5f7}
 
+
+/* High-frequency action dialogs: stable scrolling, opaque surface and accessible focus. */
+#upgrade-action-modal,#box-action-modal,#repair-action-modal{align-items:center;padding:24px;overscroll-behavior:contain}
+#upgrade-action-modal .modal,#box-action-modal .modal,#repair-action-modal .modal{display:flex;flex-direction:column;max-height:calc(100dvh - 48px);max-width:620px;background:var(--card-bg);border:1px solid var(--border);overflow:hidden}
+#upgrade-action-modal .modal-body,#box-action-modal .modal-body,#repair-action-modal .modal-body{min-height:0;max-height:none;flex:1;overscroll-behavior:contain}
+#upgrade-action-modal .modal-header,#box-action-modal .modal-header,#repair-action-modal .modal-header{border-color:var(--border-light);flex-shrink:0}
+#upgrade-action-modal .modal-footer,#box-action-modal .modal-footer,#repair-action-modal .modal-footer{flex-shrink:0;flex-wrap:wrap}
+#upgrade-action-modal .modal-close,#box-action-modal .modal-close,#repair-action-modal .modal-close{min-width:30px;min-height:30px;border-radius:7px}
+#upgrade-action-modal .modal-close:hover,#box-action-modal .modal-close:hover,#repair-action-modal .modal-close:hover{background:var(--bg)}
+.btn:focus-visible,.pagination-btn:focus-visible,.modal-close:focus-visible,.search-input:focus-visible,.filter-select:focus-visible{outline:2px solid #3478f6;outline-offset:2px}
+.ux-read-error{min-height:140px}
+@media(max-width:600px){#upgrade-action-modal,#box-action-modal,#repair-action-modal{padding:12px}#upgrade-action-modal .modal,#box-action-modal .modal,#repair-action-modal .modal{max-height:calc(100dvh - 24px)}}
+@media(prefers-reduced-motion:reduce){.modal,.modal-panel,.toast{animation:none!important}.btn,.modal-close{transition:none!important}}
+
 </style>
 <!-- Theme: resolve effective theme BEFORE first paint to avoid FOUC. -->
 <script>
@@ -1482,7 +1496,7 @@ html[data-theme="dark"]{color-scheme:dark}
               </div>
               <div class="filter-group filter-kw">
                 <label data-i18n="list.filter.keyword"></label>
-                <input type="text" class="search-input" id="search-input" data-i18n-placeholder="list.filter.keywordPlaceholder" oninput="renderList()">
+                <input type="text" class="search-input" id="search-input" data-i18n-placeholder="list.filter.keywordPlaceholder" oninput="scheduleSearch('list',event)" oncompositionend="scheduleSearch('list')" onkeydown="if(event.key==='Enter'&&!event.isComposing){clearTimeout(_listSearchTimer);listPage=1;renderList()}">
               </div>
               <div class="filter-actions">
                 <button class="btn btn-search" onclick="renderList()" data-i18n="list.btnSearch"></button>
@@ -1611,11 +1625,11 @@ html[data-theme="dark"]{color-scheme:dark}
             <div class="filter-form">
               <div class="filter-group" style="flex:2">
                 <label data-i18n="approval.filter.keyword"></label>
-                <input type="text" class="search-input" id="appr-search" data-i18n-placeholder="approval.filter.keywordPlaceholder" oninput="renderApproval()">
+                <input type="text" class="search-input" id="appr-search" data-i18n-placeholder="approval.filter.keywordPlaceholder" oninput="scheduleSearch('approval',event)" oncompositionend="scheduleSearch('approval')" onkeydown="if(event.key==='Enter'&&!event.isComposing){clearTimeout(_approvalSearchTimer);apprPage=1;renderApproval()}">
               </div>
               <div class="filter-group">
                 <label data-i18n="approval.filter.scope"></label>
-                <select class="filter-select" id="appr-tab" onchange="renderApproval()">
+                <select class="filter-select" id="appr-tab" onchange="apprPage=1;renderApproval()">
                   <option value="pending" data-i18n="approval.filter.pending"></option>
                   <option value="done" data-i18n="approval.filter.done"></option>
                   <option value="all" data-i18n="approval.filter.all"></option>
@@ -2105,7 +2119,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.36';
+const FRONTEND_VERSION = '3.11.43';
 // 版本缓存击穿：若服务端版本高于当前已加载的构建（飞书 webview / 代理按 URL 缓存旧 HTML 所致），
 // 强制重定向到带版本参数的 URL，使浏览器/webview 拉取最新文件，避免一直显示旧构建（含旧 bug）。
 // ==================== DATA LAYER ====================
@@ -2182,7 +2196,7 @@ function getAftersalesCountryDisplay(value){
   return normalizeAftersalesCountry(value)||'-';
 }
 
-async function getRecords(){
+async function getRecords(strict=false){
   try{
     const data = await getRecordsAsync();
     // Migrate old records to new items-based format
@@ -2240,9 +2254,9 @@ async function getRecords(){
     // 真正的持久化只在用户主动保存某条记录时发生。migrated 标记仅供调试参考，不再驱动写入。
     void migrated;
     return records;
-  }catch(e){return[];}
+  }catch(e){if(strict)throw e;return[];}
 }
-async function saveRecordsAsync(r){ _recordsCache = null;
+async function saveRecordsAsync(r){ invalidateRecords();
   if (await checkDbAvailable()) {
     for (const record of r) { await saveRecordAsync(record).catch(e => console.error('Save record failed:', e)); }
     return;
@@ -2284,7 +2298,7 @@ async function saveProducts(p){ _productsCache = null; for(const prod of p) awai
 let _sessionUser = null;
 function getCurrentUser(){ return _sessionUser; }
 function getCurrentUsername(){ return _sessionUser ? _sessionUser.name : ''; }
-function setCurrentUser(u){ _sessionUser = u || null; }
+function setCurrentUser(u){if(_sessionUser?.id!==u?.id)clearSessionData();_sessionUser=u||null;}
 
 // ==================== 服务端会话集成（AUTH-SECURITY-FIX-01-L1-R1）====================
 // 服务端会话是身份唯一来源；前端仅在运行时内存中保存身份用于展示，绝不写入 localStorage。
@@ -2301,6 +2315,7 @@ function showLoginScreen() {
 
 // 会话失效（401 / 用户停用 / 登出）：清空身份回登录页；不得从本地存储恢复
 function onSessionExpired() {
+  clearSessionData();
   _sessionUser = null;
   sessionCsrfToken = '';
   _sessionUnavailable = false;
@@ -2309,6 +2324,7 @@ function onSessionExpired() {
 
 // 服务暂时不可用（网络错误 / 5xx / 服务不可达）：提示且不进入业务页，不把缓存视为已登录
 function showServiceUnavailable(msg) {
+  clearSessionData();
   _sessionUser = null;
   sessionCsrfToken = '';
   _sessionUnavailable = true;
@@ -2318,6 +2334,7 @@ function showServiceUnavailable(msg) {
 
 // 从服务端 /api/auth/me 恢复身份（含角色/权限/CSRF Token）
 async function bootstrapSession() {
+  const sessionEpoch=_sessionCacheEpoch;
   try {
     const resp = await fetch('/api/auth/me', { headers: { 'Content-Type': 'application/json' } });
     if (resp.status === 401) {
@@ -2331,6 +2348,7 @@ async function bootstrapSession() {
       return null;
     }
     const data = await resp.json();
+    if(sessionEpoch!==_sessionCacheEpoch)return null;
     sessionCsrfToken = data.csrfToken || '';
     const u = data.user || {};
     const norm = {
@@ -2342,7 +2360,9 @@ async function bootstrapSession() {
       permissions: u.permissions || [],
       loginType: u.loginType,
     };
+    if(_sessionUser?.id!==norm.id)clearSessionData();
     _sessionUser = norm;
+    getRolesAsync().then(()=>{if(getCurrentUser()?.id===norm.id){const label=document.getElementById('user-role'),role=getUserRole(norm);if(label&&role)label.textContent=tRoleName(role);}}).catch(()=>{});
     return norm;
   } catch (e) {
     // 网络错误 / 服务不可达：显示“服务暂时不可用”，不进入业务页
@@ -2359,11 +2379,12 @@ async function bootstrapSession() {
 (function installSessionFetchGuard() {
   const _orig = window.fetch.bind(window);
   window.fetch = async function (input, init) {
+    const owner=_sessionUser?.id,epoch=_sessionCacheEpoch;
     const resp = await _orig(input, init);
     const url = typeof input === 'string' ? input : (input && input.url) || '';
     if (url.indexOf('/api/') !== -1) {
       if (resp.status === 401) {
-        onSessionExpired();
+        if(owner===_sessionUser?.id&&epoch===_sessionCacheEpoch)onSessionExpired();
       } else if (resp.status === 403) {
         let code = '';
         try { const b = await resp.clone().json().catch(() => ({})); code = (b && b.code) || ''; } catch (e) {}
@@ -2388,6 +2409,29 @@ let _salesCache = null;
 let _recordsCache = null;
 let _ccRecordsCache = []; // CC 抄送记录缓存：供无 record_view 权限的 CC 用户详情回退定位（只读）
 let _cacheTimestamp = 0;
+const _resourceTimes={users:0,roles:0,products:0,sales:0};
+let _recordsGeneration=0,_recordsRequest=null,_sessionCacheEpoch=0;
+function invalidateRecords(){_recordsGeneration++;_recordsCache=null;_cacheTimestamp=0;_recordsRequest=null;}
+function patchCachedRecordItem(id,index,item){
+  _recordsGeneration++;_recordsRequest=null;
+  if(Array.isArray(_recordsCache)){const record=_recordsCache.find(r=>String(r.id)===String(id));if(record?.items?.[index]){record.items[index]=item;return;}}
+  invalidateRecords();
+}
+function clearSessionData(){
+  _sessionCacheEpoch++;invalidateRecords();_usersCache=null;_rolesCache=null;_productsCache=null;_salesCache=null;_ccRecordsCache=[];_dbAvailable=null;
+  Object.keys(_resourceTimes).forEach(k=>_resourceTimes[k]=0);
+  if(typeof _dictLabelCache!=='undefined')clearDictLabels();
+  if(typeof _rrFilterOptions!=='undefined'){_rrFilterOptions=[];_rrFilterAliasMap={};}
+  if(typeof _renderListSeq!=='undefined')_renderListSeq++;
+  if(typeof _renderApprovalSeq!=='undefined')_renderApprovalSeq++;
+  if(typeof _renderDetailSeq!=='undefined')_renderDetailSeq++;
+  if(typeof _renderOverviewSeq!=='undefined')_renderOverviewSeq++;
+  if(typeof chartTrend30!=='undefined'){for(const chart of [chartTrend30,chartReasonTop5,chartSkuTop10,chartStageDonut])if(chart)chart.destroy();chartTrend30=chartReasonTop5=chartSkuTop10=chartStageDonut=null;}
+  for(const id of ['table-area','approval-table-area','detail-content','upgrade-finance-table','upgrade-finance-summary','ov-health','ov-flow','ov-attention-list','ov-recent-list','ov-data-asof','ov-attention-badge','list-pagination','appr-pagination','chart-trend-30-wrapper','chart-stage-donut-wrapper','chart-reason-top5-wrapper','chart-sku-top10-wrapper']){const el=document.getElementById(id);if(el)el.textContent='';}
+  document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(el=>el.classList.add('hidden'));
+  if(typeof upgradeFinanceRows!=='undefined'){upgradeFinanceRows=[];upgradeFinanceFiltered=[];upgradeFinanceOwner='';upgradeFinanceCountry='';upgradeFinanceSeq++;}
+  document.querySelectorAll('.page.active').forEach(el=>el.classList.remove('active'));
+}
 const CACHE_TTL = 60000; // 60秒缓存（显式保存/审批时 _recordsCache=null 即时失效，不影响数据流转）
 
 function getAuthHeaders() {
@@ -2413,12 +2457,13 @@ async function checkDbAvailable() {
   }
 }
 
-function cacheValid() { return Date.now() - _cacheTimestamp < CACHE_TTL; }
+function cacheValid(key) { return Date.now() - (key?_resourceTimes[key]:_cacheTimestamp) < CACHE_TTL; }
 
 // 用户
 async function getUsersAsync() {
+  const epoch=_sessionCacheEpoch;
   if (await checkDbAvailable()) {
-    if (!_usersCache || !cacheValid()) {
+    if (!_usersCache || !cacheValid('users')) {
       try {
         const resp = await fetch('/api/users', { headers: getAuthHeaders() });
         if (!resp.ok) {
@@ -2426,8 +2471,9 @@ async function getUsersAsync() {
           console.warn('[getUsersAsync] API error:', resp.status, err.error || resp.statusText);
           return _usersCache || [];
         }
-        _usersCache = await resp.json();
-        _cacheTimestamp = Date.now();
+        const incoming=await resp.json();if(epoch!==_sessionCacheEpoch)return [];
+      _usersCache=incoming;
+        _resourceTimes.users = Date.now();
       } catch (e) {
         console.warn('[getUsersAsync] fetch error:', e);
         return _usersCache || [];
@@ -2482,8 +2528,9 @@ async function findUserByFeishuAsync(openId, unionId) {
 
 // 角色
 async function getRolesAsync() {
+  const epoch=_sessionCacheEpoch;
   if (await checkDbAvailable()) {
-    if (!_rolesCache || !cacheValid()) {
+    if (!_rolesCache || !cacheValid('roles')) {
       try {
         const resp = await fetch('/api/roles', { headers: getAuthHeaders() });
         if (!resp.ok) {
@@ -2491,10 +2538,11 @@ async function getRolesAsync() {
           console.warn('[getRolesAsync] API error:', resp.status, err.error || resp.statusText);
           return _rolesCache || [];
         }
-        _rolesCache = await resp.json();
+        const incoming=await resp.json();if(epoch!==_sessionCacheEpoch)return [];
+      _rolesCache=incoming;
         // 后端可能把 permissions 存成 JSON 字符串，统一解析成数组
         _rolesCache = _rolesCache.map(r => ({ ...r, permissions: normalizePermissions(r.permissions) }));
-        _cacheTimestamp = Date.now();
+        _resourceTimes.roles = Date.now();
       } catch (e) {
         console.warn('[getRolesAsync] fetch error:', e);
         return _rolesCache || [];
@@ -2517,17 +2565,19 @@ async function saveRolesAsync(roles) {
 
 // 商品
 async function getProductsAsync() {
+  const epoch=_sessionCacheEpoch;
   if (await checkDbAvailable()) {
-    if (!_productsCache || !cacheValid()) {
+    if (!_productsCache || !cacheValid('products')) {
       const resp = await fetch('/api/products', { headers: getAuthHeaders() });
       let data;
       try { data = await resp.json(); } catch (e) { data = []; }
       // 兼容处理：接口异常或返回对象时回退为数组，避免 _productsCache 被污染导致后续 .map 报错（如详情页 productBySku）
+      if(epoch!==_sessionCacheEpoch)return [];
       if (Array.isArray(data)) _productsCache = data;
       else if (data && Array.isArray(data.data)) _productsCache = data.data;
       else if (data && Array.isArray(data.rows)) _productsCache = data.rows;
       else _productsCache = [];
-      _cacheTimestamp = Date.now();
+      _resourceTimes.products = Date.now();
     }
     return _productsCache;
   }
@@ -2600,11 +2650,13 @@ async function deleteProductAsync(id) {
 
 // 销售数据
 async function getSalesAsync() {
+  const epoch=_sessionCacheEpoch;
   if (await checkDbAvailable()) {
-    if (!_salesCache || !cacheValid()) {
+    if (!_salesCache || !cacheValid('sales')) {
       const resp = await fetch('/api/sales', { headers: getAuthHeaders() });
-      _salesCache = await resp.json();
-      _cacheTimestamp = Date.now();
+      const incoming=await resp.json();if(epoch!==_sessionCacheEpoch)return [];
+      _salesCache=incoming;
+      _resourceTimes.sales = Date.now();
     }
     return _salesCache;
   }
@@ -2623,24 +2675,26 @@ async function saveSalesAsync(data) {
 
 // 售后记录
 async function getRecordsAsync() {
-  if (await checkDbAvailable()) {
-    if (!_recordsCache || !cacheValid()) {
-      const resp = await fetch('/api/records', { headers: getAuthHeaders() });
-      // 三.6：非 2xx 显式抛出带状态码的错误，供调用方区分 401/403/5xx，不得静默吞掉
-      if (!resp.ok) {
-        const err = new Error('获取记录失败: ' + resp.status);
-        err.status = resp.status;
-        throw err;
-      }
-      _recordsCache = await resp.json();
-      _cacheTimestamp = Date.now();
-    }
-    return _recordsCache;
-  }
-  try { return JSON.parse(localStorage.getItem('aftersales_records') || '[]'); } catch(e) { return []; }
+  const owner=getCurrentUser()?.id,epoch=_sessionCacheEpoch;
+  if(!owner)throw Object.assign(new Error('SESSION_EXPIRED'),{status:401});
+  if(Array.isArray(_recordsCache)&&cacheValid())return _recordsCache;
+  if(_recordsRequest)return _recordsRequest;
+  const generation=_recordsGeneration;
+  const request=(async()=>{
+    const resp=await fetch('/api/records',{headers:getAuthHeaders(),cache:'no-store',...(typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(12000)}:{})});
+    if(!resp.ok)throw Object.assign(new Error('RECORDS_UNAVAILABLE'),{status:resp.status});
+    const data=await resp.json();
+    if(!Array.isArray(data))throw new Error('RECORDS_INVALID');
+    if(epoch!==_sessionCacheEpoch||getCurrentUser()?.id!==owner)throw Object.assign(new Error('SESSION_CHANGED'),{status:401});
+    if(generation!==_recordsGeneration)return getRecordsAsync();
+    _recordsCache=data;_cacheTimestamp=Date.now();return data;
+  })();
+  _recordsRequest=request;
+  try{return await request;}finally{if(_recordsRequest===request)_recordsRequest=null;}
 }
-async function saveRecordAsync(record) {
-  _recordsCache = null;
+async function saveRecordAsync(record){try{return await saveRecordImpl(record);}finally{invalidateRecords();}}
+async function saveRecordImpl(record) {
+  invalidateRecords();
   if (await checkDbAvailable()) {
     const resp = await fetch(`/api/records/${record.id}`, {
       method: 'PUT',
@@ -2676,8 +2730,9 @@ async function saveRecordAsync(record) {
   if (idx >= 0) records[idx] = record; else records.push(record);
   localStorage.setItem('aftersales_records', JSON.stringify(records));
 }
-async function deleteRecordAsync(id) {
-  _recordsCache = null;
+async function deleteRecordAsync(id){try{return await deleteRecordImpl(id);}finally{invalidateRecords();}}
+async function deleteRecordImpl(id) {
+  invalidateRecords();
   if (await checkDbAvailable()) {
     const resp=await fetch(`/api/records/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
     if(!resp.ok){const data=await resp.json().catch(()=>({}));throw Error(upgradeError(data.error)||('HTTP '+resp.status));}
@@ -2802,7 +2857,7 @@ function getUserRole(user){
   if(!user) return null;
   // 优先使用缓存（由 API 层或 initDefaultData 填充），否则从 localStorage 读取
   const roles = _rolesCache || (function(){ try{return JSON.parse(localStorage.getItem('aftersales_roles')||'[]');}catch(e){return[];} })();
-  const role = roles.find(r=>r.id===user.role_id)||null;
+  const role = roles.find(r=>r.id===user.role_id)||(user.id===getCurrentUser()?.id?{id:user.role_id,name:user.role_id,permissions:normalizePermissions(user.permissions)}:null);
   if(role && !Array.isArray(role.permissions)){
     role.permissions = normalizePermissions(role.permissions);
   }
@@ -2812,9 +2867,8 @@ function getUserRole(user){
 function hasPermission(perm){
   const user=getCurrentUser();
   if(!user) return false;
-  const role=getUserRole(user);
-  if(!role) return false;
-  return (['resolution_finance_confirm','resolution_stockin_confirm'].includes(perm)&&role.id==='role_admin') || normalizePermissions(role.permissions).includes(perm);
+  // The server-authenticated session is authoritative; role metadata may still be loading.
+  return (['resolution_finance_confirm','resolution_stockin_confirm'].includes(perm)&&user.role_id==='role_admin') || normalizePermissions(user.permissions).includes(perm);
 }
 
 function requirePermission(perm){
@@ -2969,12 +3023,16 @@ function showFlash(msg,type='info'){
   if(!container){ console.log('[Toast]', type, msg); return; }
   const toast=document.createElement('div');
   toast.className='toast toast-'+(type||'info');
+  const existing=Array.from(container.children).find(el=>el.dataset.message===String(msg)&&el.dataset.type===type);if(existing)return;
+  toast.dataset.message=String(msg);toast.dataset.type=type;toast.setAttribute('role',type==='danger'||type==='error'?'alert':'status');
   const closeLabel=(typeof t==='function')?t('toast.close'):'Close';
   toast.innerHTML=`<div class="toast-message">${esc(msg)}</div><button type="button" class="toast-close" aria-label="${escAttr(closeLabel)}">&times;</button>`;
   const remove=()=>{ if(toast.parentNode) toast.parentNode.removeChild(toast); };
   toast.querySelector('.toast-close').onclick=remove;
   container.appendChild(toast);
-  setTimeout(remove,3000);
+  let timer;const delay=type==='danger'||type==='error'?8000:type==='warning'?6000:3000;
+  const resume=()=>{clearTimeout(timer);timer=setTimeout(remove,delay);};const pause=()=>clearTimeout(timer);
+  toast.addEventListener('mouseenter',pause);toast.addEventListener('mouseleave',resume);toast.addEventListener('focusin',pause);toast.addEventListener('focusout',resume);resume();
 }
 function esc(s){ if(!s)return''; const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
 
@@ -3570,6 +3628,7 @@ async function initiateFeishuLogin() {
 // 真实飞书登录由服务端 /api/auth/feishu/callback 建立 Session 后重定向，前端经 /api/auth/me 取得身份。
 
 function logout() {
+  clearSessionData();
   // 销毁服务端会话（带 CSRF，由全局中间件校验）；失败也继续清空前端态
   fetch('/api/auth/logout', { method: 'POST', headers: getAuthHeaders(), keepalive: true }).catch(() => {});
   // 清除飞书 OAuth 相关状态（若有）
@@ -3918,7 +3977,8 @@ function resetOverviewFilter(){
 }
 
 async function updateOverviewBrandFilter(){
-  const records=asArray(await getRecords()), brands=[...new Set(records.map(r=>r.brand).filter(Boolean))].sort();
+  const epoch=_sessionCacheEpoch,records=asArray(await getRecords());if(epoch!==_sessionCacheEpoch)return;
+  const brands=[...new Set(records.map(r=>r.brand).filter(Boolean))].sort();
   const sel=document.getElementById('ov-brand-filter'), cur=sel.value;
   sel.innerHTML='<option value="">'+t('overview.filter.allBrands')+'</option>'+brands.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join('');
   sel.value=cur;
@@ -3947,6 +4007,7 @@ function isOverdueItem(item, record, days=7){
 }
 
 async function renderOverview(){
+  const seq=++_renderOverviewSeq,owner=getCurrentUser()?.id,active=()=>currentRender('overview',seq,_renderOverviewSeq,owner);
   const healthEl=document.getElementById('ov-health');
   const flowEl=document.getElementById('ov-flow');
   const attEl=document.getElementById('ov-attention-list');
@@ -3960,7 +4021,7 @@ async function renderOverview(){
     const endD=getDateInputValue('ov-end-date');
     const brandF=(document.getElementById('ov-brand-filter')||{}).value||'';
     const countryF=normalizeAftersalesCountry((document.getElementById('ov-country-filter')||{}).value);
-    records=asArray(await getRecords());
+    records=asArray(await getRecords(true));if(!active())return;
     if(startD||endD){
       records=records.filter(r=>{
         const d=recordDateKey(r);
@@ -3978,8 +4039,7 @@ async function renderOverview(){
       items.forEach(item=>allItems.push({record,item}));
     });
   }catch(e){
-    console.error('[Overview] 数据加载失败:', e);
-    records=[]; allItems=[];
+    if(active()){console.error('[Overview] 数据加载失败:', e);if(asofEl){asofEl.textContent=t('ux.loadFailed');asofEl.setAttribute('role','alert');}if(healthEl&&!healthEl.textContent.trim())readError(healthEl,'renderOverview()');}return;
   }
 
   // 2) 核心指标（复用既有判定函数，不新增业务状态）
@@ -4108,7 +4168,7 @@ async function renderOverview(){
     }
   }
 
-  if(asofEl) asofEl.textContent=formatDateTime(new Date());
+  if(asofEl){asofEl.textContent=formatDateTime(new Date(_cacheTimestamp||Date.now()));asofEl.removeAttribute('role');}
 
   // 7) 图表独立容错：Chart.js 未加载或渲染失败，只影响图表区域
   safeRenderChart(function(){ renderTrend30Chart(buildTrend30(records, getDateInputValue('ov-end-date'))); });
@@ -4288,8 +4348,8 @@ function jumpFromOverview(type){
 }
 
 // ==================== LIST PAGE ====================
-async function updateBrandFilter(){
-  const records=await getRecords();
+async function updateBrandFilter(records){
+  if(!records)records=await getRecords();
   const brands=[...new Set(records.map(r=>r.brand).filter(Boolean))].sort();
   const current=document.getElementById('brand-filter').value;
   let html=`<option value="">${t('list.filter.allBrands')}</option>`;
@@ -4311,8 +4371,8 @@ function updateStatusFilter(){
   sel.value=cur;
 }
 
-async function updateChannelFilter(){
-  const records=await getRecords();
+async function updateChannelFilter(records){
+  if(!records)records=await getRecords();
   const channels=[...new Set(records.flatMap(r=>(r.items||[]).map(it=>it.platform).filter(Boolean)))].sort();
   const current=document.getElementById('channel-filter').value;
   let html=`<option value="">${t('list.filter.allChannels')}</option>`;
@@ -4355,7 +4415,7 @@ function displayReturnReason(value){
 // 加载退货原因字典(仅启用)，刷新缓存并返回
 async function loadReturnReasonOptions(){
   try{
-    _rrFilterOptions = await loadDictOptions('return_reason'); // loadDictOptions 已过滤 enabled
+    const epoch=_sessionCacheEpoch,options=await ensureDictLabelCache('return_reason');if(epoch!==_sessionCacheEpoch)return [];_rrFilterOptions=options;
   }catch(e){
     _rrFilterOptions = [];
   }
@@ -4363,9 +4423,9 @@ async function loadReturnReasonOptions(){
   return _rrFilterOptions;
 }
 
-async function updateReturnReasonFilter(){
+async function updateReturnReasonFilter(opts){
+  if(!opts)opts=await loadReturnReasonOptions();
   const sel=document.getElementById('return-reason-filter'), cur=sel.value;
-  const opts = await loadReturnReasonOptions();
   let html=`<option value="">${t('list.filter.allReturnReasons')}</option>`;
   (opts||[]).forEach(o=>{
     html+=`<option value="${esc(o.code)}">${esc(getDictLabel(o))}</option>`;
@@ -4386,7 +4446,12 @@ function updateProcessProgressFilter(){
 
 let listMode='record';
 let pendingListPreset=null;
-let _renderListSeq=0;
+let _renderListSeq=0,_renderApprovalSeq=0,_renderDetailSeq=0,_renderOverviewSeq=0;
+let _listSearchTimer,_approvalSearchTimer;
+function scheduleSearch(page,event){if(event?.isComposing)return;if(page==='list'){clearTimeout(_listSearchTimer);listPage=1;_listSearchTimer=setTimeout(()=>renderList(),100);}else{clearTimeout(_approvalSearchTimer);apprPage=1;_approvalSearchTimer=setTimeout(()=>renderApproval(),100);}}
+function currentRender(page,seq,current,owner){return seq===current&&owner===getCurrentUser()?.id&&document.getElementById('page-'+page)?.classList.contains('active');}
+function readError(area,retry){if(!area)return;area.innerHTML='<div class="empty-state ux-read-error" role="alert"><p>'+esc(t('ux.loadFailed'))+'</p><button class="btn btn-secondary" onclick="'+retry+'">'+esc(t('ux.retry'))+'</button></div>';}
+function pageReadLoading(area){if(area&&!area.textContent.trim())area.innerHTML='<div class="empty-state" role="status">'+esc(t('ux.loading'))+'</div>';}
 let quickFilter='todo'; // 默认进入待办工作台；all=全部
 
 // ===== 列表页快捷筛选与风险/截断辅助 =====
@@ -4557,14 +4622,14 @@ function switchListMode(mode){
 // [AFTERSALES-CC-UI-01] renderCc removed: the standalone "CC to Me" page was deleted.
 // Backend /api/records/cc is intentionally kept (feishu read-only detail view relies on it).
 async function renderList(){
-  const seq=++_renderListSeq;
-  await updateBrandFilter();
-  updateCountryFilter();
-  await updateStatusFilter();
-  await updateChannelFilter();
-  await updateReturnReasonFilter();
-  await updateProcessProgressFilter();
-  if(seq!==_renderListSeq) return; // newer renderList started, skip stale result
+  clearTimeout(_listSearchTimer);
+  const seq=++_renderListSeq,owner=getCurrentUser()?.id,area=document.getElementById('table-area');
+  const active=()=>currentRender('list',seq,_renderListSeq,owner);
+  pageReadLoading(area);let records,reasonOptions;
+  try{[records,reasonOptions]=await Promise.all([getRecords(true),loadReturnReasonOptions(),ensureShopCustomerDict(),ensureDictLabelCache('platform')]);}
+  catch(e){if(active()){readError(area,'renderList()');document.getElementById('list-pagination').textContent='';updateBatchBar();}return;}
+  if(!active())return;
+  updateBrandFilter(records);updateCountryFilter();updateStatusFilter();updateChannelFilter(records);updateReturnReasonFilter(reasonOptions);updateProcessProgressFilter();
   if(pendingListPreset){
     document.getElementById('brand-filter').value=pendingListPreset.brand||'';
     document.getElementById('country-filter').value=pendingListPreset.country||'';
@@ -4577,10 +4642,7 @@ async function renderList(){
     setDateInputValue('list-end-date',pendingListPreset.endD||'');
     pendingListPreset=null;
   }
-  const records=await getRecords();
-  if(seq!==_renderListSeq) return; // newer renderList started, skip stale result
-  await ensureShopCustomerDict();
-  await ensureDictLabelCache('platform');
+  if(!active())return;
   const search=(document.getElementById('search-input').value||'').trim().toLowerCase();
   const status=document.getElementById('status-filter').value;
   const brand=document.getElementById('brand-filter').value;
@@ -4632,14 +4694,17 @@ async function renderList(){
 
   filtered.sort((a,b)=>new Date(b.created_at)-(new Date(a.created_at)));
 
-  const total=filtered.length;
+  const itemMatches=(r,it)=>(quickFilter!=='repairOpen'||!!repairNext(it))&&(quickFilter!=='boxStockin'||isAwaitingBoxStockin(it))&&(!progressFilter||itemProcessProgress(it)===progressFilter)&&(!returnReason||normalizeReturnReasonToCode(it.return_reason)===returnReason)&&(!channel||it.platform===channel)&&(!riskFilter||riskFilter!=='pending'&&riskFilter!=='overdue'||(riskFilter==='pending'?isPendingProcessItem(it):isOverdueItem(it,r)));
+  const itemRows=listMode==='item'?filtered.flatMap(r=>(r.items||[]).map((it,idx)=>({r,it,idx})).filter(x=>itemMatches(r,x.it))):null;
+  const total=itemRows?itemRows.length:filtered.length;
+  listPage=Math.max(1,Math.min(listPage,Math.max(1,Math.ceil(total/listPageSize))));
   const start=(listPage-1)*listPageSize;
-  const pageRecords=filtered.slice(start,start+listPageSize);
-  const area=document.getElementById('table-area');
+  const pageRecords=itemRows?itemRows.slice(start,start+listPageSize):filtered.slice(start,start+listPageSize);
+  const scrollX=area.querySelector('.table-container')?.scrollLeft||0;
 
   if(pageRecords.length===0){
     area.innerHTML=`<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg></div><p>${records.length===0?t('list.empty.noRecords'):t('list.empty.noMatch')}</p>${records.length===0&&hasPermission('record_create')?`<button class="btn btn-primary" onclick="openRecordForm()">${t('list.empty.createFirst')}</button>`:''}</div>`;
-    renderListPagination(total);
+    updateBatchBar();renderListPagination(total);
     return;
   }
 
@@ -4666,10 +4731,7 @@ async function renderList(){
       <th>${t('list.col.submitter')}</th>
       <th class="col-actions-head">${t('list.col.actions')}</th>
     </tr></thead><tbody>`;
-    pageRecords.forEach(r=>{
-      (r.items||[]).forEach((it,idx)=>{
-        const showItem=(quickFilter!=='repairOpen'||!!repairNext(it))&&(quickFilter!=='boxStockin'||isAwaitingBoxStockin(it))&&(!progressFilter||itemProcessProgress(it)===progressFilter)&&(!returnReason||normalizeReturnReasonToCode(it.return_reason)===returnReason)&&(!channel||it.platform===channel)&&(!riskFilter||riskFilter!=='pending'&&riskFilter!=='overdue'||(riskFilter==='pending'?isPendingProcessItem(it):isOverdueItem(it,r)));
-        if(!showItem) return;
+    pageRecords.forEach(({r,it,idx})=>{
         const canApprove = canApproveRecord(r);
           const canProcess = r.status==='审批通过' && isPendingProcessItem(it) && canSubmitResolution(it) && hasPermission('record_edit');
           const canResolutionApprove = canApproveResolution(it);
@@ -4709,7 +4771,6 @@ async function renderList(){
             ...(execAction?[{text:execAction==='start'?t('resolutionApproval.startAction'):t('resolutionApproval.completeAction'),icon:ICON_ACTION.process,onclick:`executeResolutionItem('${escAttr(String(r.id))}',${idx},'${execAction}')`}]:[])
           ])}</td>
         </tr>`;
-      });
     });
     html+=`</tbody></table></div>`;
     area.innerHTML=html;
@@ -4776,7 +4837,8 @@ async function renderList(){
     html+=`</tbody></table></div>`;
     area.innerHTML=html;
   }
-  renderListPagination(total);
+  const scroller=area.querySelector('.table-container');if(scroller)scroller.scrollLeft=scrollX;
+  updateBatchBar();renderListPagination(total);
 }
 
   /* RMA Cases 列表：整行点击进入详情（By Case / By Item 通用，不改业务逻辑/路由/权限） */
@@ -4841,11 +4903,11 @@ function enterResolutionBatchMode(){
 function updateBatchBar(){
   const checked=document.querySelectorAll('.item-checkbox:checked');
   const bar=document.getElementById('batch-bar');
-  document.getElementById('batch-count').textContent=checked.length;
+  const countLabel=bar?.querySelector('[data-i18n="list.batch.selected"]');if(countLabel){countLabel.dataset.i18nParams=JSON.stringify({count:checked.length});countLabel.textContent=t('list.batch.selected',{count:checked.length});}
   bar.classList.toggle('show',checked.length>0);
   const master=document.getElementById('select-all-items');
   const all=document.querySelectorAll('.item-checkbox');
-  if(master) master.checked=all.length>0&&checked.length===all.length;
+  if(master){master.checked=all.length>0&&checked.length===all.length;master.indeterminate=checked.length>0&&checked.length<all.length;}
 }
 
 function clearBatchSelection(){
@@ -5001,7 +5063,7 @@ async function submitRepairAction(decision='approve'){
  const payload=approval?{item_indexes:[c.itemIndex],expected_resolution_id:c.resolutionId,expected_level:c.level,action:decision,comment:v('repair-action-comment')}:{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,expected_stage:c.stage,expected_event_count:c.eventCount,reference:v('repair-action-ref'),date:v('repair-action-date'),quantity:Number(v('repair-action-qty')),result:v('repair-action-result'),note:v('repair-action-note'),warehouse:v('repair-action-warehouse'),line_reference:v('repair-action-line'),verified:!!document.getElementById('repair-action-verified')?.checked,quality_passed:c.stage==='receive_return'&&!!document.getElementById('repair-action-verified')?.checked};
  repairBusy=true;const buttons=document.querySelectorAll('#repair-action-modal button');buttons.forEach(b=>b.disabled=true);
  try{const resp=await fetch('/api/records/'+encodeURIComponent(c.recordId)+(approval?'/resolution-approval':'/repair-execution'),{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});const data=await resp.json().catch(()=>({}));if(!resp.ok)throw Error(repairError(data.error)||t('upgrade.failed'));
- if(data.item&&Array.isArray(_recordsCache)){const rec=_recordsCache.find(r=>String(r.id)===String(c.recordId));if(rec?.items?.[c.itemIndex])rec.items[c.itemIndex]=data.item;}else{_recordsCache=null;_cacheTimestamp=0;}
+ if(data.item)patchCachedRecordItem(c.recordId,c.itemIndex,data.item);else invalidateRecords();
  repairBusy=false;closeRepairAction();showFlash(t('upgrade.saved'),'success');
  if(document.getElementById('page-detail').classList.contains('active'))renderDetail(c.recordId);else if(document.getElementById('page-approval').classList.contains('active'))renderApproval();else renderList();
  }catch(e){showFlash(e.message||t('upgrade.failed'),'danger');}finally{repairBusy=false;buttons.forEach(b=>b.disabled=false);}
@@ -5066,7 +5128,7 @@ async function submitBoxAction(decision='approve'){
  if(!approve&&(!payload.reference||!payload.line_reference||!payload.stockin_date||payload.quantity!==c.quantity||!payload.verified)){showFlash(t('boxStockin.validate'),'warning');return;}
  boxBusy=true;const buttons=document.querySelectorAll('#box-action-modal button');buttons.forEach(b=>b.disabled=true);
  try{const resp=await fetch('/api/records/'+encodeURIComponent(c.recordId)+(approve?'/resolution-approval':'/box-stockin'),{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});const data=await resp.json().catch(()=>({}));if(!resp.ok)throw Error(boxError(data.error)||t('upgrade.failed'));
-   if(data.item&&Array.isArray(_recordsCache)){const rec=_recordsCache.find(x=>String(x.id)===String(c.recordId));if(rec?.items?.[c.itemIndex])rec.items[c.itemIndex]=data.item;}else{_recordsCache=null;_cacheTimestamp=0;}
+   if(data.item)patchCachedRecordItem(c.recordId,c.itemIndex,data.item);else invalidateRecords();
    boxBusy=false;closeBoxAction();showFlash(t('upgrade.saved'),'success');
    if(document.getElementById('page-detail').classList.contains('active'))renderDetail(c.recordId);else if(document.getElementById('page-approval').classList.contains('active'))renderApproval();else renderList();
  }catch(e){showFlash(e.message||t('upgrade.failed'),'danger');}finally{boxBusy=false;buttons.forEach(b=>b.disabled=false);}
@@ -5241,9 +5303,9 @@ async function submitUpgradeAction(decision='approve'){
     const resp=await fetch('/api/records/'+encodeURIComponent(c.recordId)+(approving?'/resolution-approval':'/upgrade-execution'),{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});
     const data=await resp.json().catch(()=>({}));if(!resp.ok)throw Error(upgradeError(data.error)||t('upgrade.failed'));
     if(data.item&&data.resolution){
-      if(Array.isArray(_recordsCache)){const rec=_recordsCache.find(r=>String(r.id)===String(c.recordId));if(rec?.items?.[c.itemIndex])rec.items[c.itemIndex]=data.item;}
+      patchCachedRecordItem(c.recordId,c.itemIndex,data.item);
       if(upgradeFinanceOwner===getCurrentUser()?.id){const row=upgradeFinanceRows.find(r=>String(r.record_id)===String(c.recordId)&&Number(r.item_index)===c.itemIndex);if(row)row.resolution=data.resolution;}
-    }else{_recordsCache=null;_cacheTimestamp=0;}
+    }else{invalidateRecords();}
     upgradeBusy=false;closeUpgradeAction();showFlash(t(c.action==='collect'||c.action==='reverse_payment'?'upgrade.financeSubmitted':'upgrade.saved'),'success');
     if(document.getElementById('page-finance').classList.contains('active'))renderUpgradeFinance();
     else if(document.getElementById('page-approval').classList.contains('active'))renderApproval();
@@ -5330,7 +5392,7 @@ async function submitBatchProcess(){
     const resp=await fetch('/api/records/resolution-approval',{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});
     const data=await resp.json().catch(()=>({}));
     if(!resp.ok){showFlash(repairError(data.error)||t('resolutionApproval.submitFailed'),'danger');return;}
-    _recordsCache=null;_cacheTimestamp=0;showFlash(t('resolutionApproval.submitted',{count:refs.length}),'success');closeBatchProcessModal();clearBatchSelection();renderList();
+    invalidateRecords();showFlash(t('resolutionApproval.submitted',{count:refs.length}),'success');closeBatchProcessModal();clearBatchSelection();renderList();
   }catch(e){showFlash(t('resolutionApproval.submitFailed')+': '+e.message,'danger');}finally{batchProcessSubmitting=false;}
 }
 async function approveResolutionItem(recordId,itemIndex){
@@ -5347,7 +5409,7 @@ async function approveResolutionItem(recordId,itemIndex){
     const resp=await fetch('/api/records/'+encodeURIComponent(recordId)+'/resolution-approval',{method:'POST',headers:getAuthHeaders(),body:JSON.stringify({item_indexes:[Number(itemIndex)],action,comment})});
     const data=await resp.json().catch(()=>({}));
     if(!resp.ok){showFlash(data.error||t('resolutionApproval.approveFailed'),'danger');return;}
-    _recordsCache=null;_cacheTimestamp=0;showFlash(t('resolutionApproval.approved'),'success');
+    invalidateRecords();showFlash(t('resolutionApproval.approved'),'success');
     document.getElementById('appr-tab').value='pending';
     if(document.getElementById('appr-type')) document.getElementById('appr-type').value='all';
     apprPage=1;showPage('approval');
@@ -5359,7 +5421,7 @@ async function executeResolutionItem(recordId,itemIndex,stage){
     const resp=await fetch('/api/records/'+encodeURIComponent(recordId)+'/resolution-execution',{method:'POST',headers:getAuthHeaders(),body:JSON.stringify({item_indexes:[Number(itemIndex)],stage})});
     const data=await resp.json().catch(()=>({}));
     if(!resp.ok){showFlash(data.error||t('resolutionApproval.executeFailed'),'danger');return;}
-    _recordsCache=null;_cacheTimestamp=0;showFlash(t('resolutionApproval.executed'),'success');renderList();
+    invalidateRecords();showFlash(t('resolutionApproval.executed'),'success');renderList();
   }catch(e){showFlash(t('resolutionApproval.executeFailed')+': '+e.message,'danger');}
 }
 
@@ -5411,12 +5473,16 @@ async function deleteRecord(id){
 
 // ==================== DETAIL PAGE ====================
 async function renderDetail(id){
+  const seq=++_renderDetailSeq,owner=getCurrentUser()?.id;
+  const active=()=>currentRender('detail',seq,_renderDetailSeq,owner)&&String(currentDetailId)===String(id);
   const detailContent=document.getElementById('detail-content');
-  detailContent.innerHTML=`<div class="detail-section" style="color:var(--text-muted)">${t('detail.loading')}</div>`;
+  if(detailContent.dataset.recordId!==String(id)){detailContent.textContent='';detailContent.dataset.recordId=String(id);}
+  pageReadLoading(detailContent);
   try{
     let records=[];
     let fetchStatus=200;
-    try{ records=await getRecords(); }catch(e){ fetchStatus=(e&&e.status)?e.status:0; }
+    try{ records=await getRecords(true); }catch(e){ fetchStatus=(e&&e.status)?e.status:0; }
+    if(!active())return;
 
     // 三.6：401 会话失效 → 必须回登录，绝不回退到缓存
     if(fetchStatus===401){
@@ -5425,7 +5491,7 @@ async function renderDetail(id){
       return;
     }
     // 三.6：5xx / 网络错误 → 明确提示服务不可用，不得被 catch 静默伪装成正常缓存结果
-    if(fetchStatus && fetchStatus!==403 && fetchStatus!==200){
+    if(fetchStatus!==403 && fetchStatus!==200){
       detailContent.innerHTML=`<div class="empty-state"><div class="empty-icon">&#x26A0;&#xFE0F;</div><p>${t('detail.serviceUnavailable')||'服务暂不可用，请稍后重试'}</p><button class="btn btn-primary" onclick="showPage(hasPermission('record_view')?'list':'overview')">${t('detail.btnBack')}</button></div>`;
       return;
     }
@@ -5447,14 +5513,14 @@ async function renderDetail(id){
         }
       }catch(e){ /* ignore */ }
     }
+    if(!active())return;
     if(!r){
       detailContent.innerHTML=`<div class="empty-state"><div class="empty-icon">&#x1F4ED;</div><p>${t('detail.recordNotFound')}</p><button class="btn btn-primary" onclick="showPage(hasPermission('record_view')?'list':'overview')">${t('detail.btnBack')}</button></div>`;
       return;
     }
-  const products=await getProducts();
+  const [products]=await Promise.all([getProducts(),ensureShopCustomerDict(),ensureDictLabelCache('platform')]);
+  if(!active())return;
   const productBySku=new Map(products.map(p=>[String(p.sku_code||'').toLowerCase(),p]));
-  await ensureShopCustomerDict();
-  await ensureDictLabelCache('platform');
   const pendingErpQty=pendingErpQuantity(r);
   const completedErpQty=completedErpQuantity(r);
   const _items=r.items||[];
@@ -5640,6 +5706,7 @@ async function renderDetail(id){
   } catch (e) { /* ignore */ }
   }catch(err){
     console.error('[detail] render failed', err);
+    if(!active())return;
     detailContent.innerHTML=`<div class="empty-state"><div class="empty-icon">&#x26A0;</div><p>${esc(err.message||String(err))}</p><button class="btn btn-primary" onclick="showPage(hasPermission('record_view')?'list':'overview')">${t('detail.btnBack')}</button></div>`;
   }
 }
@@ -6191,16 +6258,23 @@ function resolvePlatformCode(value, platformList){
 
 // 通用字典显示映射: 将存储的内部 code(如 shopee / shopee_netac)映射为字典显示名(如 Shopee / Shopee Netac)
 // 适用于 渠道(platform)、店铺/客户(shop_customer)、退货原因(return_reason)、退货方式(return_method) 等所有字典分类
-const _dictLabelCache = {}; // category -> 已加载的字典项数组(加载失败时缓存为 [])
-// 预加载某分类字典(全量,跨父级);结果按分类缓存,重复调用只请求一次
+const _dictLabelCache={},_dictLabelTimes={},_dictLabelRequests={};let _dictLabelEpoch=0;
+function clearDictLabels(){_dictLabelEpoch++;for(const map of [_dictLabelCache,_dictLabelTimes,_dictLabelRequests])Object.keys(map).forEach(k=>delete map[k]);}
 async function ensureDictLabelCache(category){
-  if(_dictLabelCache[category]) return _dictLabelCache[category];
-  try{
-    _dictLabelCache[category] = await loadDictOptions(category);
-  }catch(e){
-    _dictLabelCache[category] = [];
-  }
-  return _dictLabelCache[category];
+  if(_dictLabelCache[category]&&Date.now()-_dictLabelTimes[category]<CACHE_TTL)return _dictLabelCache[category];
+  if(_dictLabelRequests[category])return _dictLabelRequests[category];
+  const epoch=_dictLabelEpoch,owner=getCurrentUser()?.id;
+  const request=(async()=>{
+    try{
+      const resp=await fetch('/api/dictionaries?category='+encodeURIComponent(category),{headers:getAuthHeaders()});
+      if(!resp.ok)throw Error('dictionary unavailable');
+      const rows=await resp.json();if(!Array.isArray(rows))throw Error('dictionary invalid');
+      if(epoch!==_dictLabelEpoch||owner!==getCurrentUser()?.id)return [];
+      const enabled=rows.filter(d=>d.enabled);_dictLabelCache[category]=enabled;_dictLabelTimes[category]=Date.now();return enabled;
+    }catch(e){return epoch===_dictLabelEpoch&&owner===getCurrentUser()?.id?(_dictLabelCache[category]||[]):[];}
+  })();
+  _dictLabelRequests[category]=request;
+  try{return await request;}finally{if(_dictLabelRequests[category]===request)delete _dictLabelRequests[category];}
 }
 // 将存储值映射为可读显示名;找不到字典项时兜底返回原值,避免空白
 // fallbackList 可选: 传入已加载的列表(如 _platformCache)作为补充查找源
@@ -6649,7 +6723,7 @@ async function submitForApproval(e){
       console.warn('[Notify] 提交审批通知发送失败（不影响提交结果）:', err?.message || err);
     });
     // CC 抄送通知已由服务端在提交成功逻辑内部触发（四.4：服务端内部调用，前端不再决定 cc_users/收件人）
-    _recordsCache=null; _cacheTimestamp=0;
+    invalidateRecords();
     // 确认保存成功后返回 RMA Cases，刷新列表与顶部数量，再在列表页中央显示成功卡片
     showPage('list');
     showCenterActionResult('success', t('result.submittedForApproval'));
@@ -6742,7 +6816,7 @@ async function saveAsDraft(){
     records.push(record);
   }
   await saveRecordsAsync(records);
-    _recordsCache=null; _cacheTimestamp=0;
+    invalidateRecords();
     showPage('list');
     showCenterActionResult('success', t('result.draftSaved'));
   } catch(err) {
@@ -6958,10 +7032,14 @@ function clearApprovalReasons(event){
 }
 
 async function renderApproval(){
+  clearTimeout(_approvalSearchTimer);
+  const seq=++_renderApprovalSeq,user=getCurrentUser(),area=document.getElementById('approval-table-area');
+  const active=()=>currentRender('approval',seq,_renderApprovalSeq,user?.id);
+  pageReadLoading(area);let records;
+  try{records=await getRecords(true);}catch(e){if(active()){readError(area,'renderApproval()');document.getElementById('appr-pagination').textContent='';}return;}
+  if(!active())return;
   const tab=document.getElementById('appr-tab').value;
   const typeFilter=document.getElementById('appr-type')?.value||'all';
-  const user=getCurrentUser();
-  const records=await getRecords();
   renderApprovalReasonPicker(records);
   const startD=getDateInputValue('appr-start-date'), endD=getDateInputValue('appr-end-date');
   const search=(document.getElementById('appr-search').value||'').toLowerCase();
@@ -6977,7 +7055,8 @@ async function renderApproval(){
     if(endD&&d>endD) return false;
     return true;
   }).sort((a,b)=>new Date(b.submittedAt||0)-new Date(a.submittedAt||0));
-  const total=tasks.length, start=(apprPage-1)*apprPageSize, pageTasks=tasks.slice(start,start+apprPageSize), area=document.getElementById('approval-table-area');
+  const total=tasks.length;apprPage=Math.max(1,Math.min(apprPage,Math.max(1,Math.ceil(total/apprPageSize))));
+  const start=(apprPage-1)*apprPageSize,pageTasks=tasks.slice(start,start+apprPageSize);
   if(!pageTasks.length){
     area.innerHTML=`<div class="empty-state"><div class="empty-icon">&#x1F4ED;</div><p>${t('approval.empty')}</p></div>`;
   }else{
@@ -7165,8 +7244,7 @@ async function doApproval(action, source='modal'){
   const saved = await executeApproval(currentApprovalRecordId, action, comment, returnDate, pendingAttachments, erpShots);
   if(saved){
     // 强制清除缓存，确保重新拉取最新数据（包含刚完成的审批结果）
-    _recordsCache=null;
-    _cacheTimestamp=0;
+    invalidateRecords();
     if(source==='modal') closeApprovalModal();
     else {
       pendingAttachments=[];
@@ -9797,6 +9875,7 @@ let _dictCurrent = 'return_reason';
 let _dictCache = {};
 
 async function renderDictionaries() {
+  clearDictLabels();
   boxWarehouseCache.clear();
   if (!document.getElementById('dict-category-list')) return;
   try {
@@ -10368,6 +10447,30 @@ window.ThemeManager=(function(){
   }
   function onLanguageChanged(){ render(); }
   return {init:init,toggleMenu:toggleMenu,selectMode:selectMode,closeMenu:closeMenu,onLanguageChanged:onLanguageChanged,applyChartTheme:applyChartTheme,refreshCharts:refreshCharts};
+})();
+
+// New action dialogs share keyboard behavior without touching form submission or approvals.
+(function setupActionDialogAccessibility(){
+ const ids=['upgrade-action-modal','box-action-modal','repair-action-modal'];
+ const close={ 'upgrade-action-modal':()=>closeUpgradeAction(),'box-action-modal':()=>closeBoxAction(),'repair-action-modal':()=>closeRepairAction()};
+ let current=null,returnFocus=null;
+ const dialogs=ids.map(id=>document.getElementById(id)).filter(Boolean);
+ const visible=()=>dialogs.find(el=>!el.classList.contains('hidden'));
+ function focusable(el){return Array.from(el.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')).filter(x=>!x.disabled&&x.getClientRects().length>0);}
+ for(const el of dialogs){const panel=el.querySelector('.modal');panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');const title=el.querySelector('h3');if(title)panel.setAttribute('aria-labelledby',title.id);el.querySelector('.modal-close')?.setAttribute('aria-label',t('toast.close'));}
+ const observer=new MutationObserver(()=>{
+   const next=visible();if(next===current)return;
+   if(next){returnFocus=document.activeElement;current=next;const body=next.querySelector('.modal-body');if(body)body.scrollTop=0;const btn=next.querySelector('.modal-close');btn?.setAttribute('aria-label',t('toast.close'));btn?.focus({preventScroll:true});}
+   else{current=null;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});returnFocus=null;}
+ });
+ dialogs.forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));
+ document.addEventListener('keydown',e=>{
+   if(!current||current.classList.contains('hidden')||e.defaultPrevented||e.isComposing)return;
+   if(e.key==='Escape'){e.preventDefault();close[current.id]();}
+   else if(e.key==='Tab'){const nodes=focusable(current);if(!nodes.length)return;const first=nodes[0],last=nodes.at(-1),focused=document.activeElement;
+   if(e.shiftKey&&(focused===first||!current.contains(focused))){e.preventDefault();last.focus();}
+   else if(!e.shiftKey&&(focused===last||!current.contains(focused))){e.preventDefault();first.focus();}}
+ });
 })();
 </script>
 </body>
