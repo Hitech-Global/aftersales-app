@@ -910,6 +910,7 @@
     "btnCancel": "Cancel"
   },
   "perm": {
+    "resolutionStockinConfirm": {"label":"Confirm after-sales stock-in","desc":"Verify actual BigSeller receipt and complete damaged packaging stock-in record"},
     "resolutionFinanceConfirm": {"label":"Confirm warranty top-up payment","desc":"Confirm receipt of warranty top-up payments"},
     "recordView": {
       "label": "View RMA Cases",
@@ -1148,6 +1149,7 @@
     "enterReturnDate": "Enter the return stock-in date"
   },
   "resolutionType": {
+    "damaged_packaging_stockin": "Damaged packaging stock-in",
     "customer_replacement": "Customer replacement",
     "factory_repair_return_warehouse": "Factory repair → return to warehouse",
     "factory_repair_customer_replacement": "Factory repair → customer replacement",
@@ -1579,6 +1581,47 @@
       "UPGRADE_INVALID_DATE": "Invalid date or later than the local current date",
       "UPGRADE_DUPLICATE_PAYMENT": "Payment reference already used in this country",
       "UPGRADE_SINGLE_ITEM": "Process one line at a time, including its full quantity."
+    }
+  },
+  "boxStockin": {
+    "warehouseCodeRequired": "Actual BigSeller warehouse ID (required)",
+    "awaitStockinShort": "Pending damaged stock-in",
+    "sheetName": "Damaged stock-in",
+    "warehouseCategory": "Damaged packaging warehouses",
+    "warehouse": "Target damaged packaging warehouse",
+    "selectWarehouse": "Select configured warehouse",
+    "noWarehouse": "No warehouse configured for this country. Add the actual warehouse in Dictionaries",
+    "qualityCheck": "Function and accessories checked; packaging damage only",
+    "qualityNote": "Quality inspection results and notes",
+    "manualHint": "Confirm only after the actual BigSeller stock-in. This system does not automatically change BigSeller inventory.",
+    "loadFailed": "Could not load warehouses. Try again.",
+    "pendingApproval": "Stock-in plan awaiting approval",
+    "rejected": "Stock-in plan rejected",
+    "awaitStockin": "Awaiting damaged packaging stock-in",
+    "completed": "Damaged packaging stock-in completed",
+    "history": "Stock-in approval and execution history",
+    "confirmedBy": "Stock-in confirmed by",
+    "review": "Review damaged packaging stock-in",
+    "confirmStockin": "Confirm stock-in",
+    "detail": "View stock-in record",
+    "reference": "BigSeller receipt number",
+    "lineReference": "Receipt line ID (unique within receipt)",
+    "date": "Actual stock-in date",
+    "actualQty": "Actual stock-in quantity",
+    "verify": "Verified posted BigSeller receipt: warehouse, SKU, quantity and receipt line match",
+    "rejectReason": "Enter a rejection reason",
+    "validate": "Enter receipt number, line ID and date; verify quantity and actual stock-in",
+    "validatePlan": "Select warehouse, confirm inspection and enter notes",
+    "errors": {
+      "BOX_REQUIRED": "Required field missing or too long",
+      "BOX_INELIGIBLE": "Only unfinished damaged packaging lines are eligible; batch must be in one country",
+      "BOX_WAREHOUSE": "Invalid, disabled or wrong-country warehouse",
+      "BOX_QUALITY": "Confirm product function and accessories",
+      "BOX_QUANTITY": "Stock-in quantity must match approved quantity",
+      "BOX_STATE": "Action unavailable in current state. Refresh.",
+      "BOX_VERIFY": "Verify actual BigSeller stock-in first",
+      "BOX_DUPLICATE": "Receipt line already linked to another after-sales item",
+      "BOX_REJECT_REASON": "Rejection reason required; maximum 500 characters"
     }
   }
 }

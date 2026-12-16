@@ -3,6 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),os=require('node:os'),{spawn}=require('node:child_process'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const model=require('../warranty-upgrade');
 const finance=require('../finance-approval');
+const box=require('../box-stockin');
 const root=path.join(__dirname,'..'),version=require('../package.json').version;
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'aftersales-chrome-'));
 const delay=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>new Date().toISOString();
@@ -20,6 +21,8 @@ const flow={id:'test-flow',name:'Test approval',flow_type:'resolution_approval',
 function newResolution(status){return {type:'warranty_upgrade_topup',status,resolution_id:crypto.randomUUID(),upgrade:model.buildUpgrade('warranty_upgrade_topup',details,original,'ID','G821'),execution_status:'not_started',submitted_at:now(),approved_at:status==='approved'?now():null,approvers:flow.nodes,current_approval_level:status==='pending'?1:0,approval_history:[],execution_history:[]};}
 function record(n,resolution){return {id:'RMA-20261216-000'+n,country:'ID',brand:'Redragon',status:'审批通过',aftersales_date:'2026-12-16',created_at:now(),updated_at:now(),submitter_name:'Test',total_quantity:1,current_approval_level:0,approval_history:[],items:[{...original,...(resolution?{resolution}:{})}]};}
 const records=[record(1,newResolution('approved')),record(2),record(3,newResolution('pending'))];
+const warehouse={id:'test-wh',category:'damaged_warehouse_ID',code:'TEST-WH-1',label_en:'Isolated damaged packaging warehouse',enabled:true};
+const boxRecord=record(4);boxRecord.items[0]={...original,return_reason:'彩盒损坏',quantity:2};records.push(boxRecord);
 const requests=[];
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script\s+src="https?:\/\/[^"]+"[^>]*><\/script>/gi,'').replace(/<link[^>]+href="https?:\/\/[^"]+"[^>]*>/gi,'');
 const server=http.createServer(async(req,res)=>{
@@ -35,6 +38,7 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/api/products')return json(products);
   if(p==='/api/records')return json(records);
   if(p==='/api/records/cc')return json([]);
+  if(p==='/api/dictionaries')return json(url.searchParams.get('category')===warehouse.category?[warehouse]:[]);
   if(p==='/api/approval-flows')return json([financeFlow,flow,returnFlow,...createdFlows].filter(f=>!url.searchParams.get('flow_type')||f.flow_type===url.searchParams.get('flow_type')));
   if(p==='/api/auth/feishu/status')return json({enabled:true,configured:true});
   if(p==='/api/upgrade-finance')return json(records.flatMap(r=>r.items.map((i,index)=>({record_id:r.id,item_index:index,country:r.country,brand:r.brand,resolution:i.resolution})).filter(x=>x.resolution?.status==='approved')).filter(r=>!url.searchParams.get('country')||r.country===url.searchParams.get('country')));
@@ -49,13 +53,15 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/api/approval-flows'&&req.method==='POST'){const f={...data,id:'created-finance-'+createdFlows.length};createdFlows.push(f);return json(f);}
   if(p==='/api/records/resolution-approval'){
     const input=data.items[0],r=records.find(r=>r.id===input.record_id),i=r.items[input.item_index];
+    if(input.resolution_type===box.TYPE){assert.equal(input.box_stockin.warehouse_id,warehouse.id);i.resolution={type:box.TYPE,status:'pending',resolution_id:crypto.randomUUID(),flow_name:flow.name,current_approval_level:1,approvers:flow.nodes,approval_history:[],execution_status:'not_started',box_stockin:box.build(i,r.country,warehouse,input.box_stockin)};i.process_type='color_box';return json({success:true});}
     assert.equal(input.resolution_type,'warranty_upgrade_topup');assert.equal(input.upgrade.replacement_sku,'G821');assert.equal(input.upgrade.original_disposition,'returned');
     i.resolution={...newResolution('pending'),upgrade:model.buildUpgrade(input.resolution_type,input.upgrade,i,'ID','G821')};return json({success:true});
   }
-  const match=p.match(/^\/api\/records\/([^/]+)\/(resolution-approval|upgrade-execution)$/);
+  const match=p.match(/^\/api\/records\/([^/]+)\/(resolution-approval|upgrade-execution|box-stockin)$/);
   if(match){const r=records.find(r=>r.id===match[1]),i=r.items[data.item_index??data.item_indexes[0]];
     assert.equal(data.expected_resolution_id,i.resolution.resolution_id);
     if(match[2]==='resolution-approval'){assert.equal(data.expected_level,1);i.resolution.status=data.action==='approve'?'approved':'rejected';i.resolution.approved_at=now();i.resolution.current_approval_level=0;return json({success:true});}
+    if(match[2]==='box-stockin'){box.complete(i,data,{...activeUser,stockin:true},now());return json({success:true,item:i});}
     const actor={...activeUser,finance:true,edit:true};
     if(data.action==='collect'||data.action==='reverse_payment'){
       assert.equal(data.finance_flow_id,financeFlow.id);
@@ -170,6 +176,31 @@ async function main(){
  await check("!renderUpgradeSummary({resolution:{type:'warranty_upgrade_topup',status:'approved',execution_status:'not_started',upgrade:{redacted:true,original_sku:'G831',replacement_sku:'G821',requires_payment:true,payment_confirmed:false}}}).includes('NaN')",'redacted viewer summary');
  assert.ok(requests.some(r=>r.p.endsWith('upgrade-execution')&&r.data.action==='collect'&&r.data.received_date));
  assert.ok(requests.some(r=>r.p.endsWith('upgrade-execution')&&r.data.action==='complete'&&r.data.outbound_date));
+ await ev("showPage('list');openBatchProcessForItem('RMA-20261216-0004',0)");
+ await wait("!document.getElementById('batch-process-modal').classList.contains('hidden')&&document.getElementById('box-stockin-warehouse').value==='test-wh'",'box stock-in plan and warehouse loaded');
+ await check("document.getElementById('batch-resolution-type').value==='damaged_packaging_stockin'&&getComputedStyle(document.getElementById('box-stockin-fields')).display!=='none'&&getComputedStyle(document.getElementById('upgrade-fields')).display==='none'",'box route selected without unrelated inputs');
+ await ev("document.getElementById('box-stockin-quality').checked=true;document.getElementById('box-stockin-note').value='Tested functional and complete';submitBatchProcess()");
+ await wait("document.getElementById('batch-process-modal').classList.contains('hidden')",'box plan submitted');
+ await ev("showPage('approval');approveResolutionItem('RMA-20261216-0004',0)");
+ await wait("!document.getElementById('box-action-modal').classList.contains('hidden')",'box approval modal');
+ await check("document.getElementById('box-action-summary').textContent.includes('Isolated damaged packaging warehouse')&&document.getElementById('box-action-summary').textContent.includes('Tested functional and complete')",'review shows approved warehouse and inspection');
+ await ev("submitBoxAction('approve')");
+ await wait("document.getElementById('box-action-modal').classList.contains('hidden')",'box plan approved');
+ assert.equal(boxRecord.items[0].process_progress,'pending');
+ await ev("showPage('list');setQuickFilter('boxStockin')");
+ await wait("document.getElementById('table-area').textContent.includes('RMA-20261216-0004')",'pending stock-in queue');
+ await check("listMode==='item'&&document.getElementById('mode-by-item').classList.contains('active')&&!document.getElementById('table-area').textContent.includes('RMA-20261216-0001')",'pending queue shows matching rows only');
+ await ev("showPage('detail','RMA-20261216-0004');openBoxAction('RMA-20261216-0004',0,'confirm')");
+ await wait("!document.getElementById('box-action-modal').classList.contains('hidden')",'stock-in confirmation opens');
+ await check("document.getElementById('box-action-qty').value==='2'&&!!document.getElementById('box-action-date').value&&!document.getElementById('box-action-verified').checked",'quantity/date and explicit verification');
+ await ev("document.getElementById('box-action-ref').value='TEST-IN-01';document.getElementById('box-action-line').value='1';document.getElementById('box-action-verified').checked=true;submitBoxAction()");
+ await wait("document.getElementById('box-action-modal').classList.contains('hidden')",'stock-in confirmation saved');
+ assert.equal(boxRecord.items[0].process_progress,'completed');assert.equal(boxRecord.items[0].resolution.box_stockin.receipt.reference,'TEST-IN-01');
+ await ev("openBoxAction('RMA-20261216-0004',0,'view')");
+ await wait("!document.getElementById('box-action-modal').classList.contains('hidden')",'completed stock-in view');
+ await check("document.getElementById('box-action-summary').textContent.includes('TEST-IN-01')&&document.getElementById('box-action-confirm').classList.contains('hidden')",'completed receipt read-only');
+ await ev("closeBoxAction();switchLanguage('id-ID')");
+ await check("t('boxStockin.confirmStockin')==='Konfirmasi stok masuk'",'Indonesian stock-in translation');
  console.log('Headless Chrome frontend smoke test passed; requests used only local mock service.');
  if(errors.length)console.log('Browser runtime notes:',errors.slice(0,5).join(' | '));
 }

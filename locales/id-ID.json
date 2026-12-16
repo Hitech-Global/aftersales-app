@@ -909,6 +909,7 @@
     "btnCancel": "Batal"
   },
   "perm": {
+    "resolutionStockinConfirm": {"label":"Konfirmasi stok masuk purnajual","desc":"Verifikasi penerimaan aktual BigSeller dan selesaikan catatan stok masuk kemasan rusak"},
     "resolutionFinanceConfirm": {"label":"Konfirmasi pembayaran selisih garansi","desc":"Konfirmasi penerimaan pembayaran selisih garansi"},
     "recordView": {
       "label": "Lihat Kasus RMA",
@@ -1147,6 +1148,7 @@
     "enterReturnDate": "Masukkan tanggal stock-in retur"
   },
   "resolutionType": {
+    "damaged_packaging_stockin": "Stok masuk kemasan rusak",
     "customer_replacement": "Penggantian untuk pelanggan",
     "factory_repair_return_warehouse": "Perbaikan pabrik → kembali ke gudang",
     "factory_repair_customer_replacement": "Perbaikan pabrik → penggantian pelanggan",
@@ -1578,6 +1580,47 @@
       "UPGRADE_INVALID_DATE": "Tanggal tidak valid atau melebihi tanggal lokal hari ini",
       "UPGRADE_DUPLICATE_PAYMENT": "Referensi pembayaran sudah digunakan di negara ini",
       "UPGRADE_SINGLE_ITEM": "Proses satu baris dengan seluruh jumlahnya."
+    }
+  },
+  "boxStockin": {
+    "warehouseCodeRequired": "ID gudang BigSeller aktual (wajib)",
+    "awaitStockinShort": "Menunggu stok kemasan rusak",
+    "sheetName": "Stok kemasan rusak",
+    "warehouseCategory": "Gudang kemasan rusak",
+    "warehouse": "Gudang tujuan kemasan rusak",
+    "selectWarehouse": "Pilih gudang yang dikonfigurasi",
+    "noWarehouse": "Gudang belum dikonfigurasi untuk negara ini. Tambahkan gudang aktual di Kamus",
+    "qualityCheck": "Fungsi dan kelengkapan diperiksa; hanya kemasan rusak",
+    "qualityNote": "Hasil dan catatan pemeriksaan kualitas",
+    "manualHint": "Konfirmasi setelah stok masuk aktual di BigSeller. Sistem ini tidak otomatis mengubah stok BigSeller.",
+    "loadFailed": "Gagal memuat gudang. Coba lagi.",
+    "pendingApproval": "Rencana stok masuk menunggu persetujuan",
+    "rejected": "Rencana stok masuk ditolak",
+    "awaitStockin": "Menunggu stok masuk kemasan rusak",
+    "completed": "Stok masuk kemasan rusak selesai",
+    "history": "Riwayat persetujuan dan pelaksanaan stok masuk",
+    "confirmedBy": "Stok masuk dikonfirmasi oleh",
+    "review": "Tinjau stok masuk kemasan rusak",
+    "confirmStockin": "Konfirmasi stok masuk",
+    "detail": "Lihat catatan stok masuk",
+    "reference": "Nomor penerimaan BigSeller",
+    "lineReference": "ID baris penerimaan (unik dalam dokumen)",
+    "date": "Tanggal stok masuk aktual",
+    "actualQty": "Jumlah stok masuk aktual",
+    "verify": "Penerimaan BigSeller telah diperiksa: gudang, SKU, jumlah dan baris penerimaan sesuai",
+    "rejectReason": "Masukkan alasan penolakan",
+    "validate": "Isi nomor, ID baris dan tanggal penerimaan; verifikasi jumlah dan stok masuk aktual",
+    "validatePlan": "Pilih gudang, konfirmasi pemeriksaan dan isi catatan",
+    "errors": {
+      "BOX_REQUIRED": "Kolom wajib kosong atau terlalu panjang",
+      "BOX_INELIGIBLE": "Hanya baris kemasan rusak yang belum selesai; batch harus satu negara",
+      "BOX_WAREHOUSE": "Gudang tidak valid, nonaktif atau negara tidak sesuai",
+      "BOX_QUALITY": "Konfirmasi fungsi produk dan kelengkapan",
+      "BOX_QUANTITY": "Jumlah masuk harus sama dengan jumlah disetujui",
+      "BOX_STATE": "Tindakan tidak tersedia. Muat ulang.",
+      "BOX_VERIFY": "Verifikasi stok masuk aktual BigSeller terlebih dahulu",
+      "BOX_DUPLICATE": "Baris penerimaan sudah terhubung ke barang purnajual lain",
+      "BOX_REJECT_REASON": "Alasan penolakan wajib; maksimum 500 karakter"
     }
   }
 }

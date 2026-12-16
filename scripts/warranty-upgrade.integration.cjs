@@ -5,8 +5,10 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const {PGlite}=require(process.env.PGLITE_PATH||'@electric-sql/pglite');
 const warrantyUpgrade=require('../warranty-upgrade');
 const financeApproval=require('../finance-approval');
+const boxStockin=require('../box-stockin');
 const source=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8');
 const approved='审批通过',pending='待一级审批';
+const stocker={id:'stock',permissions:['record_view','resolution_stockin_confirm']};
 const op={id:'op',permissions:['record_view','record_create','record_edit','record_delete']},fin={id:'fin',permissions:['record_view','resolution_finance_confirm']},a1={id:'a1',permissions:['record_view','approval_level1']},a2={id:'a2',permissions:['record_view','approval_level2']},viewer={id:'viewer',permissions:['record_view']};
 const f1={id:'f1',permissions:['record_view','resolution_finance_confirm','approval_level1']},f2={id:'f2',permissions:['record_view','resolution_finance_confirm','approval_level2']},config={id:'config',permissions:['system_config']};
 const original={sku_code:'G831',quantity:1,process_type:'rma',process_progress:'pending',process_status:'待RMA'};
@@ -19,6 +21,8 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   await db.exec(`CREATE TABLE aftersales_records(id varchar(64) PRIMARY KEY,status text,country text,brand text,aftersales_date date,items jsonb,updated_at timestamp DEFAULT now(),created_at timestamp DEFAULT now(),cc_users jsonb DEFAULT '[]',submitter_id text,approval_flow_id text,current_approval_level integer DEFAULT 0,approval_history jsonb DEFAULT '[]');
   CREATE TABLE approval_flows(id text PRIMARY KEY,name text,flow_type text,enabled boolean,created_at timestamp DEFAULT now(),updated_at timestamp DEFAULT now(),nodes jsonb,cc_users jsonb DEFAULT '[]',scope text);
   CREATE TABLE products(sku_code text PRIMARY KEY,status text);
+  CREATE TABLE dictionaries(id text PRIMARY KEY,category text,code text,label_en text,label_zh text,label_id text,enabled boolean);
+  INSERT INTO dictionaries VALUES('wh-id','damaged_warehouse_ID','TEST-ID-01','Isolated damaged warehouse ID','','',true),('wh-my','damaged_warehouse_MY','TEST-MY-01','Isolated damaged warehouse MY','','',true),('wh-off','damaged_warehouse_ID','TEST-OFF','Disabled warehouse','','',false);
   INSERT INTO products VALUES('G831','active'),('G821','active'),('G822','inactive');
   INSERT INTO approval_flows(id,name,flow_type,enabled,nodes) VALUES('flow','Two levels','resolution_approval',true,'[{"approver_id":"a1","permission":"approval_level1"},{"approver_id":"a2","permission":"approval_level2"}]');`);
   const routes=new Map(),app={};for(const method of ['get','post','put','delete'])app[method]=(p,...handlers)=>routes.set(method+':'+p,handlers);
@@ -26,7 +30,7 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   const pool={connect:async()=>({query,release(){}})};
   const permission=(...keys)=>(req,res,next)=>keys.some(k=>req.currentUserPermissions.includes(k))?next():res.status(403).json({error:'PERMISSION_DENIED'});
   const notices=[];
-  const context={app,query,getPool:()=>pool,warrantyUpgrade,financeApproval,crypto,feishuConfigured:true,APP_BASE_URL:'https://example.invalid',getTenantAccessToken:async()=>({token:'fake'}),resolveApproversForNotify:async users=>users.map(u=>({...u,name:u.id})),getFeishuReceiver:u=>({type:'open_id',id:u.id}),sendFeishuInteractiveMessage:async data=>{notices.push(data);return {success:true};},loadCurrentUser:async id=>[op,fin,a1,a2,viewer,f1,f2,config].find(u=>u.id===id)||null,sanitizeCcUsers:async x=>x,requireApiPermission:permission,requireLogin:(req,res,next)=>next(),normalizeAftersalesCountry:v=>v==null||v===''?'ID':(['ID','MY','TH','SG'].includes(String(v).toUpperCase())?String(v).toUpperCase():null),console,resolveFlowApprovers:async()=>null,resolveFlowCcUsers:async()=>[],createRecordTx:async()=>{throw Error('unexpected createRecordTx call')}};
+  const context={app,query,getPool:()=>pool,warrantyUpgrade,financeApproval,boxStockin,crypto,feishuConfigured:true,APP_BASE_URL:'https://example.invalid',getTenantAccessToken:async()=>({token:'fake'}),resolveApproversForNotify:async users=>users.map(u=>({...u,name:u.id})),getFeishuReceiver:u=>({type:'open_id',id:u.id}),sendFeishuInteractiveMessage:async data=>{notices.push(data);return {success:true};},loadCurrentUser:async id=>[op,fin,a1,a2,viewer,f1,f2,config].find(u=>u.id===id)||null,sanitizeCcUsers:async x=>x,requireApiPermission:permission,requireLogin:(req,res,next)=>next(),normalizeAftersalesCountry:v=>v==null||v===''?'ID':(['ID','MY','TH','SG'].includes(String(v).toUpperCase())?String(v).toUpperCase():null),console,resolveFlowApprovers:async()=>null,resolveFlowCcUsers:async()=>[],createRecordTx:async()=>{throw Error('unexpected createRecordTx call')}};
   const i=source.indexOf('const RESOLUTION_TYPES = new Set'),end=source.indexOf('// ---- 商品 API ----',i);assert.ok(i>=0&&end>i);
   vm.runInNewContext(source.slice(i,end)+'\n'+extract("app.put('/api/records/:id'")+'\n'+extract("app.post('/api/records',")+'\n'+extract("app.get('/api/records',")+'\n'+extract("app.get('/api/records/cc',")+'\n'+extract("app.post('/api/approval-flows',")+'\n'+extract("app.put('/api/approval-flows/:id',"),context);
   async function call(method,route,user,body={},id='',query={}){
@@ -52,6 +56,8 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   await expect(call('post','/api/approval-flows',config,{id:'bad-finance',name:'Invalid finance',flow_type:'finance_approval',enabled:true,nodes:[{approver_id:'a1',permission:'approval_level1'}]}),400,'UPGRADE_FINANCE_FLOW_INVALID');
   await expect(call('post','/api/approval-flows',config,{id:'finance',name:'Finance verification',flow_type:'finance_approval',enabled:false,nodes:[]}),200);
   await expect(call('put','/api/approval-flows/:id',config,{enabled:true,nodes:financeNodes},'finance'),200);
+  const submitBox=(id,warehouse_id='wh-id',quality_confirmed=true)=>call('post','/api/records/resolution-approval',op,{flow_id:'flow',items:[{record_id:id,item_index:0,resolution_type:boxStockin.TYPE,box_stockin:{warehouse_id,quality_confirmed,quality_note:'Functional and complete'}}]});
+  const confirmBox=(id,user,rid,body={})=>call('post','/api/records/:id/box-stockin',user,{item_index:0,expected_resolution_id:rid,warehouse_code:'TEST-ID-01',quantity:2,reference:'TEST-IN-01',line_reference:'1',stockin_date:'2020-01-01',verified:true,...body},id);
   const legacyApproved={...original,sku_code:'G831',resolution:{type:'factory_repair_return_warehouse',status:'approved',execution_status:'not_started',execution_history:[]}};
   await insert('CASE-A',[original,legacyApproved]);await insert('CASE-B');await insert('CASE-FREE');await insert('CASE-REJECT');await insert('LEGACY');await insert('ORDINARY');await insert('NOT-APPROVED',[original],pending);await insert('COMPLETED',[{...original,process_progress:'completed'}]);
   await expect(submit('CASE-A','warranty_upgrade_topup',{...params,replacement_sku:'G822'}),400,'UPGRADE_SKU_NOT_FOUND');
@@ -127,6 +133,36 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   await expect(submit('CASE-REJECT'),200);const resubmitted=await resolution('CASE-REJECT');assert.notEqual(resubmitted.resolution_id,rejectedId);assert.equal(resubmitted.previous_attempts[0].status,'rejected');
   await expect(approve('CASE-REJECT',a1,1,rejectedId),409,'UPGRADE_INVALID_STATE');
   await expect(submit('LEGACY','customer_replacement',undefined),200);await expect(approve('LEGACY',a1,1,undefined),200);await expect(approve('LEGACY',a2,2,undefined),200);assert.equal((await read('LEGACY')).items[0].process_progress,'completed');
+  // Real stock-in routes, protected status, country, quantity and receipt-line checks.
+  const damaged={...original,return_reason:'彩盒损坏',quantity:2};
+  await insert('BOX-A',[damaged]);await insert('BOX-B',[damaged]);await insert('BOX-MY',[damaged],approved,'MY');await insert('BOX-BAD',[original]);
+  await expect(submitBox('BOX-BAD'),409,'BOX_INELIGIBLE');
+  await expect(submitBox('BOX-A','wh-my'),400,'BOX_WAREHOUSE');
+  await expect(submitBox('BOX-A','wh-off'),400,'BOX_WAREHOUSE');
+  await expect(submitBox('BOX-A','wh-id',false),400,'BOX_QUALITY');
+  await expect(submitBox('BOX-MY'),400,'BOX_WAREHOUSE');
+  await expect(submitBox('BOX-A'),200);const bid=(await resolution('BOX-A')).resolution_id;
+  await expect(confirmBox('BOX-A',stocker,bid),409,'BOX_STATE');
+  await expect(approve('BOX-A',a1,1,'stale'),409,'UPGRADE_INVALID_STATE');
+  await expect(approve('BOX-A',a1,1,bid,'reject'),400,'BOX_REJECT_REASON');
+  await expect(approve('BOX-A',a1,1,bid),200);await expect(approve('BOX-A',a2,2,bid),200);
+  assert.equal((await read('BOX-A')).items[0].process_progress,'pending');
+  await expect(legacy('BOX-A','complete'),409,'BOX_STATE');
+  await expect(confirmBox('BOX-A',op,bid),403,'UPGRADE_FORBIDDEN');
+  await expect(confirmBox('BOX-A',stocker,bid,{warehouse_code:'OTHER'}),400,'BOX_WAREHOUSE');
+  await expect(confirmBox('BOX-A',stocker,bid,{quantity:1}),400,'BOX_QUANTITY');
+  await expect(confirmBox('BOX-A',stocker,bid,{verified:false}),400,'BOX_VERIFY');
+  await expect(confirmBox('BOX-A',stocker,bid,{stockin_date:'2999-01-01'}),400,'UPGRADE_INVALID_DATE');
+  await expect(confirmBox('BOX-A',stocker,bid),200);
+  const doneBox=await read('BOX-A');assert.equal(doneBox.items[0].process_progress,'completed');assert.equal(doneBox.items[0].return_stockin_date,'2020-01-01');assert.equal(doneBox.items[0].resolution.box_stockin.receipt.source,'manual_bigseller_confirmation');
+  await expect(confirmBox('BOX-A',stocker,bid),409,'BOX_STATE');
+  const forged=structuredClone(doneBox.items);forged[0].resolution.box_stockin.receipt=null;
+  await expect(put('BOX-A',{items:forged}),409,'UPGRADE_USE_DEDICATED_EXECUTION');
+  await expect(put('BOX-A',{country:'MY'}),409,'UPGRADE_USE_DEDICATED_EXECUTION');
+  await expect(call('delete','/api/records/:id',op,{},'BOX-A'),409,'UPGRADE_USE_DEDICATED_EXECUTION');
+  await expect(submitBox('BOX-B'),200);const bid2=(await resolution('BOX-B')).resolution_id;await expect(approve('BOX-B',a1,1,bid2),200);await expect(approve('BOX-B',a2,2,bid2),200);
+  await expect(confirmBox('BOX-B',stocker,bid2,{reference:' test-in-01 '}),409,'BOX_DUPLICATE');assert.equal((await resolution('BOX-B')).box_stockin.receipt,null);
+  await expect(confirmBox('BOX-B',stocker,bid2,{line_reference:'2'}),200);
   await expect(ledger(op),403,'UPGRADE_FORBIDDEN');await expect(ledger(viewer),403,'UPGRADE_FORBIDDEN');
   const rows=await expect(ledger(fin,'ID'),200);assert.equal(rows.length,3);assert.equal(rows.reduce((sum,r)=>sum+r.resolution.upgrade.due_minor,0),687000);assert.equal(rows.reduce((sum,r)=>sum+(r.resolution.upgrade.payment?.amount_minor||0),0),687000);assert.equal((await expect(ledger(fin,'MY'),200)).length,0);
   await expect(call('delete','/api/records/:id',op,{},'CASE-A'),409,'UPGRADE_USE_DEDICATED_EXECUTION');await expect(call('delete','/api/records/:id',op,{},'ORDINARY'),200);

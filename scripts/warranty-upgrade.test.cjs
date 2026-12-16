@@ -86,3 +86,37 @@ test('withdrawal preserves history, releases pending and permits resubmission wi
  const next=f.submit(i,'collect',collect,operator,flow,nodes,now);assert.notEqual(next.id,task.id);
  assert.equal(i.resolution.upgrade.finance_approval_history[0].withdrawal.reason,'Mistaken reference');
 });
+
+test('damaged packaging stock-in plan is country-bound, inspection-bound and snapshots actual warehouse',()=>{
+ const box=require('../box-stockin'),it={sku_code:'G831',return_reason:'彩盒损坏',quantity:2,process_progress:'pending'},wh={id:'wh',code:'actual123',label_en:'Damaged warehouse',category:'damaged_warehouse_ID',enabled:true},input={quality_confirmed:true,quality_note:'Functional; accessories complete'};
+ const b=box.build(it,'ID',wh,input);assert.equal(b.warehouse_code,'actual123');assert.equal(b.quantity,2);assert.equal(b.receipt,null);
+ code(()=>box.build(it,'MY',wh,input),'BOX_WAREHOUSE');
+ code(()=>box.build(it,'ID',{...wh,enabled:false},input),'BOX_WAREHOUSE');
+ code(()=>box.build({...it,return_reason:'硬件故障'},'ID',wh,input),'BOX_INELIGIBLE');
+ code(()=>box.build({...it,process_progress:'completed'},'ID',wh,input),'BOX_INELIGIBLE');
+ code(()=>box.build(it,'ID',wh,{...input,quality_confirmed:false}),'BOX_QUALITY');
+});
+test('stock-in completion requires approved plan, authorized actor, exact quantity, warehouse and actual posted receipt',()=>{
+ const box=require('../box-stockin'),it={sku_code:'G831',return_reason:'box_damage',quantity:2,process_progress:'pending'},wh={code:'actual123',label_en:'Damaged warehouse',category:'damaged_warehouse_ID',enabled:true};
+ it.resolution={type:box.TYPE,status:'pending',resolution_id:'r1',execution_status:'not_started',box_stockin:box.build(it,'ID',wh,{quality_confirmed:true,quality_note:'OK'})};
+ const actor={id:'warehouse',name:'Warehouse',stockin:true},payload={expected_resolution_id:'r1',warehouse_code:'actual123',quantity:2,reference:'IN123',line_reference:'1',stockin_date:'2026-12-15',verified:true};
+ code(()=>box.complete(it,payload,actor,now),'BOX_STATE');it.resolution.status='approved';
+ code(()=>box.complete(it,payload,{id:'operator',stockin:false},now),'UPGRADE_FORBIDDEN');
+ code(()=>box.complete(it,{...payload,quantity:1},actor,now),'BOX_QUANTITY');
+ code(()=>box.complete(it,{...payload,verified:false},actor,now),'BOX_VERIFY');
+ code(()=>box.complete(it,{...payload,expected_resolution_id:'stale'},actor,now),'BOX_STATE');
+ assert.equal(box.complete(it,payload,actor,now).source,'manual_bigseller_confirmation');assert.equal(it.process_progress,'completed');assert.equal(it.return_stockin_date,'2026-12-15');
+ code(()=>box.complete(it,payload,actor,now),'BOX_STATE');
+});
+test('return terminal approval preserves normal ERP completion but cannot auto-complete damaged packaging',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),boxStockin=require('../box-stockin');
+ const s=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8'),a=s.indexOf('const APPROVAL_LEGACY_STATUS_TO_PROCESS ='),b=s.indexOf("app.post('/api/records/:id/approval'",a);
+ const ctx={boxStockin};vm.runInNewContext(s.slice(a,b)+'\nthis.transition=applyApprovalTransition;',ctx);
+ const rec={current_approval_level:1,approver_level1_id:'reviewer',items:[{return_reason:'可二次销售',process_type:'erp',process_progress:'pending'},{return_reason:'彩盒损坏',process_type:'erp',process_progress:'pending'},{return_reason:'硬件故障',process_type:'rma',process_progress:'pending'}]};
+ const result=ctx.transition(rec,{action:'approve',expected_level:1,return_date:'2026-12-15'},'reviewer');
+ assert.equal(result.record.status,'审批通过');assert.equal(result.record.items[0].process_progress,'completed');assert.equal(result.record.items[1].process_progress,'pending');assert.equal(result.record.items[2].process_progress,'pending');
+});
+test('new stock-in locale keys and permission labels align in all three languages',()=>{
+ const fs=require('node:fs'),path=require('node:path'),load=l=>JSON.parse(fs.readFileSync(path.join(__dirname,'..','locales',l+'.json'),'utf8')),zh=load('zh-CN');
+ for(const lang of ['en-US','id-ID']){const d=load(lang);assert.deepEqual(Object.keys(d.boxStockin).sort(),Object.keys(zh.boxStockin).sort());assert.deepEqual(Object.keys(d.boxStockin.errors).sort(),Object.keys(zh.boxStockin.errors).sort());assert.ok(d.perm.resolutionStockinConfirm.label);assert.ok(d.resolutionType.damaged_packaging_stockin);}
+});
