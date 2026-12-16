@@ -25,7 +25,7 @@ const records=[record(1,newResolution('approved')),record(2),record(3,newResolut
 const warehouse={id:'test-wh',category:'damaged_warehouse_ID',code:'TEST-WH-1',label_en:'Isolated damaged packaging warehouse',enabled:true};
 const boxRecord=record(4);boxRecord.items[0]={...original,return_reason:'彩盒损坏',quantity:2};records.push(boxRecord);
 const repairRecord=record(5);repairRecord.items[0]={...original};records.push(repairRecord);
-const requests=[];
+const requests=[];let recordReads=0,recordReadFailure=false,recordReadDelay=0;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script\s+src="https?:\/\/[^"]+"[^>]*><\/script>/gi,'').replace(/<link[^>]+href="https?:\/\/[^"]+"[^>]*>/gi,'');
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1'),p=url.pathname;
@@ -38,7 +38,7 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/api/users')return json([admin,reviewer1,reviewer2]);
   if(p==='/api/roles')return json([{id:'role_admin',name:'Administrator',permissions:perms,system:true}]);
   if(p==='/api/products')return json(products);
-  if(p==='/api/records')return json(records);
+  if(p==='/api/records'){recordReads++;const failed=recordReadFailure,snapshot=structuredClone(records),ms=recordReadDelay;if(ms)await delay(ms);return failed?json({error:'isolated simulated failure'},503):json(snapshot);}
   if(p==='/api/records/cc')return json([]);
   if(p==='/api/dictionaries')return json(url.searchParams.get('category')===warehouse.category?[warehouse]:[]);
   if(p==='/api/approval-flows')return json([financeFlow,flow,returnFlow,...createdFlows].filter(f=>!url.searchParams.get('flow_type')||f.flow_type===url.searchParams.get('flow_type')));
@@ -234,6 +234,54 @@ async function main(){
  await check("document.getElementById('repair-action-summary').textContent.includes('REPAIR-TEST-6')&&document.getElementById('repair-action-confirm').classList.contains('hidden')",'repair execution history read-only');
  await ev("closeRepairAction();switchLanguage('id-ID')");
  await check("t('repair.stages.factory_receive')==='Konfirmasi penerimaan pabrik'",'Indonesian repair stage translation');
+ // Mac UX regression: cache isolation, request coalescing, true item pagination, selection state, errors, stale render and keyboard.
+ await ev("switchLanguage('en-US');closeRepairAction()");
+ let beforeReads=recordReads;
+ await ev("invalidateRecords();Promise.all([getRecords(true),getRecords(true),getRecords(true),getRecords(true)])");
+ assert.equal(recordReads-beforeReads,1,'four concurrent record reads coalesce into one request');
+ beforeReads=recordReads;
+ await ev("Promise.all([getRecords(true),getRecords(true)])");
+ assert.equal(recordReads,beforeReads,'warm reads avoid the network');
+ await check("(async()=>{const stamp=_cacheTimestamp;_resourceTimes.products=0;await getProducts();return _cacheTimestamp===stamp;})()",'product refresh does not extend records cache');
+ const many=record(99);many.items=Array.from({length:45},(_,i)=>({...original,sku_code:'UX-'+String(i).padStart(2,'0')}));many.total_quantity=45;records.push(many);
+ await ev("invalidateRecords();showPage('list');clearListFilter();switchListMode('item');listPageSize=20;document.getElementById('search-input').value='RMA-20261216-00099';renderList()");
+ await wait("document.querySelectorAll('#table-area .item-checkbox').length===20",'first item page size');
+ await check("Array.from(document.querySelectorAll('#table-area .item-checkbox')).every((el,i)=>Number(el.dataset.itemIndex)===i)",'first page preserves real item indices');
+ await ev("document.querySelector('#table-area .item-checkbox').checked=true;onItemCheckboxChange()");
+ await check("document.getElementById('select-all-items').indeterminate&&document.getElementById('batch-bar').classList.contains('show')&&document.getElementById('batch-bar').querySelector('[data-i18n=\"list.batch.selected\"]').dataset.i18nParams==='{\"count\":1}'",'partial selection and localized count');
+ await ev("listPage=3;renderList()");
+ await wait("document.querySelectorAll('#table-area .item-checkbox').length===5",'last item page size');
+ await check("Number(document.querySelector('#table-area .item-checkbox').dataset.itemIndex)===40&&!document.getElementById('batch-bar').classList.contains('show')",'last page real indices, no hidden selected count');
+ await ev("listPage=99;renderList()");
+ await wait("listPage===3",'clamp out-of-range page');
+ recordReadFailure=true;
+ await ev("invalidateRecords();renderList()");
+ await wait("!!document.querySelector('#table-area .ux-read-error')",'network failure is not an empty dataset');
+ recordReadFailure=false;
+ await ev("document.querySelector('#table-area .ux-read-error button').click()");
+ await wait("document.querySelectorAll('#table-area .item-checkbox').length===5",'retry restores current filter and page');
+ recordReadDelay=180;
+ beforeReads=recordReads;
+ await ev("invalidateRecords();window.__uxOld=getRecords(true);true");
+ for(let i=0;i<100&&recordReads===beforeReads;i++)await delay(10);
+ assert.ok(recordReads>beforeReads,'old request dispatched');
+ many.items[0].fault_description='fresh-after-mutation';
+ recordReadDelay=0;
+ await ev("invalidateRecords();getRecords(true)");
+ await check("window.__uxOld.then(x=>x.find(r=>r.id==='RMA-20261216-00099').items[0].fault_description==='fresh-after-mutation')",'in-flight stale response cannot overwrite current records');
+ await ev("clearListFilter();showPage('detail','RMA-20261216-0004');showPage('detail','RMA-20261216-0005')");
+ await wait("document.getElementById('detail-title').textContent.includes('0005')&&document.getElementById('detail-content').textContent.includes('REPAIR-TEST-6')",'rapid detail navigation shows only latest record');
+ await ev("openRepairAction('RMA-20261216-0005',0,'view')");
+ await wait("!document.getElementById('repair-action-modal').classList.contains('hidden')&&document.activeElement.classList.contains('modal-close')",'dialog focuses accessible close control');
+ await ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+ await wait("document.getElementById('repair-action-modal').classList.contains('hidden')",'escape dismisses view dialog');
+ await ev("showFlash('UX isolated duplicate','info');showFlash('UX isolated duplicate','info')");
+ await check("Array.from(document.querySelectorAll('#toast-container .toast')).filter(x=>x.dataset.message==='UX isolated duplicate').length===1",'identical toast deduplicated');
+ activeUser={...admin,id:'test-viewer',roleId:'role_viewer',role_id:'role_viewer',permissions:['record_view']};
+ await ev("bootstrapSession()");
+ await check("_recordsCache===null&&upgradeFinanceRows.length===0&&document.getElementById('detail-content').textContent===''&&!hasPermission('resolution_finance_confirm')",'account change clears prior data and uses authenticated permissions');
+ await ev("renderSidebar()");
+ await check("!document.querySelector('.sidebar-item[data-page=finance]')",'viewer has no finance navigation');
  console.log('Headless Chrome frontend smoke test passed; requests used only local mock service.');
  if(errors.length)console.log('Browser runtime notes:',errors.slice(0,5).join(' | '));
 }
