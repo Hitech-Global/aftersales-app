@@ -25,12 +25,15 @@ const records=[record(1,newResolution('approved')),record(2),record(3,newResolut
 const warehouse={id:'test-wh',category:'damaged_warehouse_ID',code:'TEST-WH-1',label_en:'Isolated damaged packaging warehouse',enabled:true};
 const boxRecord=record(4);boxRecord.items[0]={...original,return_reason:'彩盒损坏',quantity:2};records.push(boxRecord);
 const repairRecord=record(5);repairRecord.items[0]={...original};records.push(repairRecord);
-const requests=[];let recordReads=0,recordReadFailure=false,recordReadDelay=0;
+const requests=[],getPaths=[];let recordReads=0,recordReadFailure=false,recordReadDelay=0,chartReads=0,excelReads=0,failExcel=false,holdChart=false;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script\s+src="https?:\/\/[^"]+"[^>]*><\/script>/gi,'').replace(/<link[^>]+href="https?:\/\/[^"]+"[^>]*>/gi,'');
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1'),p=url.pathname;
  function json(data,status=200){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));}
  if(req.method==='GET'){
+  getPaths.push(p);
+  if(p.endsWith('/chart-4.4.7.umd.min.js')){chartReads++;while(holdChart)await delay(20);}
+  if(p.endsWith('/xlsx-0.20.3.full.min.js')){excelReads++;if(failExcel)return json({error:'isolated asset unavailable'},503);}
   if(p==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(html);}
   if(p==='/api/auth/me')return json({success:true,user:activeUser,csrfToken:'test-token'});
   if(p==='/api/db/status')return json({connected:true});
@@ -109,9 +112,32 @@ async function main(){
    }
    await switchActor(admin);await ev("showPage('finance')");
  };
- await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Page.navigate',{url});
+ await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Page.navigate',{url:url+'/#page=list'});
  await wait("!!document.querySelector('.sidebar-item[data-page=finance]')",'finance navigation');
- await ev("switchLanguage('en-US')");await ev("showPage('approval-flows')");
+ await wait("document.querySelector('#page-list.active #table-area .data-table')",'direct list cold start');
+ assert.equal(chartReads,0,'no chart asset for list cold start');assert.equal(excelReads,0,'no Excel asset for list cold start');
+ assert.equal(requests.length,0,'startup does not write default or migration records');
+ const authIndex=getPaths.indexOf('/api/auth/me');assert.ok(authIndex>=0);
+ for(const resource of ['/api/users','/api/roles','/api/products'])assert.ok(!getPaths.slice(0,authIndex).includes(resource),'no pre-auth '+resource);
+ await check("Array.from(document.scripts).every(s=>!s.src||new URL(s.src).origin===location.origin)",'no third-party blocking scripts');
+ await ev("showEnterSplash()");
+ await check("document.getElementById('welcome-screen').style.display==='none'",'repeat entry skips welcome animation');
+ await ev("switchLanguage('en-US')");
+ holdChart=true;
+ await ev("showPage('overview')");
+ await wait("document.getElementById('ov-health').textContent.trim().length>0",'overview metrics before chart library');
+ assert.ok(await ev("typeof Chart==='undefined'"),'chart still blocked by isolated test');
+ holdChart=false;
+ await wait("typeof Chart==='function'&&Chart.version==='4.4.7'&&!!chartTrend30",'actual Chart.js renders');
+ assert.equal(chartReads,1,'chart asset loaded once');
+ assert.equal(excelReads,0,'overview never loads Excel');
+ failExcel=true;
+ await check("ensureExcel().then(v=>v===false)",'Excel asset failure is handled');
+ failExcel=false;
+ await check("Promise.all([ensureExcel(),ensureExcel(),ensureExcel()]).then(a=>a.every(Boolean)&&XLSX.version==='0.20.3')",'actual Excel library retries and coalesces');
+ assert.equal(excelReads,2,'one failed attempt and one retry only');
+ await check("(async()=>{const original=XLSX.writeFile;let captured;XLSX.writeFile=(wb,name)=>{captured={wb,name}};try{await downloadProductTemplate();const bytes=XLSX.write(captured.wb,{bookType:'xlsx',type:'array'});const reopened=XLSX.read(bytes,{type:'array'});return captured.name.endsWith('.xlsx')&&XLSX.utils.sheet_to_json(reopened.Sheets[reopened.SheetNames[0]],{header:1})[1][0]==='IPHONE15-PRO-128';}finally{XLSX.writeFile=original;}})()",'actual Excel template write and read round-trip');
+ await ev("showPage('approval-flows')");
  await wait("!!document.querySelector('button[onclick=\"createFinanceApprovalFlow(this)\"]')",'new finance flow button');
  await ev("document.querySelector('button[onclick=\"createFinanceApprovalFlow(this)\"]').click()");
  await wait("document.getElementById('af-flow-type')?.value==='finance_approval'&&_afFlows[_afCurrentIdx]?.id.startsWith('created-finance')",'disabled finance draft created');

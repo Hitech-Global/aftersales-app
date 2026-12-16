@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.36"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.44"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -17,8 +17,7 @@ if (window.location.protocol === 'file:') {
   window.location.replace(window.location.pathname + (window.location.pathname.indexOf('?') !== -1 ? '&' : '?') + 'admin');
 }
 </script>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -501,7 +500,7 @@ input[readonly]{background:#f5f6f8;color:var(--text-secondary)}
 .welcome-screen.hidden{opacity:0;transform:scale(1.03);pointer-events:none}
 .welcome-bg{position:absolute;inset:-12%;background:radial-gradient(closest-side at 50% 46%,rgba(64,108,176,.55),rgba(64,108,176,0) 70%),radial-gradient(120% 80% at 16% 12%,rgba(150,205,225,.95),rgba(150,205,225,0) 55%),radial-gradient(120% 90% at 86% 24%,rgba(172,226,212,.92),rgba(172,226,212,0) 55%),linear-gradient(180deg,#f3f8fb 0%,#e6eef4 55%,#d3e2f0 100%);animation:welcomeFloat 16s ease-in-out infinite alternate}
 @keyframes welcomeFloat{0%{transform:scale(1.06) translateY(0)}100%{transform:scale(1.14) translateY(-14px)}}
-.welcome-content{position:relative;z-index:2;text-align:center;animation:welcomeFade .9s ease both}
+.welcome-content{position:relative;z-index:2;text-align:center;animation:welcomeFade .2s ease both}
 @keyframes welcomeFade{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
 .welcome-logo{width:112px;aspect-ratio:2287/1443;margin:0 auto 24px;display:flex;align-items:center;justify-content:center}
 .welcome-logo img{display:block;width:100%;height:100%;object-fit:contain}
@@ -1330,7 +1329,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.36 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.44 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -2119,7 +2118,31 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.43';
+const FRONTEND_VERSION = '3.11.44';
+const optionalLibraries={
+ excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
+ chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
+};
+const optionalLibraryRequests=new Map();
+function loadOptionalLibrary(name){
+ const spec=optionalLibraries[name];if(!spec)return Promise.reject(Error('unknown library'));
+ if(spec.ready())return Promise.resolve(true);
+ if(optionalLibraryRequests.has(name))return optionalLibraryRequests.get(name);
+ const task=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src=spec.url;script.async=true;
+   let settled=false;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=script.onerror=null;if(ok&&spec.ready())resolve(true);else{script.remove();reject(Error('library unavailable'));}};
+   const timer=setTimeout(()=>finish(false),12000);
+   script.onload=()=>finish(true);script.onerror=()=>finish(false);
+   document.head.appendChild(script);
+ });
+ optionalLibraryRequests.set(name,task);
+ task.then(()=>{if(optionalLibraryRequests.get(name)===task)optionalLibraryRequests.delete(name);},()=>{if(optionalLibraryRequests.get(name)===task)optionalLibraryRequests.delete(name);});
+ return task;
+}
+async function ensureExcel(){
+ if(optionalLibraries.excel.ready())return true;
+ try{await loadOptionalLibrary('excel');return true;}catch(e){showFlash(t('flash.excel.libraryLoadFailed'),'danger');return false;}
+}
 // 版本缓存击穿：若服务端版本高于当前已加载的构建（飞书 webview / 代理按 URL 缓存旧 HTML 所致），
 // 强制重定向到带版本参数的 URL，使浏览器/webview 拉取最新文件，避免一直显示旧构建（含旧 bug）。
 // ==================== DATA LAYER ====================
@@ -2780,7 +2803,7 @@ let listPage=1, listPageSize=20, prodPage=1, prodPageSize=20, apprPage=1, apprPa
 
 // ==================== MIGRATION ====================
 async function runMigration(){
-  // 旧迁移：清空售后记录（仅执行一次）
+  // Legacy routine retained for reference; production startup no longer invokes it.
   const migrated = localStorage.getItem('aftersales_v3_migrated');
   if(migrated!=='true') {
     localStorage.setItem('aftersales_records','[]');
@@ -3687,8 +3710,9 @@ function showEnterSplash() {
   if (!el) return;
   // 隐藏底部加载文字（进入系统过渡不需要）
   if (foot) foot.style.display = 'none';
-  el.classList.remove('hidden');
-  el.style.display = 'flex';
+  let seen=false;try{seen=sessionStorage.getItem('aftersales_welcome_seen')==='1';sessionStorage.setItem('aftersales_welcome_seen','1');}catch(e){}
+  if(seen||window.matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('hidden');el.style.display='none';return;}
+  el.classList.remove('hidden');el.style.display='flex';el.style.pointerEvents='none';
   // 清除旧定时器（防止多次调用叠加，例如 showLoginLoading→enterApp 无缝衔接场景）
   if (window._splashTimer) clearTimeout(window._splashTimer);
   if (window._splashCleanupTimer) clearTimeout(window._splashCleanupTimer);
@@ -3708,14 +3732,14 @@ function showEnterSplash() {
     };
     var onEnd = function (e) { if (e.target === el && e.propertyName === 'opacity') finish(); };
     el.addEventListener('transitionend', onEnd);
-    window._splashCleanupTimer = setTimeout(finish, 900);
-  }, 2400);
+    window._splashCleanupTimer = setTimeout(finish, 250);
+  }, 400);
 }
 
 function enterApp() {
   const user = getCurrentUser();
   if (!user) return;
-  showEnterSplash(); // 先盖上欢迎层，再在背后渲染系统
+  showEnterSplash(); // Short first-entry transition only; never blocks interaction.
   document.getElementById('page-login').classList.add('hidden');
   document.getElementById('app-shell').classList.remove('hidden');
   document.getElementById('user-name').textContent = user.name;
@@ -4170,7 +4194,9 @@ async function renderOverview(){
 
   if(asofEl){asofEl.textContent=formatDateTime(new Date(_cacheTimestamp||Date.now()));asofEl.removeAttribute('role');}
 
-  // 7) 图表独立容错：Chart.js 未加载或渲染失败，只影响图表区域
+  // Main metrics are already rendered. Optional chart library never blocks other pages.
+  try{await loadOptionalLibrary('chart');}catch(e){if(active())showChartLoadError();return;}
+  if(!active())return;
   safeRenderChart(function(){ renderTrend30Chart(buildTrend30(records, getDateInputValue('ov-end-date'))); });
   safeRenderChart(function(){ renderStageDonutChart(flowDefs); });
   safeRenderChart(function(){
@@ -4190,6 +4216,9 @@ function ovCard(value,label,icon){
 }
 function ovCardClick(value,label,icon,kind){
   return '<div class="ov-summary-card ov-click-card" onclick="jumpFromOverview(\''+kind+'\')"><div class="ov-card-icon">'+icon+'</div><div class="ov-card-value">'+value+'</div><div class="ov-card-label">'+label+'</div></div>';
+}
+function showChartLoadError(){
+ for(const id of ['chart-trend-30-wrapper','chart-stage-donut-wrapper','chart-reason-top5-wrapper','chart-sku-top10-wrapper']){const el=document.getElementById(id);if(el)el.innerHTML='<div class="empty-state" role="status">'+esc(t('ux.chartUnavailable'))+' <button class="btn btn-secondary btn-sm" onclick="renderOverview()">'+esc(t('ux.retry'))+'</button></div>';}
 }
 function safeRenderChart(fn){
   try{
@@ -7546,7 +7575,7 @@ async function downloadImportTemplate(){
   const fileName=t('importRecord.template.fileName');
   const sheetName=t('importRecord.template.sheetName');
 
-  if(typeof XLSX!=='undefined'){
+  if(await ensureExcel()){
     // SheetJS Community Edition 不支持写入 dataValidation / named ranges，
     // 因此下拉校验和级联依赖通过 Instructions sheet 的参考表来引导用户。
     const ws=XLSX.utils.aoa_to_sheet([headers, example]);
@@ -7613,7 +7642,7 @@ function processImportFile(file){
   reader.onload=async function(e){
     let lines=[];
     if(isXlsx){
-      if(typeof XLSX==='undefined'){ showImportResult('error',t('flash.excel.libraryLoadFailed')); return; }
+      if(!await ensureExcel()){showImportResult('error',t('flash.excel.libraryLoadFailed'));return;}
       const wb=XLSX.read(e.target.result,{type:'array'});
       const firstSheet=wb.Sheets[wb.SheetNames[0]];
       lines=XLSX.utils.sheet_to_json(firstSheet,{header:1,defval:''});
@@ -7880,7 +7909,8 @@ function handleProductImportFile(file){
   }
   document.getElementById('import-file-name').textContent = file.name;
   const reader = new FileReader();
-  reader.onload = function(e){
+  reader.onload = async function(e){
+    if(!await ensureExcel())return;
     try{
       const data = e.target.result;
       let workbook;
@@ -7964,13 +7994,15 @@ async function confirmProductImport(){
 let lastImportErrors = [];
 async function downloadImportErrors(){
   if(!lastImportErrors || lastImportErrors.length === 0) return;
+  if(!await ensureExcel())return;
   const ws = XLSX.utils.aoa_to_sheet([['行号','失败原因'], ...lastImportErrors.map(e => [e.row, e.reason])]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, '失败明细');
   XLSX.writeFile(wb, '商品导入失败明细.xlsx');
 }
 
-function downloadProductTemplate(){
+async function downloadProductTemplate(){
+  if(!await ensureExcel())return;
   const headers = ['SKU编码','商品名称','品牌','型号','品类','国家','EAN编码','状态','价格'];
   const sample = [
     ['IPHONE15-PRO-128','iPhone 15 Pro','Apple','iPhone 15 Pro','智能手机','中国','195949015726','active',''],
@@ -7983,6 +8015,7 @@ function downloadProductTemplate(){
 }
 
 async function exportProducts(){
+  if(!await ensureExcel())return;
   const products = await getProducts();
   const search=(document.getElementById('prod-search').value||'').toLowerCase();
   const brandF=document.getElementById('prod-brand-filter').value;
@@ -8007,6 +8040,7 @@ async function exportProducts(){
 // ==================== AFTERSALES EXPORT ====================
 async function exportAftersalesExcel(){
   if(!requirePermission('record_export')) return;
+  if(!await ensureExcel()||!requirePermission('record_export'))return;
   const records = await getRecords();
 
   // 获取筛选条件
@@ -8937,9 +8971,9 @@ async function deleteRole(roleId){
 }
 
 // ==================== EXCEL IMPORT ====================
-function downloadTemplate(){
+async function downloadTemplate(){
   if(!requirePermission('sales_import')) return;
-  if(typeof XLSX==='undefined'){ showFlash(t('flash.excel.libraryLoadFailed'),'danger'); return; }
+  if(!await ensureExcel()||!requirePermission('sales_import'))return;
   const wsData=[['品牌','月份','线上出货量','线上销量','线下出货量','线下销量']];
   wsData.push(['Apple','2026-01',5000,4800,3000,2900]);
   wsData.push(['华为','2026-01',4000,3900,2500,2400]);
@@ -8952,11 +8986,11 @@ function downloadTemplate(){
   showFlash(t('flash.excel.templateDownloaded'),'success');
 }
 
-function importSalesData(event){
+async function importSalesData(event){
   if(!requirePermission('sales_import')) return;
   const file=event.target.files[0];
   if(!file) return;
-  if(typeof XLSX==='undefined'){ showFlash(t('flash.excel.libraryLoadFailed'),'danger'); return; }
+  if(!await ensureExcel()||!requirePermission('sales_import'))return;
   const reader=new FileReader();
   reader.onload=async function(e){
     try{
@@ -9026,8 +9060,7 @@ function resolveColumns(headers){
   const langSelect = document.getElementById('lang-select');
   if (langSelect) langSelect.value = window.__i18n.getLocale();
 
-  await runMigration();
-  await initDefaultData();
+  // Production initialization and role provisioning belong to the server. Never seed sample data or migrate users from a browser startup.
   setupPasteHandler();
 
   // 解析 URL 参数（飞书 OAuth 回调等）
