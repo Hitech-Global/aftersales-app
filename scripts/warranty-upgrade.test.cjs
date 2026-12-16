@@ -1,0 +1,56 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {buildUpgrade,advanceUpgrade,minor}=require('../warranty-upgrade');
+const now='2026-12-16T08:00:00.000Z';
+const operator={id:'operator',edit:true,finance:false},finance={id:'finance',edit:false,finance:true};
+const data={original_unit_price:'653400',replacement_unit_price:'996900',customer_confirmation:'ORDER-001: customer accepted',original_disposition:'returned'};
+function item(type='warranty_upgrade_topup',country='ID',input=data,qty=1){
+  const i={sku_code:'G831',quantity:qty,process_progress:'pending'};
+  i.resolution={type,status:'approved',execution_status:'not_started',upgrade:buildUpgrade(type,input,i,country,'G821')};
+  return i;
+}
+const collect={amount:'343500',reference:'TX-001',received_date:'2026-12-15'};
+const complete={outbound_reference:'BS-OUT-001',outbound_date:'2026-12-15',original_disposition:'returned',original_reference:'RETURN-001'};
+const code=(fn,c)=>assert.throws(fn,e=>e.code===c);
+test('ID example: due equals 343500, original SKU and exact quantity retained',()=>{const u=item().resolution.upgrade;assert.equal(u.due_minor,343500);assert.equal(u.original_unit_minor,653400);assert.equal(u.replacement_sku,'G821');assert.equal(u.currency,'IDR');assert.equal(u.quantity,1);});
+test('quantity multiplier, free upgrade, country-specific minor units',()=>{assert.equal(item(undefined,'ID',data,3).resolution.upgrade.due_minor,1030500);assert.equal(item('warranty_upgrade').resolution.upgrade.due_minor,0);for(const country of ['MY','TH','SG']){const u=item(undefined,country,{...data,original_unit_price:'10.10',replacement_unit_price:'15.75'},2).resolution.upgrade;assert.equal(u.due_minor,1130);assert.equal(u.decimals,2);}});
+test('invalid precision, negative, exponential, unsafe and blank amounts are rejected',()=>{for(const x of ['1.1','-1','1e4','9007199254740992','','NaN','1.00'])code(()=>minor(x,0),'UPGRADE_INVALID_AMOUNT');assert.equal(minor('10.01',2),1001);code(()=>minor('10.001',2),'UPGRADE_INVALID_AMOUNT');});
+test('invalid prices, same SKU, quantity, country, confirmation and disposition rejected',()=>{code(()=>item(undefined,'ID',{...data,replacement_unit_price:'653400'}),'UPGRADE_PRICE_NOT_HIGHER');code(()=>buildUpgrade('warranty_upgrade_topup',data,{sku_code:'G831',quantity:1},'ID','g831'),'UPGRADE_SAME_SKU');code(()=>item(undefined,'ID',data,0),'UPGRADE_INVALID_QUANTITY');code(()=>item(undefined,'XX'),'UPGRADE_INVALID_COUNTRY');code(()=>item(undefined,'ID',{...data,customer_confirmation:''}),'UPGRADE_REQUIRED_FIELD');code(()=>item(undefined,'ID',{...data,original_disposition:''}),'UPGRADE_DISPOSITION_REQUIRED');});
+test('cannot complete before payment, cannot collect without finance permission or exact amount',()=>{const i=item();code(()=>advanceUpgrade(i,'complete',complete,operator,now),'UPGRADE_PAYMENT_REQUIRED');code(()=>advanceUpgrade(i,'collect',collect,operator,now),'UPGRADE_FORBIDDEN');code(()=>advanceUpgrade(i,'collect',{...collect,amount:'343499'},finance,now),'UPGRADE_AMOUNT_MISMATCH');code(()=>advanceUpgrade(i,'collect',{...collect,reference:''},finance,now),'UPGRADE_REQUIRED_FIELD');assert.equal(i.resolution.upgrade.payment,null);});
+test('exact collection + dispatch closes case; actor/timestamp/audit retained; duplicate actions blocked',()=>{const i=item();advanceUpgrade(i,'collect',collect,finance,now);assert.equal(i.process_progress,'processing');assert.equal(i.resolution.upgrade.payment.confirmed_by,'finance');code(()=>advanceUpgrade(i,'collect',collect,finance,now),'UPGRADE_INVALID_STATE');code(()=>advanceUpgrade(i,'complete',complete,finance,now),'UPGRADE_FORBIDDEN');code(()=>advanceUpgrade(i,'complete',{...complete,original_disposition:'waived'},operator,now),'UPGRADE_DISPOSITION_REQUIRED');code(()=>advanceUpgrade(i,'complete',{...complete,outbound_reference:''},operator,now),'UPGRADE_REQUIRED_FIELD');advanceUpgrade(i,'complete',complete,operator,now);assert.equal(i.process_progress,'completed');assert.equal(i.resolution.execution_status,'completed');assert.equal(i.resolution.upgrade.stock.confirmed_by,'operator');assert.equal(i.resolution.execution_history.length,2);code(()=>advanceUpgrade(i,'complete',complete,operator,now),'UPGRADE_INVALID_STATE');});
+test('free upgrade needs dispatch but cannot collect; approved waiver is preserved',()=>{const i=item('warranty_upgrade','ID',{...data,original_disposition:'waived'});code(()=>advanceUpgrade(i,'collect',collect,finance,now),'UPGRADE_INVALID_STATE');code(()=>advanceUpgrade(i,'complete',complete,operator,now),'UPGRADE_DISPOSITION_REQUIRED');advanceUpgrade(i,'complete',{...complete,original_disposition:'waived'},operator,now);assert.equal(i.resolution.upgrade.stock.original_disposition,'waived');});
+test('pending/rejected/complete resolution cannot collect or execute',()=>{for(const status of ['pending','rejected']){const i=item();i.resolution.status=status;code(()=>advanceUpgrade(i,'collect',collect,finance,now),'UPGRADE_INVALID_STATE');code(()=>advanceUpgrade(i,'complete',complete,operator,now),'UPGRADE_INVALID_STATE');}});
+test('all inline JS parses; new locale keys are aligned with permission label and description',()=>{const root=path.join(__dirname,'..');const html=fs.readFileSync(path.join(root,'index.html'),'utf8');for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))if(m[1].trim())new vm.Script(m[1]);const locales=['zh-CN','en-US','id-ID'].map(l=>JSON.parse(fs.readFileSync(path.join(root,'locales',l+'.json'),'utf8')));const flatten=(o,p='')=>Object.entries(o).flatMap(([k,v])=>typeof v==='object'&&v?flatten(v,p+k+'.'):[p+k]).sort();for(const d of locales){assert.deepEqual(flatten(d.upgrade),flatten(locales[0].upgrade));assert.ok(d.perm.resolutionFinanceConfirm.label);assert.ok(d.perm.resolutionFinanceConfirm.desc);assert.ok(d.resolutionType.warranty_upgrade);assert.ok(d.resolutionType.warranty_upgrade_topup);}});
+
+test('actual dates are validated in country timezone; invalid and future dates rejected',()=>{
+ const {businessDate}=require('../warranty-upgrade');
+ assert.equal(businessDate('2026-12-17','SG','2026-12-16T16:00:01Z'),'2026-12-17');
+ code(()=>businessDate('2026-12-17','ID','2026-12-16T16:00:01Z'),'UPGRADE_INVALID_DATE');
+ for(const d of ['2026-02-30','2026-13-01','bad',''])code(()=>businessDate(d,'ID',now),'UPGRADE_INVALID_DATE');
+ const i=item();code(()=>advanceUpgrade(i,'collect',{...collect,received_date:'2026-12-17'},finance,now),'UPGRADE_INVALID_DATE');assert.equal(i.resolution.upgrade.payment,null);
+ advanceUpgrade(i,'collect',collect,finance,now);assert.equal(i.resolution.upgrade.payment.received_date,'2026-12-15');code(()=>advanceUpgrade(i,'complete',{...complete,outbound_date:'2026-12-17'},operator,now),'UPGRADE_INVALID_DATE');assert.equal(i.resolution.upgrade.stock,null);
+});
+test('read-only record viewers and CC recipients see case state without prices or bank references',()=>{
+ const {redactRecord}=require('../warranty-upgrade');
+ const i=item();i.resolution.approvers=[{approver_id:'approver',permission:'approval_level1'}];i.resolution.previous_attempts=[{upgrade:{due_minor:343500}}];i.resolution.remark='private';i.resolution.attachments=[{name:'private'}];
+ advanceUpgrade(i,'collect',collect,finance,now);const record={id:'test',items:[i,{sku_code:'NORMAL'}]};
+ const viewer=redactRecord(record,{id:'v',permissions:['record_view']});const r=viewer.items[0].resolution;
+ assert.equal(r.upgrade.redacted,true);assert.equal(r.upgrade.requires_payment,true);assert.equal(r.upgrade.payment_confirmed,true);assert.equal(r.upgrade.due_minor,undefined);assert.equal(r.upgrade.payment,undefined);assert.equal(r.previous_attempts,undefined);assert.equal(r.attachments,undefined);
+ assert.equal(viewer.items[1].sku_code,'NORMAL');assert.equal(record.items[0].resolution.upgrade.payment.reference,'TX-001');
+ for(const a of [{id:'op',permissions:['record_edit']},{id:'fin',permissions:['resolution_finance_confirm']},{id:'approver',permissions:['approval_level1']},{id:'admin',role:'role_admin',permissions:[]}])assert.equal(redactRecord(record,a).items[0].resolution.upgrade.due_minor,343500);
+});
+
+test('erroneous payment confirmation reversal preserves audit and rejects stale or unauthorized action',()=>{
+ const i=item();advanceUpgrade(i,'collect',collect,finance,now);
+ const revoke={expected_payment_reference:'TX-001',expected_payment_confirmed_at:now,reason:'Wrong bank reference'};
+ code(()=>advanceUpgrade(i,'reverse_payment',revoke,operator,now),'UPGRADE_FORBIDDEN');
+ code(()=>advanceUpgrade(i,'reverse_payment',{...revoke,expected_payment_reference:'STALE'},finance,now),'UPGRADE_INVALID_STATE');
+ code(()=>advanceUpgrade(i,'reverse_payment',{...revoke,reason:''},finance,now),'UPGRADE_REQUIRED_FIELD');
+ advanceUpgrade(i,'reverse_payment',revoke,finance,'2026-12-16T08:01:00Z');
+ assert.equal(i.resolution.upgrade.payment,null);assert.equal(i.resolution.upgrade.payment_history[0].payment.reference,'TX-001');assert.equal(i.resolution.upgrade.payment_history[0].reason,'Wrong bank reference');
+ code(()=>advanceUpgrade(i,'complete',complete,operator,now),'UPGRADE_PAYMENT_REQUIRED');
+ advanceUpgrade(i,'collect',{...collect,reference:'TX-002'},finance,'2026-12-16T08:02:00Z');
+ code(()=>advanceUpgrade(i,'reverse_payment',revoke,finance,now),'UPGRADE_INVALID_STATE');
+ advanceUpgrade(i,'complete',complete,operator,now);
+ code(()=>advanceUpgrade(i,'reverse_payment',{...revoke,expected_payment_reference:'TX-002',expected_payment_confirmed_at:'2026-12-16T08:02:00Z'},finance,now),'UPGRADE_INVALID_STATE');
+});

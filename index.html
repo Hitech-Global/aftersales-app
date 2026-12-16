@@ -1663,7 +1663,22 @@ html[data-theme="dark"]{color-scheme:dark}
         </div>
 
         <!-- 商品管理 -->
-        <div id="page-products" class="page">
+        <div id="page-finance" class="page">
+  <div class="page-header"><h2 data-i18n="upgrade.financeTitle"></h2><button id="upgrade-finance-export" class="btn btn-secondary hidden" onclick="exportUpgradeFinance()" data-i18n="upgrade.export"></button></div>
+  <div class="filter-bar">
+    <div class="form-grid">
+      <div class="form-group"><label data-i18n="upgrade.country"></label><select id="upgrade-finance-country" onchange="renderUpgradeFinance()"><option value="" data-i18n="upgrade.all"></option><option>ID</option><option>MY</option><option>TH</option><option>SG</option></select></div>
+      <div class="form-group"><label data-i18n="upgrade.paymentStatus"></label><select id="upgrade-finance-filter" onchange="drawUpgradeFinance()"><option value="" data-i18n="upgrade.all"></option><option value="pending" data-i18n="upgrade.awaitPayment"></option><option value="paid" data-i18n="upgrade.paid"></option><option value="free" data-i18n="upgrade.free"></option></select></div>
+      <div class="form-group"><label data-i18n="upgrade.search"></label><input id="upgrade-finance-search" oninput="drawUpgradeFinance()"></div>
+      <div class="form-group"><label data-i18n="upgrade.dateBasis"></label><select id="upgrade-finance-date-basis" onchange="drawUpgradeFinance()"><option value="approval" data-i18n="upgrade.approvedDate"></option><option value="receipt" data-i18n="upgrade.receivedDate"></option></select></div>
+      <div class="form-group"><label data-i18n="upgrade.startDate"></label><input type="date" id="upgrade-finance-start" onchange="drawUpgradeFinance()"></div>
+      <div class="form-group"><label data-i18n="upgrade.endDate"></label><input type="date" id="upgrade-finance-end" onchange="drawUpgradeFinance()"></div>
+    </div>
+  </div>
+  <div id="upgrade-finance-summary" class="table-section" style="padding:12px"></div>
+  <div id="upgrade-finance-table" class="table-section"></div>
+</div>
+<div id="page-products" class="page">
           <div class="page-header">
             <h2 data-i18n="products.title"></h2>
             <div style="display:flex;gap:10px;align-items:center">
@@ -1936,6 +1951,11 @@ html[data-theme="dark"]{color-scheme:dark}
   </div>
 </div>
 
+<div id="upgrade-action-modal" class="modal-overlay hidden">
+  <div class="modal"><div class="modal-header"><h3 id="upgrade-action-title"></h3><button class="modal-close" onclick="closeUpgradeAction()">&times;</button></div>
+  <div class="modal-body"><div id="upgrade-action-summary"></div><div class="form-group" id="upgrade-action-fields"></div></div>
+  <div class="modal-footer"><button class="btn btn-secondary" onclick="closeUpgradeAction()" data-i18n="upgrade.cancel"></button><button id="upgrade-action-reject" class="btn btn-secondary hidden" onclick="submitUpgradeAction('reject')" data-i18n="upgrade.reject"></button><button class="btn btn-primary" onclick="submitUpgradeAction()" data-i18n="upgrade.confirm"></button></div></div>
+</div>
 <!-- 批量处理售后明细弹窗 -->
 <div id="batch-process-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeBatchProcessModal()">
   <div class="modal">
@@ -1948,10 +1968,12 @@ html[data-theme="dark"]{color-scheme:dark}
       <div class="form-grid">
         <div class="form-group">
           <label data-i18n="batchProcess.label.resolutionType"></label>
-          <select id="batch-resolution-type">
+          <select id="batch-resolution-type" onchange="toggleUpgradeFields()">
             <option value="customer_replacement" data-i18n="resolutionType.customer_replacement"></option>
             <option value="factory_repair_return_warehouse" data-i18n="resolutionType.factory_repair_return_warehouse"></option>
             <option value="factory_repair_customer_replacement" data-i18n="resolutionType.factory_repair_customer_replacement"></option>
+            <option value="warranty_upgrade" data-i18n="resolutionType.warranty_upgrade"></option>
+            <option value="warranty_upgrade_topup" data-i18n="resolutionType.warranty_upgrade_topup"></option>
           </select>
         </div>
         <div class="form-group">
@@ -1959,6 +1981,17 @@ html[data-theme="dark"]{color-scheme:dark}
           <select id="batch-resolution-flow"></select>
         </div>
         <div class="form-group" id="batch-erp-date-group" style="display:none"></div>
+        <div id="upgrade-fields" class="form-group form-group-full hidden">
+          <div class="form-grid">
+            <div class="form-group"><label data-i18n="upgrade.replacementSku"></label><input id="upgrade-sku" autocomplete="off" list="upgrade-product-options"><datalist id="upgrade-product-options"></datalist></div>
+            <div class="form-group"><label data-i18n="upgrade.originalPrice"></label><input id="upgrade-old-price" inputmode="decimal" oninput="updateUpgradePreview()"></div>
+            <div class="form-group"><label data-i18n="upgrade.replacementPrice"></label><input id="upgrade-new-price" inputmode="decimal" oninput="updateUpgradePreview()"></div>
+            <div class="form-group"><label data-i18n="upgrade.customerConfirmation"></label><input id="upgrade-customer-confirmation"></div>
+            <div class="form-group"><label data-i18n="upgrade.originalDisposition"></label><select id="upgrade-original-disposition"><option value="returned" data-i18n="upgrade.returnRequired"></option><option value="waived" data-i18n="upgrade.waiverRequested"></option></select></div>
+          </div>
+          <p id="upgrade-preview" role="status" style="font-weight:600"></p>
+          <small data-i18n="upgrade.singleItem"></small>
+        </div>
         <div class="form-group form-group-full">
           <label data-i18n="batchProcess.label.remark"></label>
           <textarea id="batch-process-remark" rows="3" data-i18n-placeholder="batchProcess.remarkPlaceholder"></textarea>
@@ -2094,6 +2127,7 @@ const _PERM_CONFIG = [
   {key:'record_view', path:'perm.recordView'},
   {key:'record_create', path:'perm.recordCreate'},
   {key:'record_edit', path:'perm.recordEdit'},
+  {key:'resolution_finance_confirm', path:'perm.resolutionFinanceConfirm'},
   {key:'record_delete', path:'perm.recordDelete'},
   {key:'record_import', path:'perm.recordImport'},
   {key:'record_export', path:'perm.recordExport'},
@@ -2631,7 +2665,8 @@ async function saveRecordAsync(record) {
 async function deleteRecordAsync(id) {
   _recordsCache = null;
   if (await checkDbAvailable()) {
-    await fetch(`/api/records/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+    const resp=await fetch(`/api/records/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+    if(!resp.ok){const data=await resp.json().catch(()=>({}));throw Error(upgradeError(data.error)||('HTTP '+resp.status));}
     return;
   }
   const records = await getRecordsAsync();
@@ -2765,7 +2800,7 @@ function hasPermission(perm){
   if(!user) return false;
   const role=getUserRole(user);
   if(!role) return false;
-  return normalizePermissions(role.permissions).includes(perm);
+  return (perm==='resolution_finance_confirm'&&role.id==='role_admin') || normalizePermissions(role.permissions).includes(perm);
 }
 
 function requirePermission(perm){
@@ -2776,6 +2811,7 @@ const PAGE_PERMISSIONS = {
   overview: 'record_view',
   list: 'record_view',
   detail: 'record_view',
+  finance: 'record_view',
   products: 'product_view',
   approval: ['approval_level1', 'approval_level2', 'approval_level3', 'record_view'],
   users: 'user_manage',
@@ -2785,6 +2821,7 @@ const PAGE_PERMISSIONS = {
   'customers': 'system_config'
 };
 function canAccessPage(page, recordId){
+  if(page==='finance')return hasPermission('record_view')&&hasPermission('resolution_finance_confirm');
   // 详情页：有 record_view 可直接访问；CC 抄送用户（无 record_view）可只读访问其被抄送的记录
   if(page==='detail'){
     // 有 record_view 可直接访问；CC 抄送用户（无 record_view）可进入详情页，
@@ -2804,7 +2841,7 @@ function getDefaultAccessiblePage(){
 // ==================== UTILITIES ====================
 const PROCESS_TYPE_VALUES = ['erp','color_box','parts','rma','scrap'];
 const PROCESS_PROGRESS_VALUES = ['pending','processing','completed'];
-const RESOLUTION_TYPE_VALUES = ['customer_replacement','factory_repair_return_warehouse','factory_repair_customer_replacement'];
+const RESOLUTION_TYPE_VALUES = ['customer_replacement','factory_repair_return_warehouse','factory_repair_customer_replacement','warranty_upgrade','warranty_upgrade_topup'];
 const RESOLUTION_TYPE_LABELS = {
   customer_replacement: '客户换新',
   factory_repair_return_warehouse: '返厂维修后回仓入库',
@@ -2828,7 +2865,7 @@ function canApproveResolution(item){
 }
 function resolutionExecutionAction(item){
   const r=getItemResolution(item);
-  if(!r||r.status!=='approved') return '';
+  if(!r||r.status!=='approved'||isUpgradeType(r.type)) return '';
   if(r.execution_status==='in_progress') return 'complete';
   if(r.execution_status==='completed') return '';
   return 'start';
@@ -3729,6 +3766,7 @@ function renderSidebar(){
     {id:'aftersales', title:t('nav.group.aftersales'), items:[
       {id:'overview', icon:ICON.overview, label:t('nav.overview'), perm:'record_view'},
       {id:'list', icon:ICON.list, label:t('nav.list'), perm:'record_view'},
+      ...(hasPermission('record_view')&&hasPermission('resolution_finance_confirm')?[{id:'finance',icon:ICON.overview,label:t('upgrade.financeTitle'),perm:'resolution_finance_confirm'}]:[]),
     ]},
     {id:'approval', title:t('nav.group.approval'), items:[
       {id:'approval', icon:ICON.approval, label:t('nav.approval'), perm:['approval_level1','approval_level2','approval_level3','record_view']},
@@ -3810,7 +3848,7 @@ function showPage(page, recordId=null){
   }
   setSidebarActive(page);
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  const titles={overview:t('page.title.overview'), list:t('page.title.list'), detail:t('page.title.detail'), products:t('page.title.products'), approval:t('page.title.approval'), users:t('page.title.users'), roles:t('page.title.roles'), 'approval-flows':t('page.title.approvalFlows'), 'dictionaries':t('page.title.dictionaries'), 'customers':t('page.title.customers')};
+  const titles={overview:t('page.title.overview'), list:t('page.title.list'), finance:t('upgrade.financeTitle'), detail:t('page.title.detail'), products:t('page.title.products'), approval:t('page.title.approval'), users:t('page.title.users'), roles:t('page.title.roles'), 'approval-flows':t('page.title.approvalFlows'), 'dictionaries':t('page.title.dictionaries'), 'customers':t('page.title.customers')};
   document.getElementById('topbar-title').textContent=titles[page]||page;
 
   if(page==='overview'){ document.getElementById('page-overview').classList.add('active'); initOverview(); }
@@ -3819,6 +3857,7 @@ function showPage(page, recordId=null){
     document.getElementById('page-detail').classList.add('active');
     currentDetailId=recordId; renderDetail(recordId);
   }
+  else if(page==='finance'){ document.getElementById('page-finance').classList.add('active'); renderUpgradeFinance(); }
   else if(page==='products'){ document.getElementById('page-products').classList.add('active'); renderProducts(); }
   else if(page==='approval'){ document.getElementById('page-approval').classList.add('active'); renderApproval(); }
   else if(page==='users'){ document.getElementById('page-users').classList.add('active'); renderUsers(); }
@@ -4363,6 +4402,7 @@ function isTodoRecord(r){
   return (r.items||[]).some(it=>{
     if(canApproveResolution(it)) return true;
     if(r.status==='审批通过'&&isPendingProcessItem(it)&&canSubmitResolution(it)&&hasPermission('record_edit')) return true;
+    if(upgradeAction(it)) return true;
     if(resolutionExecutionAction(it)&&hasPermission('record_edit')) return true;
     return false;
   });
@@ -4408,6 +4448,8 @@ function renderQuickFilterBar(counts){
 function getNextActionForItem(record,item){
   if(canApproveRecord(record)||canApproveResolution(item)) return {key:'approval',label:t('list.nextAction.goApproval')};
   if(record?.status==='审批通过'&&isPendingProcessItem(item)&&canSubmitResolution(item)&&hasPermission('record_edit')) return {key:'resolution',label:t('list.nextAction.submitResolution')};
+  const ur=getItemResolution(item);
+  if(isUpgradeType(ur?.type)&&ur.status==='approved'&&ur.execution_status!=='completed') return {key:'process',label:t(ur.upgrade&&upgradeNeedsPayment(ur.upgrade)?'upgrade.awaitPayment':'upgrade.awaitOutbound')};
   if(resolutionExecutionAction(item)&&hasPermission('record_edit')) return {key:'process',label:t('list.nextAction.executeProcess')};
   if(isPendingRmaItem(item)) return {key:'rma',label:t('list.nextAction.pendingRma')};
   if(isPendingProcessItem(item)) return {key:'process',label:t('list.nextAction.pendingProcess')};
@@ -4608,11 +4650,12 @@ async function renderList(){
           const canProcess = r.status==='审批通过' && isPendingProcessItem(it) && canSubmitResolution(it) && hasPermission('record_edit');
           const canResolutionApprove = canApproveResolution(it);
           const execAction = resolutionExecutionAction(it);
+          const upgradeOp = upgradeAction(it);
         html+=`<tr class="row-clickable" onmousedown="onRowMouseDown(event)" onclick="onRowOpenDetail(event,'${escAttr(String(r.id))}')">
           <td class="col-checkbox"><input type="checkbox" class="item-checkbox" data-record-id="${escAttr(String(r.id))}" data-item-index="${idx}" onchange="onItemCheckboxChange()"></td>
           <td class="cell-id">${r.id}</td>
           <td><span class="status-badge">${esc(tApprovalStatus(r.status || r.approval_status || r.approvalStatus)) || t('approvalStatusDisplay.pending')}</span></td>
-          <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderResolutionBadge(it)}</td>
+          <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderResolutionBadge(it)}${renderUpgradeSummary(it)}</td>
           <td>${renderRiskBadge([it], r)}</td>
           <td>${renderNextAction(getNextActionForItem(r,it))}</td>
           <td class="cell-date">${formatDate(r.aftersales_date)}</td>
@@ -4632,6 +4675,7 @@ async function renderList(){
             ...(canApprove?[{text:t('list.action.approve'),icon:ICON_ACTION.check,onclick:`openLegacyApprovalModal('${escAttr(String(r.id))}')`}]:[]),
             ...(canProcess?[{text:t('list.action.process'),icon:ICON_ACTION.process,onclick:`openBatchProcessForItem('${escAttr(String(r.id))}',${idx})`}]:[]),
             ...(canResolutionApprove?[{text:t('resolutionApproval.approveAction'),icon:ICON_ACTION.check,onclick:`approveResolutionItem('${escAttr(String(r.id))}',${idx})`}]:[]),
+            ...(upgradeOp?[{text:t(upgradeOp==='collect'?'upgrade.confirmPayment':'upgrade.confirmOutbound'),icon:ICON_ACTION.process,onclick:`openUpgradeAction('${escAttr(String(r.id))}',${idx},'${upgradeOp}')`}]:[]),
             ...(execAction?[{text:execAction==='start'?t('resolutionApproval.startAction'):t('resolutionApproval.completeAction'),icon:ICON_ACTION.process,onclick:`executeResolutionItem('${escAttr(String(r.id))}',${idx},'${execAction}')`}]:[])
           ])}</td>
         </tr>`;
@@ -4888,6 +4932,117 @@ async function submitBatchProcess(){
 // 处理方案审批：批量操作只提交 resolution_approval，不再绕过审批直接改 process_progress。
 let _resolutionBatchRefs = null;
 let _resolutionFlows = [];
+function isUpgradeType(type){return type==='warranty_upgrade'||type==='warranty_upgrade_topup';}
+function upgradeError(code){if(typeof code!=='string'||!code.startsWith('UPGRADE_'))return code;const msg=t('upgrade.errors.'+code);return msg.startsWith('upgrade.errors.')?t('upgrade.failed'):msg;}
+function upgradeMoney(n,u){return u.currency+' '+(n/10**u.decimals).toLocaleString(undefined,{minimumFractionDigits:u.decimals,maximumFractionDigits:u.decimals});}
+function upgradeNeedsPayment(u){return u.redacted?u.requires_payment&&!u.payment_confirmed:u.due_minor>0&&!u.payment;}
+function upgradeLocalDay(now,country){const zones={ID:'Asia/Jakarta',MY:'Asia/Kuala_Lumpur',TH:'Asia/Bangkok',SG:'Asia/Singapore'};const p=new Intl.DateTimeFormat('en-CA',{timeZone:zones[country]||'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(now));const get=k=>p.find(x=>x.type===k).value;return get('year')+'-'+get('month')+'-'+get('day');}
+function upgradeAction(item){
+  const r=getItemResolution(item),u=r?.upgrade;
+  if(!isUpgradeType(r?.type)||!u||u.redacted||r.status!=='approved'||r.execution_status==='completed')return '';
+  if(u.due_minor>0&&!u.payment)return hasPermission('resolution_finance_confirm')?'collect':'';
+  return hasPermission('record_edit')?'complete':'';
+}
+function canReverseUpgradePayment(item){const r=getItemResolution(item);return !!(isUpgradeType(r?.type)&&r.status==='approved'&&r.execution_status!=='completed'&&r.upgrade?.payment&&!r.upgrade?.stock&&hasPermission('resolution_finance_confirm'));}
+function renderUpgradeSummary(item){
+  const r=getItemResolution(item),u=r?.upgrade;if(!isUpgradeType(r?.type)||!u)return '';
+  return '<div style="font-size:12px;white-space:normal;margin-top:4px">'+esc(tResolutionType(r.type))+' · '+esc(u.original_sku)+' → '+esc(u.replacement_sku)+(u.redacted?'':' · '+esc(upgradeMoney(u.due_minor,u)))+'<br>'+esc(r.execution_status==='completed'?t('upgrade.closed'):r.status==='approved'?(upgradeNeedsPayment(u)?t('upgrade.awaitPayment'):t('upgrade.awaitOutbound')):(u.redacted?tResolutionType(r.type):t('upgrade.customerConfirmation')+': '+u.customer_confirmation))+(u.payment?'<br>'+esc(t('upgrade.paymentReference')+': '+u.payment.reference):'')+(u.stock?'<br>'+esc(t('upgrade.outboundReference')+': '+u.stock.outbound_reference):'')+(u.payment_history?.length?'<br>'+esc(t('upgrade.reverseCount')+': '+u.payment_history.length):'')+'</div>';
+}
+function updateUpgradePreview(){
+  const refs=window._resolutionBatchRefs||[],ref=refs[0],el=document.getElementById('upgrade-preview');
+  if(!ref||!el)return;
+  const c={ID:['IDR',0],MY:['MYR',2],TH:['THB',2],SG:['SGD',2]}[ref.record.country||'ID'];if(!c)return;
+  const old=document.getElementById('upgrade-old-price').value.trim(),next=document.getElementById('upgrade-new-price').value.trim(),qty=Number(ref.item.quantity);
+  const due=document.getElementById('batch-resolution-type').value==='warranty_upgrade'?0:(Number(next)-Number(old))*qty;
+  el.textContent=ref.item.sku_code+' × '+qty+' · '+t('upgrade.due')+': '+(old&&next&&Number.isFinite(due)?c[0]+' '+due.toFixed(c[1]):'—');
+}
+function toggleUpgradeFields(){
+  const type=document.getElementById('batch-resolution-type').value,active=isUpgradeType(type);
+  document.getElementById('upgrade-fields').classList.toggle('hidden',!active);
+  if(!active)return;
+  updateUpgradePreview();
+  getProducts().then(products=>{if(!isUpgradeType(document.getElementById('batch-resolution-type').value))return;
+    document.getElementById('upgrade-product-options').innerHTML=(products||[]).filter(p=>p.status==='active').map(p=>'<option value="'+escAttr(p.sku_code)+'"></option>').join('');
+  }).catch(()=>{});
+}
+let upgradeFinanceRows=[],upgradeFinanceFiltered=[],upgradeFinanceSeq=0,upgradeFinanceCountry='';
+async function renderUpgradeFinance(){
+  const seq=++upgradeFinanceSeq,country=document.getElementById('upgrade-finance-country').value;
+  const table=document.getElementById('upgrade-finance-table'),summary=document.getElementById('upgrade-finance-summary');
+  table.textContent=t('upgrade.loading');summary.textContent='';upgradeFinanceCountry='!';upgradeFinanceFiltered=[];document.getElementById('upgrade-finance-export').classList.add('hidden');
+  try{
+    const resp=await fetch('/api/upgrade-finance'+(country?'?country='+encodeURIComponent(country):''),{headers:getAuthHeaders()});
+    if(!resp.ok){const d=await resp.json().catch(()=>({}));throw Error(upgradeError(d.error)||t('upgrade.failed'));}
+    const rows=await resp.json();if(seq!==upgradeFinanceSeq)return;
+    upgradeFinanceRows=Array.isArray(rows)?rows:[];upgradeFinanceCountry=country;drawUpgradeFinance();
+  }catch(e){if(seq!==upgradeFinanceSeq)return;upgradeFinanceRows=[];upgradeFinanceCountry='!';table.textContent=e.message||t('upgrade.failed');}
+}
+function drawUpgradeFinance(){
+  if(upgradeFinanceCountry!==document.getElementById('upgrade-finance-country').value)return;
+  const table=document.getElementById('upgrade-finance-table'),summary=document.getElementById('upgrade-finance-summary');
+  const filter=document.getElementById('upgrade-finance-filter').value,search=document.getElementById('upgrade-finance-search').value.trim().toLowerCase();
+  const paymentStatus=u=>u.due_minor===0?'free':u.payment?'paid':'pending';
+  const dateBasis=document.getElementById('upgrade-finance-date-basis').value,start=document.getElementById('upgrade-finance-start').value,end=document.getElementById('upgrade-finance-end').value;
+  const rows=upgradeFinanceRows.filter(r=>{const u=r.resolution?.upgrade;if(!u)return false;
+    const d=dateBasis==='receipt'?u.payment?.received_date:r.resolution.approved_at?upgradeLocalDay(r.resolution.approved_at,u.country):'';
+    return (!(start||end)||(d&&(!start||d>=start)&&(!end||d<=end)))&&(!filter||paymentStatus(u)===filter)&&(!search||[r.record_id,r.brand,u.original_sku,u.replacement_sku,u.payment?.reference].join(' ').toLowerCase().includes(search));});
+  upgradeFinanceFiltered=rows;
+  document.getElementById('upgrade-finance-export').classList.toggle('hidden',!hasPermission('record_export')||!rows.length);
+  const totals=new Map();
+  rows.forEach(r=>{const u=r.resolution.upgrade,k=u.country+':'+u.currency;const a=totals.get(k)||{u,due:0,paid:0};a.due+=u.due_minor;a.paid+=u.payment?.amount_minor||0;totals.set(k,a);});
+  summary.innerHTML=[...totals.values()].map(a=>'<div style="padding:6px 0"><strong>'+esc(a.u.country+' · '+a.u.currency)+'</strong> · '+esc(t('upgrade.due')+': '+upgradeMoney(a.due,a.u))+' · '+esc(t('upgrade.paid')+': '+upgradeMoney(a.paid,a.u))+' · '+esc(t('upgrade.outstanding')+': '+upgradeMoney(a.due-a.paid,a.u))+'</div>').join('')||esc(t('upgrade.noCases'));
+  const headings=['list.col.id','upgrade.country','list.col.sku','upgrade.replacementSku','list.col.qty','upgrade.due','upgrade.amount','upgrade.paymentStatus','upgrade.paymentReference','upgrade.receivedDate','upgrade.paymentDate','upgrade.confirmedBy','list.col.actions'];
+  let h='<div class="table-container"><table class="data-table"><thead><tr>'+headings.map(k=>'<th>'+esc(t(k))+'</th>').join('')+'</tr></thead><tbody>';
+  rows.forEach(r=>{const u=r.resolution.upgrade,status=paymentStatus(u),action=upgradeAction({resolution:r.resolution}),id=escAttr(String(r.record_id)),ix=Number(r.item_index);
+    h+='<tr><td>'+esc(r.record_id)+'</td><td>'+esc(r.country)+'</td><td>'+esc(u.original_sku)+'</td><td>'+esc(u.replacement_sku)+'</td><td>'+u.quantity+'</td><td>'+esc(upgradeMoney(u.due_minor,u))+'</td><td>'+esc(upgradeMoney(u.payment?.amount_minor||0,u))+'</td><td>'+esc(t(status==='pending'?'upgrade.awaitPayment':status==='paid'?'upgrade.paid':'upgrade.free'))+'</td><td>'+esc(u.payment?.reference||'-')+'</td><td>'+esc(u.payment?.received_date||'-')+'</td><td>'+esc(u.payment?.confirmed_at?formatDateTime(u.payment.confirmed_at):'-')+'</td><td>'+esc(u.payment?.confirmed_by_name||u.payment?.confirmed_by||'-')+'</td><td><button class="btn btn-secondary btn-sm" onclick="showPage(\'detail\',\''+id+'\')">'+esc(t('list.action.view'))+'</button>'+(action==='collect'?'<button class="btn btn-primary btn-sm" onclick="openUpgradeAction(\''+id+'\','+ix+',\'collect\')">'+esc(t('upgrade.confirmPayment'))+'</button>':'')+(canReverseUpgradePayment({resolution:r.resolution})?'<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction(\''+id+'\','+ix+',\'reverse_payment\')">'+esc(t('upgrade.reversePayment'))+'</button>':'')+'</td></tr>';
+  });
+  table.innerHTML=rows.length?h+'</tbody></table></div>':esc(t('upgrade.noCases'));
+}
+
+function exportUpgradeFinance(){
+  if(!hasPermission('record_export')||!hasPermission('resolution_finance_confirm')||!upgradeFinanceFiltered.length)return;
+  const keys=['list.col.id','upgrade.country','upgrade.currency','list.col.sku','upgrade.replacementSku','list.col.qty','upgrade.due','upgrade.amount','upgrade.outstanding','upgrade.paymentStatus','upgrade.paymentReference','upgrade.receivedDate','upgrade.paymentDate','upgrade.confirmedBy','upgrade.outboundReference','upgrade.outboundDate'];
+  const cell=value=>{let x=String(value??'');if(/^[\s]*[=+@\-]/.test(x)||/^[\t\r\n]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
+  const data=upgradeFinanceFiltered.map(r=>{const u=r.resolution.upgrade,amt=n=>(n/10**u.decimals).toFixed(u.decimals),paid=u.payment?.amount_minor||0;
+    return [r.record_id,u.country,u.currency,u.original_sku,u.replacement_sku,u.quantity,amt(u.due_minor),amt(paid),amt(u.due_minor-paid),t(u.due_minor===0?'upgrade.free':u.payment?'upgrade.paid':'upgrade.awaitPayment'),u.payment?.reference,u.payment?.received_date,u.payment?.confirmed_at,u.payment?.confirmed_by_name||u.payment?.confirmed_by,u.stock?.outbound_reference,u.stock?.outbound_date];});
+  const csv=[keys.map(t),...data].map(row=>row.map(cell).join(',')).join('\r\n'),url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8;'}));
+  const a=document.createElement('a');a.href=url;a.download='aftersales-finance-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+let upgradeContext=null,upgradeBusy=false;
+async function openUpgradeAction(recordId,itemIndex,action){
+  const ledger=document.getElementById('page-finance').classList.contains('active')?upgradeFinanceRows.find(x=>String(x.record_id)===String(recordId)&&Number(x.item_index)===Number(itemIndex)):null;
+  const r=ledger?null:(await getRecords()).find(x=>String(x.id)===String(recordId)),item=ledger?{resolution:ledger.resolution}:r?.items?.[itemIndex],resolution=getItemResolution(item);
+  if(!resolution?.upgrade||resolution.upgrade.redacted)return;
+  if(action==='approve'?!canApproveResolution(item):action==='reverse_payment'?!canReverseUpgradePayment(item):upgradeAction(item)!==action)return;
+  const u=resolution.upgrade;
+  upgradeContext={recordId,itemIndex,action,level:resolution.current_approval_level,resolutionId:resolution.resolution_id,paymentReference:u.payment?.reference,paymentConfirmedAt:u.payment?.confirmed_at};
+  const m=document.getElementById('upgrade-action-modal');
+  document.getElementById('upgrade-action-title').textContent=t(action==='approve'?'upgrade.review':action==='collect'?'upgrade.confirmPayment':action==='reverse_payment'?'upgrade.reversePayment':'upgrade.confirmOutbound');
+  document.getElementById('upgrade-action-summary').innerHTML=renderUpgradeSummary(item)+'<div>'+esc(t('upgrade.originalPrice')+': '+upgradeMoney(u.original_unit_minor,u))+' · '+esc(t('upgrade.replacementPrice')+': '+upgradeMoney(u.replacement_unit_minor,u))+' × '+u.quantity+'</div><div>'+esc(t('upgrade.customerConfirmation')+': '+u.customer_confirmation)+'</div><div>'+esc(t('upgrade.originalDisposition')+': '+t(u.approved_original_disposition==='waived'?'upgrade.waiverRequested':'upgrade.returnRequired'))+'</div>';
+  document.getElementById('upgrade-action-fields').innerHTML=action==='reverse_payment'?'<p style="color:var(--warning)">'+esc(t('upgrade.reverseWarning'))+'</p><label>'+esc(t('upgrade.reverseReason'))+'</label><textarea id="upgrade-action-reverse-reason" rows="3"></textarea>':action==='collect'?'<label>'+esc(t('upgrade.amount'))+'</label><input id="upgrade-action-amount" inputmode="decimal" value="'+escAttr(String(u.due_minor/10**u.decimals))+'"><label>'+esc(t('upgrade.paymentReference'))+'</label><input id="upgrade-action-ref"><label>'+esc(t('upgrade.receivedDate'))+'</label><input id="upgrade-action-date" type="date" value="'+upgradeLocalDay(Date.now(),u.country)+'" max="'+upgradeLocalDay(Date.now(),u.country)+'">':action==='complete'?'<label>'+esc(t('upgrade.outboundReference'))+'</label><input id="upgrade-action-ref"><label>'+esc(t('upgrade.originalDisposition'))+'</label><select id="upgrade-action-disposition"><option value="'+escAttr(u.approved_original_disposition)+'">'+esc(t(u.approved_original_disposition==='waived'?'upgrade.waived':'upgrade.returned'))+'</option></select><label>'+esc(t('upgrade.originalReference'))+'</label><input id="upgrade-action-original"><label>'+esc(t('upgrade.outboundDate'))+'</label><input id="upgrade-action-date" type="date" value="'+upgradeLocalDay(Date.now(),u.country)+'" max="'+upgradeLocalDay(Date.now(),u.country)+'">':'<label>'+esc(t('upgrade.comment'))+'</label><textarea id="upgrade-action-comment" rows="2"></textarea>';
+  document.getElementById('upgrade-action-reject').classList.toggle('hidden',action!=='approve');
+  m.classList.remove('hidden');
+}
+function closeUpgradeAction(){if(upgradeBusy)return;document.getElementById('upgrade-action-modal').classList.add('hidden');upgradeContext=null;}
+async function submitUpgradeAction(decision='approve'){
+  if(upgradeBusy||!upgradeContext)return;
+  const c=upgradeContext,v=id=>document.getElementById(id)?.value||'';
+  const approving=c.action==='approve';
+  const payload=approving?{item_indexes:[c.itemIndex],action:decision,expected_level:c.level,expected_resolution_id:c.resolutionId,comment:v('upgrade-action-comment')}:{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,action:c.action,amount:v('upgrade-action-amount'),reference:v('upgrade-action-ref'),received_date:v('upgrade-action-date'),outbound_date:v('upgrade-action-date'),outbound_reference:v('upgrade-action-ref'),original_disposition:v('upgrade-action-disposition'),original_reference:v('upgrade-action-original'),reason:v('upgrade-action-reverse-reason'),expected_payment_reference:c.paymentReference,expected_payment_confirmed_at:c.paymentConfirmedAt};
+  upgradeBusy=true;const buttons=document.querySelectorAll('#upgrade-action-modal button');buttons.forEach(b=>b.disabled=true);
+  try{
+    const resp=await fetch('/api/records/'+encodeURIComponent(c.recordId)+(approving?'/resolution-approval':'/upgrade-execution'),{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});
+    const data=await resp.json().catch(()=>({}));if(!resp.ok)throw Error(upgradeError(data.error)||t('upgrade.failed'));
+    _recordsCache=null;_cacheTimestamp=0;upgradeBusy=false;closeUpgradeAction();showFlash(t('upgrade.saved'),'success');
+    if(document.getElementById('page-finance').classList.contains('active'))renderUpgradeFinance();
+    else if(document.getElementById('page-approval').classList.contains('active'))renderApproval();
+    else if(document.getElementById('page-detail').classList.contains('active'))renderDetail(c.recordId);
+    else renderList();
+  }catch(e){showFlash(e.message||t('upgrade.failed'),'danger');}
+  finally{upgradeBusy=false;buttons.forEach(b=>b.disabled=false);}
+}
+
 function openBatchProcessForItem(recordId,itemIndex){ _resolutionBatchRefs=[{recordId:String(recordId),itemIndex:Number(itemIndex)}]; openBatchProcessModal(); }
 function openBatchProcessForRecord(recordId){
   getRecords().then(records=>{
@@ -4913,21 +5068,32 @@ async function openBatchProcessModal(){
   pendingAttachments=[];approvalAttachmentTarget='batch';
   document.getElementById('batch-process-summary').textContent=t('batchProcess.summary',{count:refs.length});
   document.getElementById('batch-resolution-type').value='customer_replacement';
+  ['upgrade-sku','upgrade-old-price','upgrade-new-price','upgrade-customer-confirmation'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('upgrade-original-disposition').value='returned';
   document.getElementById('batch-process-remark').value='';
-  window._resolutionBatchRefs=refs;renderPendingAttachments();
+  window._resolutionBatchRefs=refs;renderPendingAttachments();toggleUpgradeFields();
   document.getElementById('batch-process-modal').classList.remove('hidden');
 }
 function closeBatchProcessModal(){
   document.getElementById('batch-process-modal').classList.add('hidden');
   pendingAttachments=[];approvalAttachmentTarget='modal';_resolutionBatchRefs=null;window._resolutionBatchRefs=null;
 }
+let batchProcessSubmitting=false;
 async function submitBatchProcess(){
+  if(batchProcessSubmitting)return;
   const refs=window._resolutionBatchRefs||[];
   const type=document.getElementById('batch-resolution-type')?.value||'';
   const flowId=document.getElementById('batch-resolution-flow')?.value||'';
   const remark=(document.getElementById('batch-process-remark')?.value||'').trim();
   if(!refs.length){showFlash(t('validation.selectOneItem'),'warning');return;}
   if(!type||!flowId){showFlash(t('resolutionApproval.selectFlowAndType'),'warning');return;}
+  let upgrade;
+  if(isUpgradeType(type)){
+    if(refs.length!==1){showFlash(t('upgrade.singleItem'),'warning');return;}
+    upgrade={replacement_sku:document.getElementById('upgrade-sku').value.trim(),original_unit_price:document.getElementById('upgrade-old-price').value.trim(),replacement_unit_price:document.getElementById('upgrade-new-price').value.trim(),customer_confirmation:document.getElementById('upgrade-customer-confirmation').value.trim(),original_disposition:document.getElementById('upgrade-original-disposition').value};
+    if(Object.values(upgrade).some(v=>!v)){showFlash(t('upgrade.required'),'warning');return;}
+  }
+  batchProcessSubmitting=true;
   try{
     const payload={
       flow_id:flowId,
@@ -4935,17 +5101,21 @@ async function submitBatchProcess(){
         record_id:ref.recordId,
         item_index:ref.itemIndex,
         resolution_type:type,
+        ...(upgrade?{upgrade}:{}),
         remark,
         attachments:(pendingAttachments||[]).map(a=>({name:a.name,url:a.url||''}))
       }))
     };
     const resp=await fetch('/api/records/resolution-approval',{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});
     const data=await resp.json().catch(()=>({}));
-    if(!resp.ok){showFlash(data.error||t('resolutionApproval.submitFailed'),'danger');return;}
+    if(!resp.ok){showFlash(upgradeError(data.error)||t('resolutionApproval.submitFailed'),'danger');return;}
     _recordsCache=null;_cacheTimestamp=0;showFlash(t('resolutionApproval.submitted',{count:refs.length}),'success');closeBatchProcessModal();clearBatchSelection();renderList();
-  }catch(e){showFlash(t('resolutionApproval.submitFailed')+': '+e.message,'danger');}
+  }catch(e){showFlash(t('resolutionApproval.submitFailed')+': '+e.message,'danger');}finally{batchProcessSubmitting=false;}
 }
 async function approveResolutionItem(recordId,itemIndex){
+  const current=(_recordsCache||await getRecords()).find(r=>String(r.id)===String(recordId))?.items?.[itemIndex];
+  const rr=getItemResolution(current);
+  if(isUpgradeType(rr?.type)){openUpgradeAction(recordId,itemIndex,'approve');return;}
   const approve=confirm(t('resolutionApproval.confirmApprove'));
   if(!approve && !confirm(t('resolutionApproval.confirmReject')))return;
   const action=approve?'approve':'reject';
@@ -5213,7 +5383,7 @@ async function renderDetail(id){
             <td>${it.quantity||0}</td>
             <td>${esc(displayReturnReason(it.return_reason)||'-')}</td>
             <td>${renderProcessTypeBadge(itemProcessType(it))}</td>
-            <td>${renderProcessProgressBadge(itemProcessProgress(it))}</td>
+            <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderUpgradeSummary(it)}${upgradeAction(it)?`<button class="btn btn-secondary btn-sm" onclick="openUpgradeAction('${escAttr(String(r.id))}',${i},'${upgradeAction(it)}')">${esc(t(upgradeAction(it)==='collect'?'upgrade.confirmPayment':'upgrade.confirmOutbound'))}</button>`:''}</td>
             <td class="cell-date">${it.return_stockin_date?formatDate(it.return_stockin_date):'-'}</td>
             <td class="cell-wrap">${esc(it.fault_description||'-')}</td>
             <td id="detail-item-atts-${i}" data-item-record="${esc(r.id)}" data-item-index="${i}"></td>
@@ -6583,11 +6753,12 @@ async function renderApproval(){
     pageTasks.forEach(task=>{
       const r=task.record, resolution=getItemResolution(task.item), isResolution=task.type==='resolution';
       const itemText=isResolution?(task.item?.sku_code||t('approval.task.item')):t('approval.task.wholeRecord');
+      const upgradeSummary=isResolution?renderUpgradeSummary(task.item):'';
       const level=isResolution?(resolution?.current_approval_level? t('approval.levelPrefix',{level:resolution.current_approval_level}):'-'):approvalTaskApprover(task);
       const action=isResolution&&task.pending
         ? `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();approveResolutionItem('${escAttr(String(r.id))}',${task.itemIndex})">${t('approval.task.approve')}</button>`
         : `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();showPage('detail','${escAttr(String(r.id))}')">${t('list.action.view')}</button>`;
-      html+=`<tr class="row-clickable" onclick="showPage('detail','${escAttr(String(r.id))}')"><td><span class="ps-badge ${isResolution?'ps-resolution':'ps-approval'}">${isResolution?t('approval.type.resolution'):t('approval.type.return')}</span></td><td class="cell-id">${esc(String(r.id))}</td><td>${esc(itemText)}</td><td>${esc(r.submitter_name||'-')}</td><td>${esc(level)}</td><td class="cell-date">${formatDateTime(task.submittedAt||r.created_at)}</td><td>${esc(approvalTaskStatus(task))}</td><td class="cell-actions">${action}</td></tr>`;
+      html+=`<tr class="row-clickable" onclick="showPage('detail','${escAttr(String(r.id))}')"><td><span class="ps-badge ${isResolution?'ps-resolution':'ps-approval'}">${isResolution?t('approval.type.resolution'):t('approval.type.return')}</span></td><td class="cell-id">${esc(String(r.id))}</td><td>${esc(itemText)}${upgradeSummary}</td><td>${esc(r.submitter_name||'-')}</td><td>${esc(level)}</td><td class="cell-date">${formatDateTime(task.submittedAt||r.created_at)}</td><td>${esc(approvalTaskStatus(task))}</td><td class="cell-actions">${action}</td></tr>`;
     });
     area.innerHTML=html+'</tbody></table></div>';
   }
