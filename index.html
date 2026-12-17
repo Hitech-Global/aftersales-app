@@ -8725,7 +8725,7 @@ function brandReportPhotoEntries(rows,state){
 // Review filtering never changes the selected export rows.
 function brandClaimReviewData(rows){
  const entries=rows.map((x,index)=>({x,index})),missingSN=entries.filter(({x})=>x.it&&!String(x.it.sn_code??'').trim());
- const unclear=entries.filter(({x})=>x.it&&OV_FAULT_EXCLUDED.has(overviewTopic(x.it.fault_description,x.it.return_reason))),groups=new Map();
+ const unclear=entries.filter(({x})=>x.it&&!['packaging','accessory'].includes(brandClaimPurpose(x))&&OV_FAULT_EXCLUDED.has(overviewTopic(x.it.fault_description,x.it.return_reason))),groups=new Map();
  for(const entry of unclear){
   const raw=String(entry.x.it.return_reason??'').trim(),key=normalizeReturnReasonToCode(raw)||raw.normalize('NFKC').toLowerCase();
   if(!groups.has(key))groups.set(key,{label:raw?displayReturnReason(raw):t('list.brandExport.checks.noReason'),entries:[],pcs:0});
@@ -8768,6 +8768,7 @@ function renderBrandClaimPanel(state,rows){
  const k='list.brandExport.',info=brandClaimRows(rows),warning=(key,n)=>'<p class="ex-warning">'+esc(t(k+key,n==null?undefined:{count:ovNum(n)}))+'</p>';
  const messages=(!info.lines.length?warning('noLines'):info.brandCount!==1||info.missingBrand?warning('oneBrand'): '')+(info.unapproved?warning('unapproved',info.unapproved):'')+(info.invalid||rows.length!==info.lines.length?warning('invalid'): '')+(!info.valid&&info.lines.length&&info.brandCount===1&&!info.missingBrand&&!info.unapproved&&!info.invalid&&rows.length===info.lines.length?warning('invalid'):'');
  const lang='<div class="ex-brand-language"><label for="brand-claim-language">'+esc(t(k+'language'))+'</label><select id="brand-claim-language" class="filter-select" onchange="setBrandClaimLanguage(this.value)">'+[['en-US','English'],['zh-CN','中文'],['id-ID','Bahasa Indonesia']].map(([v,n])=>'<option value="'+v+'" '+(state.language===v?'selected':'')+'>'+n+'</option>').join('')+'</select></div>';
+ if(!rows.length)return lang+'<p class="ex-context" role="status">'+esc(t(k+'claimScope.noneSelected'))+'</p>';
  if(!info.valid)return lang+messages+'<p class="ex-context">'+esc(t(k+'eligibility'))+'</p>';
  const checkData=brandClaimReviewData(rows),filtered=brandClaimReviewRows(state,checkData);
  const first=state.previewPage*20,last=Math.min(first+20,filtered.length);
@@ -8831,7 +8832,7 @@ function buildBrandClaimWorkbook(rows,state,bundle){
   const key=JSON.stringify([country,sku,model,topic,purpose]);if(!groups.has(key))groups.set(key,[country,sku,model,fault,0,purposes[purpose]]);groups.get(key)[4]+=qty;
   countries.add(country);models.add(overviewBrandKey(sku));cases.add(str(r.id));if(date)dates.push(date);
  }
- const total=details.reduce((n,r)=>n+r[6],0),summary=[...groups.values()].sort((a,b)=>b[4]-a[4]||a[0].localeCompare(b[0])||a[1].localeCompare(b[1])||a[3].localeCompare(b[3]));
+ const total=details.reduce((n,r)=>n+r[6],0),summary=[...groups.values()].sort((a,b)=>BRAND_CLAIM_GROUPS.findIndex(k=>purposes[k]===a[5])-BRAND_CLAIM_GROUPS.findIndex(k=>purposes[k]===b[5])||b[4]-a[4]||a[0].localeCompare(b[0])||a[1].localeCompare(b[1])||a[3].localeCompare(b[3]));
  if(summary.reduce((n,r)=>n+r[4],0)!==total)throw Error('BRAND_REPORT_TOTAL');
  dates.sort();
  const dateRange=dates.length?dates[0]+(dates[0]===dates.at(-1)?'':' – '+dates.at(-1)):'';
