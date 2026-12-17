@@ -1,0 +1,39 @@
+'use strict';
+const {createPsiCaseContext}=require('./psi-case-context');
+// Optional catalog-only route. No WAC tool, no cost token, no mutation.
+function createPsiCatalogRuntime({express,env=process.env,makeCaller}={}){
+ const disabled=Object.freeze({enabled:false,mount(){}});
+ if(env.PSI_CATALOG_ENABLED!=='1')return disabled;
+ let context;
+ try{
+  const create=makeCaller||require('./psi-mcp-caller').createPsiMcpCaller;
+  const callTool=create({endpoint:env.PSI_CATALOG_MCP_ENDPOINT,token:env.PSI_CATALOG_MCP_TOKEN});
+  context=createPsiCaseContext({locations:[],reader:{readApplicable:async()=>{throw Error('CATALOG_ONLY')}},callTool:req=>{
+   if(req.name!=='get_sku_detail')throw Error('CATALOG_ONLY');
+   return callTool(req);
+  }});
+ }catch(_){return disabled}
+ const router=express.Router();let pending=0;
+ router.use((req,res,next)=>{
+  res.set('Cache-Control','private, no-store');res.set('X-Content-Type-Options','nosniff');
+  if(!req.currentUserId)return res.status(401).json({error:{code:'UNAUTHENTICATED'}});
+  if(!(req.currentUserPermissions||[]).includes('product_view'))return res.status(403).json({error:{code:'FORBIDDEN'}});
+  next();
+ });
+ router.all('/catalog/:sku_code',async(req,res)=>{
+  if(req.method!=='GET'){res.set('Allow','GET');return res.status(405).json({error:{code:'METHOD_NOT_ALLOWED'}})}
+  if(Object.keys(req.query).some(k=>k!=='brand')||typeof req.query.brand!=='string')return res.status(400).json({error:{code:'INVALID_INPUT'}});
+  if(pending>=4){res.set('Retry-After','1');return res.status(503).json({error:{code:'PSI_BUSY'}})}
+  pending++;
+  try{
+   const p=await context.readProduct({sku_code:req.params.sku_code,brand:req.query.brand});
+   return res.json({data:{sku_code:p.sku_code,brand:p.brand,category:p.category,source:p.source,status:p.status}});
+  }catch(e){
+   if(e?.message==='PSI_INVALID_INPUT')return res.status(400).json({error:{code:'INVALID_INPUT'}});
+   return res.status(503).json({error:{code:'PSI_CATALOG_UNAVAILABLE'}});
+  }finally{pending--}
+ });
+ router.use((_req,res)=>res.status(404).json({error:{code:'NOT_FOUND'}}));
+ return Object.freeze({enabled:true,mount(app){app.use('/api/integrations/psi',router)}});
+}
+module.exports={createPsiCatalogRuntime};
