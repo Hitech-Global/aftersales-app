@@ -283,6 +283,22 @@
   },
   "list": {
     "brandExport": {
+      "claimScope": {
+        "noneSelected": "No claim items selected. Choose the categories to include.",
+        "title": "Brand claim scope",
+        "defect": "Product defects",
+        "defectNote": "Functional issues and hardware faults",
+        "packaging": "Packaging replacement",
+        "packagingNote": "Damaged packaging",
+        "accessory": "Accessory replacement",
+        "accessoryNote": "Missing accessories",
+        "resell": "Resellable",
+        "resellNote": "Normally handled internally; include only by exception",
+        "other": "Other returns",
+        "otherNote": "Customer damage, scrap, other or unknown reasons; review manually",
+        "excluded": "Not included: {count} PCS",
+        "note": "Recommended from stored return reasons, not accepted liability. Scope changes require a fresh evidence and data review. Export does not mark claims as submitted."
+      },
       "evidence": {
         "title": "Photo evidence (optional)",
         "load": "Load photos",
@@ -326,6 +342,7 @@
       "consent": "I have reviewed the scope, SN codes and outgoing materials and confirm they are suitable for this brand.",
       "noEvidence": "Attachments are not included in this version. Add reviewed evidence separately before sending if required.",
       "report": {
+        "claimPurpose": "Claim purpose",
         "photo": "Photo",
         "evidenceSheet": "Photo Evidence",
         "photoDisclaimer": "Reported symptoms are not verified defects or accepted claims. Only selected, converted photos are included; other attachments are excluded. Blue columns are for follow-up.",

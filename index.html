@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.63"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.64"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -696,6 +696,12 @@ input[readonly]{background:#f5f6f8;color:var(--text-secondary)}
 #aftersales-export-body .ex-brand-language{display:flex;align-items:center;gap:12px;margin:12px 0;font-size:13px}
 #aftersales-export-body .ex-brand-language label{white-space:nowrap;flex-shrink:0}
 #aftersales-export-body .ex-brand-language select{flex:1;width:auto;min-width:0;max-width:100%;box-sizing:border-box}
+#aftersales-export-body .ex-claim-scope{border:1px solid var(--border);border-radius:10px;padding:12px;margin:12px 0;font-size:13px}
+#aftersales-export-body .ex-claim-group{display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:1px solid var(--border-light);cursor:pointer}
+#aftersales-export-body .ex-claim-group input{accent-color:var(--primary);margin-top:3px}
+#aftersales-export-body .ex-claim-group span{flex:1;min-width:0}
+#aftersales-export-body .ex-claim-group small{display:block;font-size:11px;line-height:1.4;color:var(--text-secondary);margin-top:3px}
+#aftersales-export-body .ex-claim-group strong{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
 #aftersales-export-body .ex-checks{margin:12px 0;border:1px solid var(--border);border-radius:10px;padding:12px;font-size:13px}
 #aftersales-export-body .ex-check-title{font-weight:600;margin-bottom:4px}
 #aftersales-export-body .ex-check-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;font:inherit;color:var(--text-primary);padding:9px 0;background:none;border:0;cursor:pointer}
@@ -1588,7 +1594,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.63 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.64 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -2377,7 +2383,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.63';
+const FRONTEND_VERSION = '3.11.64';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -8526,13 +8532,44 @@ async function openAftersalesExport(){
   const all=listScopedRows(records,brands,scope.filter).filter(x=>matchQuickItem(x.r,x.it,scope.quick)&&(scope.mode==='record'||x.it)).sort((a,b)=>new Date(b.r.created_at)-new Date(a.r.created_at));
   const chosen=all.filter(x=>x.it&&checked.has(aftersalesExportKey(x)));
   if(checked.size!==chosen.length){showAftersalesExportError('list.exportDialog.changed');return;}
-  _aftersalesExportState={scope,cacheTime:_cacheTimestamp,all,chosen,choice:checked.size?'checked':'all',scopeText,kind:'internal',language:'en-US',edits:new Map(),reviewed:false,previewOpen:false,previewPage:0,reviewFilter:'all',checkOpen:false,evidence:null};
+  _aftersalesExportState={scope,cacheTime:_cacheTimestamp,all,chosen,choice:checked.size?'checked':'all',scopeText,kind:'internal',language:'en-US',edits:new Map(),reviewed:false,previewOpen:false,previewPage:0,reviewFilter:'all',checkOpen:false,evidence:null,claimGroups:new Set(['defect','packaging','accessory'])};
   renderAftersalesExport();
  }catch(e){if(seq===_aftersalesExportSeq)showAftersalesExportError('ux.loadFailed');}
 }
 function setAftersalesExportChoice(choice){
  if(!_aftersalesExportState||dialogBusy.has('aftersales-export-modal'))return;
  _aftersalesExportState.choice=choice==='checked'&&_aftersalesExportState.chosen.length?'checked':'all';resetBrandReview();renderAftersalesExport();
+}
+// Claim purpose comes only from the stored return reason, not inferred fault text.
+const BRAND_CLAIM_GROUPS=['defect','packaging','accessory','resell','other'];
+const BRAND_CLAIM_REASON_ALIASES={
+ defect:['functional_issue','hardware_fault','功能异常','硬件故障','functional issue','hardware fault','hardware defect','gangguan fungsi','masalah fungsional','masalah hardware','kerusakan hardware'],
+ packaging:['box_damage','彩盒损坏','damaged packaging','box rusak','kemasan rusak'],
+ accessory:['accessory_missing','配件缺失','missing accessories','aksesori tidak lengkap','aksesori hilang'],
+ resell:['resellable','可二次销售','resellable','bisa dijual kembali','dapat dijual ulang']
+};
+function brandClaimPurpose(row){
+ const raw=String(row.it?.return_reason??'').normalize('NFKC').trim().toLowerCase(),code=String(normalizeReturnReasonToCode(raw)||raw).trim().toLowerCase();
+ if(!row.it)return 'other';
+ return BRAND_CLAIM_GROUPS.find(k=>BRAND_CLAIM_REASON_ALIASES[k]?.includes(code)||BRAND_CLAIM_REASON_ALIASES[k]?.includes(raw))||'other';
+}
+function exportBaseRows(state){return state.choice==='checked'?state.chosen:state.all;}
+function exportEffectiveRows(state){const rows=exportBaseRows(state);return state.kind==='brand'?rows.filter(x=>state.claimGroups.has(brandClaimPurpose(x))):rows;}
+function brandClaimScopeData(state){
+ const groups=new Map(BRAND_CLAIM_GROUPS.map(k=>[k,{key:k,lines:0,pcs:0}]));
+ for(const x of exportBaseRows(state)){const g=groups.get(brandClaimPurpose(x));g.lines++;g.pcs+=listQty(x.it);}
+ return [...groups.values()];
+}
+function toggleBrandClaimGroup(key,checked){
+ const state=_aftersalesExportState;if(!state||state.kind!=='brand'||dialogBusy.has('aftersales-export-modal')||!BRAND_CLAIM_GROUPS.includes(key))return;
+ if(checked)state.claimGroups.add(key);else state.claimGroups.delete(key);
+ resetBrandReview();renderAftersalesExport();
+ document.getElementById('brand-claim-group-'+key)?.focus({preventScroll:true});
+}
+function renderBrandClaimScope(state){
+ const k='list.brandExport.claimScope.',groups=brandClaimScopeData(state),excluded=groups.filter(g=>!state.claimGroups.has(g.key)).reduce((n,g)=>n+g.pcs,0);
+ const choices=groups.filter(g=>g.lines).map(g=>'<label class="ex-claim-group"><input type="checkbox" id="brand-claim-group-'+g.key+'" '+(state.claimGroups.has(g.key)?'checked':'')+' onchange="toggleBrandClaimGroup(\''+g.key+'\',this.checked)"><span>'+esc(t(k+g.key))+'<small>'+esc(t(k+g.key+'Note'))+'</small></span><strong>'+ovNum(g.pcs)+' PCS</strong></label>').join('');
+ return '<section class="ex-claim-scope"><div class="ex-check-title">'+esc(t(k+'title'))+'</div>'+choices+'<p class="ex-context">'+esc(t(k+'excluded',{count:ovNum(excluded)}))+'</p><p class="ex-context">'+esc(t(k+'note'))+'</p></section>';
 }
 function brandClaimRows(rows){
  const lines=rows.filter(x=>x.it),brands=new Set(lines.map(x=>overviewBrandKey(x.brand)).filter(Boolean));
@@ -8550,7 +8587,7 @@ function setBrandClaimLanguage(value){const state=_aftersalesExportState;if(!sta
 function brandClaimDescription(state,x){const value=state.edits.get(aftersalesExportKey(x));return value===undefined?String(x.it.fault_description??''):value;}
 function editBrandClaimDescription(index,value){
  const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;
- const rows=state.choice==='checked'?state.chosen:state.all,x=rows[index];if(!x?.it)return;
+ const rows=exportEffectiveRows(state),x=rows[index];if(!x?.it)return;
  state.edits.set(aftersalesExportKey(x),String(value));state.reviewed=false;
  const cb=document.getElementById('brand-claim-reviewed');if(cb)cb.checked=false;
  const label=document.getElementById('brand-claim-preview-fault-'+index);if(label)label.textContent=t('overview.insights.labels.'+overviewTopic(value,x.it.return_reason));
@@ -8558,17 +8595,17 @@ function editBrandClaimDescription(index,value){
 }
 function updateBrandClaimConfirm(){
  const state=_aftersalesExportState;if(!state)return;
- const rows=state.choice==='checked'?state.chosen:state.all;
+ const rows=exportEffectiveRows(state);
  document.getElementById('aftersales-export-confirm').disabled=state.kind==='brand'?!(brandClaimRows(rows).valid&&state.reviewed&&!state.evidence?.busy):!rows.length;
 }
 function setBrandClaimReviewed(value){const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;state.reviewed=!!value;updateBrandClaimConfirm();}
 function brandClaimPreviewPage(delta){
- const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;const rows=state.choice==='checked'?state.chosen:state.all,review=brandClaimReviewData(rows),filtered=brandClaimReviewRows(state,review);
+ const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;const rows=exportEffectiveRows(state),review=brandClaimReviewData(rows),filtered=brandClaimReviewRows(state,review);
  state.previewPage=Math.max(0,Math.min(Math.ceil(filtered.length/20)-1,state.previewPage+delta));state.previewOpen=true;renderAftersalesExport();
  document.getElementById('brand-claim-review')?.querySelector('summary')?.focus({preventScroll:true});
 }
 const BRAND_PHOTO_LIMIT=30,BRAND_PHOTO_BYTES=24*1024*1024;
-function brandEvidenceRows(state){return state.choice==='checked'?state.chosen:state.all;}
+function brandEvidenceRows(state){return exportEffectiveRows(state);}
 function brandEvidenceRef(x){return {recordId:String(x.r.id),itemIndex:x.idx,sku:String(x.it.sku_code),revision:String(x.r.record_revision??'')};}
 function releaseBrandPhoto(item){if(item?.photo?.url)URL.revokeObjectURL(item.photo.url);if(item)item.photo=null;}
 function disposeBrandEvidence(state){const ev=state?.evidence;if(!ev)return;ev.controller?.abort();for(const p of ev.items||[])releaseBrandPhoto(p);state.evidence=null;}
@@ -8688,7 +8725,7 @@ function brandReportPhotoEntries(rows,state){
 // Review filtering never changes the selected export rows.
 function brandClaimReviewData(rows){
  const entries=rows.map((x,index)=>({x,index})),missingSN=entries.filter(({x})=>x.it&&!String(x.it.sn_code??'').trim());
- const unclear=entries.filter(({x})=>x.it&&OV_FAULT_EXCLUDED.has(overviewTopic(x.it.fault_description,x.it.return_reason))),groups=new Map();
+ const unclear=entries.filter(({x})=>x.it&&!['packaging','accessory'].includes(brandClaimPurpose(x))&&OV_FAULT_EXCLUDED.has(overviewTopic(x.it.fault_description,x.it.return_reason))),groups=new Map();
  for(const entry of unclear){
   const raw=String(entry.x.it.return_reason??'').trim(),key=normalizeReturnReasonToCode(raw)||raw.normalize('NFKC').toLowerCase();
   if(!groups.has(key))groups.set(key,{label:raw?displayReturnReason(raw):t('list.brandExport.checks.noReason'),entries:[],pcs:0});
@@ -8731,6 +8768,7 @@ function renderBrandClaimPanel(state,rows){
  const k='list.brandExport.',info=brandClaimRows(rows),warning=(key,n)=>'<p class="ex-warning">'+esc(t(k+key,n==null?undefined:{count:ovNum(n)}))+'</p>';
  const messages=(!info.lines.length?warning('noLines'):info.brandCount!==1||info.missingBrand?warning('oneBrand'): '')+(info.unapproved?warning('unapproved',info.unapproved):'')+(info.invalid||rows.length!==info.lines.length?warning('invalid'): '')+(!info.valid&&info.lines.length&&info.brandCount===1&&!info.missingBrand&&!info.unapproved&&!info.invalid&&rows.length===info.lines.length?warning('invalid'):'');
  const lang='<div class="ex-brand-language"><label for="brand-claim-language">'+esc(t(k+'language'))+'</label><select id="brand-claim-language" class="filter-select" onchange="setBrandClaimLanguage(this.value)">'+[['en-US','English'],['zh-CN','中文'],['id-ID','Bahasa Indonesia']].map(([v,n])=>'<option value="'+v+'" '+(state.language===v?'selected':'')+'>'+n+'</option>').join('')+'</select></div>';
+ if(!rows.length)return lang+'<p class="ex-context" role="status">'+esc(t(k+'claimScope.noneSelected'))+'</p>';
  if(!info.valid)return lang+messages+'<p class="ex-context">'+esc(t(k+'eligibility'))+'</p>';
  const checkData=brandClaimReviewData(rows),filtered=brandClaimReviewRows(state,checkData);
  const first=state.previewPage*20,last=Math.min(first+20,filtered.length);
@@ -8743,13 +8781,13 @@ function renderBrandClaimPanel(state,rows){
 }
 function renderAftersalesExport(){
  const state=_aftersalesExportState;if(!state)return;
- const {all,chosen,choice,scope,scopeText}=state,rows=choice==='checked'?chosen:all,stats=aftersalesExportStats(rows,scope.mode),key='list.exportDialog.',bk='list.brandExport.';
+ const {all,chosen,choice,scope,scopeText}=state,rows=exportEffectiveRows(state),stats=aftersalesExportStats(rows,state.kind==='brand'?'item':scope.mode),key='list.exportDialog.',bk='list.brandExport.';
  const focused=document.activeElement,focusName=focused?.name,focusValue=focused?.value;
  const metric=(label,value)=>'<div><strong>'+ovNum(value)+'</strong><span>'+esc(t(key+label))+'</span></div>';
  const option=(value,label,n,unit)=>'<label><input type="radio" name="export-scope" value="'+value+'" '+(choice===value?'checked':'')+' onchange="setAftersalesExportChoice(this.value)"><span>'+esc(t(key+label))+' · '+ovNum(n)+' '+esc(t(key+unit))+'</span></label>';
  const type=(v,label,note)=>'<label><input type="radio" name="export-kind" value="'+v+'" '+(state.kind===v?'checked':'')+' onchange="setAftersalesExportKind(this.value)"><span><strong>'+esc(t(bk+label))+'</strong><small>'+esc(t(bk+note))+'</small></span></label>';
  const types='<div class="ex-types">'+type('internal','internal','internalNote')+type('brand','brand','brandNote')+'</div>';
- document.getElementById('aftersales-export-body').innerHTML=types+'<p class="ex-kind">'+esc(state.kind==='brand'?t(bk+'detailNote'):t(key+(scope.mode==='item'?'detailNote':'caseNote')))+'</p><div class="ex-options">'+(chosen.length?option('all','allFiltered',scope.mode==='item'?all.length:groupListRows(all).length,scope.mode==='item'?'lines':'cases')+option('checked','checkedOnly',chosen.length,'lines'):'<p class="ex-context">'+esc(t(key+'allFiltered'))+'</p>')+'</div><div class="ex-metrics" aria-live="polite">'+metric('cases',stats.cases)+metric('lines',stats.lines)+metric('pcs',stats.pcs)+'</div><p class="ex-context">'+esc(scopeText)+'</p>'+(stats.invalid?'<p class="ex-warning" role="status">'+esc(t('list.stage.invalidQty',{count:ovNum(stats.invalid)}))+'</p>':'')+(state.kind==='brand'?renderBrandClaimPanel(state,rows):(!rows.length?'<p class="ex-warning" role="status">'+esc(t('flash.noDataToExport'))+'</p>':'')+'<p class="ex-context">'+esc(t(key+'internalOnly'))+'</p>');
+ document.getElementById('aftersales-export-body').innerHTML=types+'<p class="ex-kind">'+esc(state.kind==='brand'?t(bk+'detailNote'):t(key+(scope.mode==='item'?'detailNote':'caseNote')))+'</p><div class="ex-options">'+(chosen.length?option('all','allFiltered',scope.mode==='item'?all.length:groupListRows(all).length,scope.mode==='item'?'lines':'cases')+option('checked','checkedOnly',chosen.length,'lines'):'<p class="ex-context">'+esc(t(key+'allFiltered'))+'</p>')+'</div>'+(state.kind==='brand'?renderBrandClaimScope(state):'')+'<div class="ex-metrics" aria-live="polite">'+metric('cases',stats.cases)+metric('lines',stats.lines)+metric('pcs',stats.pcs)+'</div><p class="ex-context">'+esc(scopeText)+'</p>'+(stats.invalid?'<p class="ex-warning" role="status">'+esc(t('list.stage.invalidQty',{count:ovNum(stats.invalid)}))+'</p>':'')+(state.kind==='brand'?renderBrandClaimPanel(state,rows):(!rows.length?'<p class="ex-warning" role="status">'+esc(t('flash.noDataToExport'))+'</p>':'')+'<p class="ex-context">'+esc(t(key+'internalOnly'))+'</p>');
  updateBrandClaimConfirm();
  if(focusName==='export-scope'||focusName==='export-kind')document.querySelector('#aftersales-export-body input[name="'+focusName+'"][value="'+focusValue+'"]')?.focus({preventScroll:true});
 }
@@ -8757,7 +8795,7 @@ async function confirmAftersalesExport(){
  const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;
  const valid=()=>aftersalesExportCurrent(state.scope)&&state.cacheTime===_cacheTimestamp;
  if(!valid()){showAftersalesExportError('list.exportDialog.changed');return;}
- const seq=_aftersalesExportSeq,rows=state.choice==='checked'?state.chosen:state.all;
+ const seq=_aftersalesExportSeq,rows=exportEffectiveRows(state);
  if(!rows.length||state.kind==='brand'&&(!state.reviewed||!brandClaimRows(rows).valid||state.evidence?.busy))return;
  const release=beginDialogBusy('aftersales-export-modal','#aftersales-export-confirm');
  let ok=false;
@@ -8776,9 +8814,9 @@ async function confirmAftersalesExport(){
 }
 function exportAftersalesExcel(){return openAftersalesExport();}
 function buildBrandClaimWorkbook(rows,state,bundle){
- const info=brandClaimRows(rows),d=bundle?.list?.brandExport?.report,faults=bundle?.overview?.insights?.labels;
- if(!info.valid||!state.reviewed||!d||!faults)throw Error('BRAND_REPORT_NOT_READY');
- const headerKeys=['reference','date','country','sku','model','serial','qty','fault','description','evidence','requested','decision','approved','remarks'];
+ const info=brandClaimRows(rows),d=bundle?.list?.brandExport?.report,faults=bundle?.overview?.insights?.labels,purposes=bundle?.list?.brandExport?.claimScope;
+ if(!info.valid||!state.reviewed||!d||!faults||!purposes||rows.some(x=>!state.claimGroups.has(brandClaimPurpose(x))))throw Error('BRAND_REPORT_NOT_READY');
+ const headerKeys=['reference','date','country','sku','model','serial','qty','fault','description','evidence','requested','decision','approved','remarks','claimPurpose'];
  const tr=k=>{if(typeof d[k]!=='string'||!d[k])throw Error('BRAND_LOCALE_MISSING');return d[k];};
  const str=v=>v==null?'':String(v),details=[],groups=new Map();
  const photos=brandReportPhotoEntries(rows,state),photoRefs=new Map();
@@ -8789,20 +8827,22 @@ function buildBrandClaimWorkbook(rows,state,bundle){
   if(typeof fault!=='string'||!fault)throw Error('BRAND_FAULT_LOCALE_MISSING');
   if(desc.length>32767)throw Error('BRAND_DESCRIPTION_TOO_LONG');
   details.push([str(r.id)+' / '+(x.idx+1),date,country,sku,model,str(it.sn_code),qty,fault,desc,(photoRefs.get(aftersalesExportKey(x))||[]).join(', '),'','','','']);
-  const key=JSON.stringify([country,sku,model,topic]);if(!groups.has(key))groups.set(key,[country,sku,model,fault,0]);groups.get(key)[4]+=qty;
+  const purpose=brandClaimPurpose(x);if(typeof purposes[purpose]!=='string')throw Error('BRAND_PURPOSE_LOCALE');
+  details.at(-1).push(purposes[purpose]);
+  const key=JSON.stringify([country,sku,model,topic,purpose]);if(!groups.has(key))groups.set(key,[country,sku,model,fault,0,purposes[purpose]]);groups.get(key)[4]+=qty;
   countries.add(country);models.add(overviewBrandKey(sku));cases.add(str(r.id));if(date)dates.push(date);
  }
- const total=details.reduce((n,r)=>n+r[6],0),summary=[...groups.values()].sort((a,b)=>b[4]-a[4]||a[0].localeCompare(b[0])||a[1].localeCompare(b[1])||a[3].localeCompare(b[3]));
+ const total=details.reduce((n,r)=>n+r[6],0),summary=[...groups.values()].sort((a,b)=>BRAND_CLAIM_GROUPS.findIndex(k=>purposes[k]===a[5])-BRAND_CLAIM_GROUPS.findIndex(k=>purposes[k]===b[5])||b[4]-a[4]||a[0].localeCompare(b[0])||a[1].localeCompare(b[1])||a[3].localeCompare(b[3]));
  if(summary.reduce((n,r)=>n+r[4],0)!==total)throw Error('BRAND_REPORT_TOTAL');
  dates.sort();
  const dateRange=dates.length?dates[0]+(dates[0]===dates.at(-1)?'':' – '+dates.at(-1)):'';
  const countryText=[...countries].sort().join(', '),stats=[tr('cases'),cases.size,tr('models'),models.size,tr('qty'),total];
- const summaryData=[[tr('title')],['HITECH',info.brand,countryText],[tr('dateRange'),dateRange],[tr('generated'),formatDateLocal(new Date())],stats,[tr(photos.length?'photoDisclaimer':'disclaimer')],[tr('referenceNote')],[tr('country'),tr('sku'),tr('model'),tr('fault'),tr('qty')],...summary,[tr('total'),'','','',total]];
+ const summaryData=[[tr('title')],['HITECH',info.brand,countryText],[tr('dateRange'),dateRange],[tr('generated'),formatDateLocal(new Date())],stats,[tr(photos.length?'photoDisclaimer':'disclaimer')],[tr('referenceNote')],[tr('country'),tr('sku'),tr('model'),tr('fault'),tr('qty'),tr('claimPurpose')],...summary,[tr('total'),'','','',total,'']];
  const ws=XLSX.utils.aoa_to_sheet(summaryData),detail=XLSX.utils.aoa_to_sheet([headerKeys.map(tr),...details]);
- ws['!cols']=[{wch:20},{wch:28},{wch:24},{wch:38},{wch:18},{wch:14}];ws['!merges']=[XLSX.utils.decode_range('A1:F1'),XLSX.utils.decode_range('B3:F3'),XLSX.utils.decode_range('A6:F6'),XLSX.utils.decode_range('A7:F7')];ws['!autofilter']={ref:'A8:E'+(8+summary.length)};
+ ws['!cols']=[{wch:20},{wch:28},{wch:24},{wch:38},{wch:18},{wch:30}];ws['!merges']=[XLSX.utils.decode_range('A1:F1'),XLSX.utils.decode_range('B3:F3'),XLSX.utils.decode_range('A6:F6'),XLSX.utils.decode_range('A7:F7')];ws['!autofilter']={ref:'A8:F'+(8+summary.length)};
  ws['!rows']=[{hpt:32},{hpt:25},{hpt:22},{hpt:22},{hpt:28},{hpt:36},{hpt:34},{hpt:29}];
  for(let i=8;i<summaryData.length;i++)ws['!rows'][i]={hpt:Math.max(22,Math.min(66,18*Math.ceil(String(summaryData[i][3]||'').length/36)))};
- detail['!cols']=[27,15,10,22,20,24,12,34,66,22,28,27,15,35].map(wch=>({wch}));
+ detail['!cols']=[27,15,10,22,20,24,12,34,66,22,28,27,15,35,30].map(wch=>({wch}));
  detail['!autofilter']={ref:detail['!ref']};detail['!rows']=[{hpt:30},...details.map(row=>({hpt:Math.min(390,Math.max(32,16*Math.max(2,String(row[8]).split(/\n/).reduce((n,v)=>n+Math.max(1,Math.ceil(v.length/45)),0),Math.ceil(String(row[7]).length/27))))}))];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,tr('summarySheet'));XLSX.utils.book_append_sheet(wb,detail,tr('detailSheet'));
  if(photos.length){const evidence=XLSX.utils.aoa_to_sheet([[tr('evidence'),tr('reference'),tr('sku'),tr('photo')],...photos.map(p=>[p.id,p.reference,p.sku,''])]);evidence['!cols']=[{wch:18},{wch:30},{wch:24},{wch:48}];evidence['!rows']=[{hpt:29},...photos.map(()=>({hpt:180}))];XLSX.utils.book_append_sheet(wb,evidence,tr('evidenceSheet'));}
