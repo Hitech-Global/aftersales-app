@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.46"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.47"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -1248,6 +1248,7 @@ html[data-theme="dark"]{color-scheme:dark}
 .ux-preparing .record-fs-body{position:relative;opacity:.55}
 .ux-form-loading{display:none;padding:10px 28px;color:var(--text-secondary);font-size:13px;flex-shrink:0}
 .ux-preparing .ux-form-loading{display:block}
+.record-save-uncertain{padding:10px 28px;font-size:13px;color:var(--warning);background:var(--card-bg);border-bottom:1px solid var(--border);flex-shrink:0}
 [data-theme="dark"] .ux-dialog-panel{color-scheme:dark}
 [data-theme="dark"] #u-feishu-selected{background:rgba(52,120,246,.15)!important;color:var(--text)}
 [data-theme="dark"] #import-modal .ux-import-guide{background:rgba(52,120,246,.12)!important}
@@ -1347,7 +1348,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.46 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.47 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -1556,6 +1557,7 @@ html[data-theme="dark"]{color-scheme:dark}
               <button type="button" class="modal-close" onclick="closeRecordForm()">&times;</button>
             </div>
               <div class="ux-form-loading" role="status" data-i18n="ux.loading"></div>
+              <div id="record-save-uncertain" class="record-save-uncertain hidden" role="alert" data-i18n="businessGuard.RECORD_SAVE_UNCERTAIN"></div>
               <div class="record-fs-body">
                 <div class="record-fs-inner">
                   <section class="form-card form-card--basic">
@@ -2137,7 +2139,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.46';
+const FRONTEND_VERSION = '3.11.47';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -2298,12 +2300,7 @@ async function getRecords(strict=false){
     return records;
   }catch(e){if(strict)throw e;return[];}
 }
-async function saveRecordsAsync(r){ invalidateRecords();
-  if (await checkDbAvailable()) {
-    for (const record of r) { await saveRecordAsync(record).catch(e => console.error('Save record failed:', e)); }
-    return;
-  }
-  localStorage.setItem('aftersales_records',JSON.stringify(r)); }
+// Never persist the complete read cache. Call saveRecordAsync with the intended record only.
 // 生成“先上传附件后保存记录”场景使用的临时记录 ID。
 // 必须是 tmp_<标准 UUID>，与服务端 isValidTempId 校验保持一致；
 // 附件上传/迁移均基于该完整字符串精确匹配，杜绝碰撞与越权关联。
@@ -2737,41 +2734,20 @@ async function getRecordsAsync() {
 }
 async function saveRecordAsync(record){try{return await saveRecordImpl(record);}finally{invalidateRecords();}}
 async function saveRecordImpl(record) {
-  invalidateRecords();
-  if (await checkDbAvailable()) {
-    const resp = await fetch(`/api/records/${record.id}`, {
-      method: 'PUT',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(record)
-    });
-    if (!resp.ok) {
-      if (resp.status === 404) {
-        const createBody = { ...record };
-        // 仅当 record.id 为合法临时 UUID 时附带 temp_record_id，让服务端在同一事务内
-        // 将“先上传附件”阶段暂存在该临时 ID 下的附件精确迁移到正式 RMA ID；
-        // 编辑已有记录（record.id 为正式 RMA）时不附带，保持原行为。
-        if (isValidTempId(record.id)) createBody.temp_record_id = record.id;
-        const createResp = await fetch('/api/records', { method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(createBody) });
-        if (!createResp.ok) {
-          throw new Error(`创建记录失败 (${createResp.status}): ${await createResp.text()}`);
-        }
-        // 服务端已忽略客户端临时 ID，生成正式 RMA 编号；同步回本地记录，
-        // 保证后续展示/定位/附件关联一致，避免页面停留旧临时 ID。
-        // 附件迁移已在服务端事务内完成（temp_record_id 精确匹配），无需前端 repoint。
-        const created = await createResp.json().catch(() => null);
-        if (created && created.id) {
-          record.id = created.id;
-        }
-        return;
-      }
-      throw new Error(`保存记录失败 (${resp.status}): ${await resp.text()}`);
-    }
-    return;
-  }
-  const records = await getRecordsAsync();
-  const idx = records.findIndex(r => r.id === record.id);
-  if (idx >= 0) records[idx] = record; else records.push(record);
-  localStorage.setItem('aftersales_records', JSON.stringify(records));
+  if(!record?.id)throw Error(t('businessGuard.RECORD_NOT_FOUND'));
+  const creating=isValidTempId(record.id);
+  // Temporary IDs create only; an absent permanent ID must never create a new record.
+  const payload={...record};
+  if(creating)payload.temp_record_id=record.id;
+  else if(typeof record.record_revision==='string')payload.expected_record_revision=record.record_revision;
+  let resp;
+  try{resp=await fetch(creating?'/api/records':'/api/records/'+encodeURIComponent(record.id),{method:creating?'POST':'PUT',headers:getAuthHeaders(),body:JSON.stringify(payload)});}
+  catch(e){const err=Error(t('businessGuard.RECORD_SAVE_UNCERTAIN'));err.uncertain=true;throw err;}
+  let saved;
+  try{saved=await resp.json();}catch(e){const err=Error(t('businessGuard.RECORD_SAVE_UNCERTAIN'));err.uncertain=true;throw err;}
+  if(!resp.ok){const code=saved?.error;const err=Error(['RECORD_STALE','RECORD_NOT_FOUND','RECORD_INVALID_DRAFT_STATE'].includes(code)?t('businessGuard.'+code):t('ux.saveFailed')+' ('+resp.status+')');err.status=resp.status;err.uncertain=resp.status>=500;throw err;}
+  if(!saved?.id||isValidTempId(saved.id)){const err=Error(t('businessGuard.RECORD_SAVE_UNCERTAIN'));err.uncertain=true;throw err;}
+  Object.assign(record,saved);return saved;
 }
 async function deleteRecordAsync(id){try{return await deleteRecordImpl(id);}finally{invalidateRecords();}}
 async function deleteRecordImpl(id) {
@@ -5016,61 +4992,6 @@ async function onBatchProgressChange(){
   applyDateInputLocale();
 }
 
-async function submitBatchProcess(){
-  const progress=document.getElementById('batch-new-progress').value;
-  const processDate=normalizeDateInput(document.getElementById('batch-process-date'));
-  const erpDateEl=document.getElementById('batch-erp-date');
-  const erpDate=erpDateEl ? normalizeDateInput(erpDateEl) : '';
-  const remark=document.getElementById('batch-process-remark').value.trim();
-  if(!progress){ showFlash(t('validation.selectProcessProgress'),'warning'); return; }
-  if(!processDate){ showFlash(t('validation.enterProcessDate'),'warning'); return; }
-  const records=await getRecords();
-  const refs=getSelectedItemRefs(records);
-  if(refs.length===0){ showFlash(t('validation.selectOneItem'),'warning'); return; }
-  if(refs.some(ref=>ref.record.status!=='审批通过')){
-    showFlash(t('validation.onlyApprovedItems'),'warning');
-    return;
-  }
-  const needsErpDate=progress==='completed'&&refs.some(ref=>itemProcessType(ref.item)==='erp');
-  if(needsErpDate&&!erpDate){ showFlash(t('validation.enterErpDate'),'warning'); return; }
-  const now=new Date().toISOString();
-  const user=getCurrentUser();
-  let updated=0;
-  refs.forEach(ref=>{
-    const item=normalizeProcessItem(ref.item);
-    const oldProgress=itemProcessProgress(item);
-    const type=itemProcessType(item);
-    item.process_progress=progress;
-    item.process_status=progress==='completed'?'已处理':PROCESS_TYPE_TO_LEGACY_PENDING[type];
-    item.process_status_updated_at=now;
-    item.process_handled_date=processDate;
-    if(progress==='completed') item.process_completed_date=now;
-    if(type==='erp'&&progress==='completed'){
-      item.return_stockin_date=erpDate;
-      item.process_completed_date=erpDate;
-    }
-    addProcessLog(ref.record, ref.itemIndex, {
-      operator_id:user?.id||'',
-      operator_name:user?.name||'',
-      processed_at:now,
-      process_date:processDate,
-      process_type:type,
-      old_progress:oldProgress,
-      new_progress:progress,
-      remark,
-      attachments:pendingAttachments.slice(),
-      erp_return_date:type==='erp'&&progress==='completed'?erpDate:null
-    });
-    ref.record.updated_at=now;
-    updated++;
-  });
-  await saveRecordsAsync(records);
-  showFlash(t('flash.batchProcessUpdated',{count:updated}),'success');
-  closeBatchProcessModal();
-  clearBatchSelection();
-  renderList();
-}
-
 // 处理方案审批：批量操作只提交 resolution_approval，不再绕过审批直接改 process_progress。
 let _resolutionBatchRefs = null;
 let _resolutionFlows = [];
@@ -5777,7 +5698,7 @@ async function openRecordForm(recordId){
   const seq=++_formOpenSeq,owner=getCurrentUser()?.id;
   const modal=document.getElementById('record-form-modal');
   const current=()=>seq===_formOpenSeq&&owner===getCurrentUser()?.id&&!modal.classList.contains('hidden');
-  _formPreparing=true;_activeFlowId='';_approvalFlowsCache=[];
+  _formPreparing=true;_activeFlowId='';_approvalFlowsCache=[];_editingRecordRevision=null;_editingRecordSnapshot=null;_formSaveUncertain=false;document.getElementById('record-save-uncertain').classList.add('hidden');
   document.getElementById('detail-items-tbody').textContent='';
   document.getElementById('detail-total-qty').textContent='0';
   document.getElementById('form-title').textContent=t(recordId?'form.titleEdit':'form.titleNew');
@@ -6188,7 +6109,7 @@ async function _handleItemAttachmentUpload(tr, files) {
   }
 }
 
-let currentEditingRecordId = null;
+let currentEditingRecordId = null,_editingRecordRevision=null,_editingRecordSnapshot=null,_formSaveUncertain=false;
 // 新建记录时用于“先上传附件后保存记录”的临时 UUID；同一表单生命周期内稳定复用，关闭表单后清空。
 let currentTempRecordId = null;
 
@@ -6247,7 +6168,8 @@ async function resetForm(recordId,current=()=>true){
     setDateInputValue('f-aftersales-date', record.aftersales_date || formatDateLocal(new Date()));
     document.getElementById('f-country').value=normalizeAftersalesCountry(record.country)||'ID';
     document.getElementById('detail-items-tbody').innerHTML='';
-    currentEditingRecordId = recordId;
+    if(!['草稿','draft'].includes(record.status)||typeof record.record_revision!=='string'){showFlash(t('businessGuard.RECORD_STALE'),'warning');return false;}
+    currentEditingRecordId = recordId;_editingRecordRevision=record.record_revision;_editingRecordSnapshot=structuredClone(record);
     currentTempRecordId = null;
     const items = record.items || [];
     // 并行预加载: 平台字典 + 附件 + 每个涉及平台的店铺字典
@@ -6648,11 +6570,12 @@ function setFormButtonsBusy(activeBtnId, loadingKey){
   });
 }
 function resetFormButtons(){
+  document.getElementById('record-save-uncertain').classList.toggle('hidden',!_formSaveUncertain);
   const modal=document.getElementById('record-form-modal');modal.setAttribute('aria-busy','false');modal.querySelector('.record-fs-body').inert=false;
   modal.querySelectorAll('[onclick="closeRecordForm()"]').forEach(b=>b.disabled=false);
   ['form-submit-btn','form-draft-btn'].forEach(function(id){
     const b=document.getElementById(id); if(!b) return;
-    b.disabled=false;
+    b.disabled=_formSaveUncertain;
     if(b.dataset._origHtml){ b.innerHTML=b.dataset._origHtml; delete b.dataset._origHtml; }
   });
 }
@@ -6682,7 +6605,8 @@ function showCenterActionResult(type, message){
 }
 async function submitForApproval(e){
   e.preventDefault();
-  if(_formSubmitting||_formPreparing) return;
+  if(_formSubmitting||_formPreparing)return;
+  if(_formSaveUncertain){showFlash(t('businessGuard.RECORD_SAVE_UNCERTAIN'),'warning');return;}
   _formSubmitting = true;
   setFormButtonsBusy('form-submit-btn', 'form.btnSubmittingApproval');
   const isEdit = !!currentEditingRecordId;
@@ -6740,12 +6664,10 @@ async function submitForApproval(e){
     it.process_status_date=now;
   });
 
-  const records=await getRecords();
   let record;
   if(isEdit){
-    const idx=records.findIndex(r=>String(r.id)===String(currentEditingRecordId));
-    if(idx<0){ throw new Error(t('flash.recordNotFound')); }
-    record=records[idx];
+    if(!_editingRecordSnapshot||typeof _editingRecordRevision!=='string')throw Error(t('businessGuard.RECORD_STALE'));
+    record=structuredClone(_editingRecordSnapshot);record.record_revision=_editingRecordRevision;
     record.aftersales_date=aftersalesDate;
     record.country=country;
     record.platforms=platforms;
@@ -6780,7 +6702,6 @@ async function submitForApproval(e){
       created_at:now,
       updated_at:now
     };
-    records.push(record);
   }
   // 客户端计算 approver_level* (供前端 sendApprovalNotification 使用,后端会从 flow 重新算)
   const allUsers = await getUsers();
@@ -6795,7 +6716,7 @@ async function submitForApproval(e){
       record['approver_level' + lvl + '_name'] = '';
     }
   });
-  await saveRecordsAsync(records);
+  await saveRecordAsync(record);
     // 发送飞书审批通知（非阻塞，不拖慢提交响应）
     sendApprovalNotification(record).catch(err => {
       console.warn('[Notify] 提交审批通知发送失败（不影响提交结果）:', err?.message || err);
@@ -6806,6 +6727,7 @@ async function submitForApproval(e){
     closeRecordForm(true);showPage('list');
     showCenterActionResult('success', t('result.submittedForApproval'));
   } catch(err) {
+    if(err?.uncertain)_formSaveUncertain=true;
     showCenterActionResult('error', (t('result.submitFailed') || 'Failed to submit') + (err && err.message ? '：' + err.message : ''));
   } finally {
     resetFormButtons();
@@ -6814,7 +6736,8 @@ async function submitForApproval(e){
 }
 
 async function saveAsDraft(){
-  if(_formSubmitting||_formPreparing) return;
+  if(_formSubmitting||_formPreparing)return;
+  if(_formSaveUncertain){showFlash(t('businessGuard.RECORD_SAVE_UNCERTAIN'),'warning');return;}
   _formSubmitting = true;
   setFormButtonsBusy('form-draft-btn', 'form.btnSavingDraft');
   const isEdit = !!currentEditingRecordId;
@@ -6852,12 +6775,10 @@ async function saveAsDraft(){
     it.process_status_date=now;
   });
 
-  const records=await getRecords();
   let record;
   if(isEdit){
-    const idx=records.findIndex(r=>String(r.id)===String(currentEditingRecordId));
-    if(idx<0){ throw new Error(t('flash.recordNotFound')); }
-    record=records[idx];
+    if(!_editingRecordSnapshot||typeof _editingRecordRevision!=='string')throw Error(t('businessGuard.RECORD_STALE'));
+    record=structuredClone(_editingRecordSnapshot);record.record_revision=_editingRecordRevision;
     record.aftersales_date=aftersalesDate;
     record.country=country;
     record.platforms=platforms;
@@ -6891,13 +6812,13 @@ async function saveAsDraft(){
       created_at:now,
       updated_at:now
     };
-    records.push(record);
   }
-  await saveRecordsAsync(records);
+  await saveRecordAsync(record);
     invalidateRecords();
     closeRecordForm(true);showPage('list');
     showCenterActionResult('success', t('result.draftSaved'));
   } catch(err) {
+    if(err?.uncertain)_formSaveUncertain=true;
     showCenterActionResult('error', (t('result.saveFailed') || 'Failed to save draft') + (err && err.message ? '：' + err.message : ''));
   } finally {
     resetFormButtons();
@@ -7437,7 +7358,7 @@ async function markItemProcessed(itemIndex){
     erp_return_date:item.return_stockin_date
   });
   record.updated_at=now;
-  await saveRecordsAsync(records);
+  try{await saveRecordAsync(record);}catch(e){showFlash(e.message||t('ux.saveFailed'),'danger');return;}
   showFlash(t('flash.markProcessed'),'success');
   pendingErpScreenshots[itemIndex]=undefined;
   openApprovalModal(currentApprovalRecordId);
@@ -7762,7 +7683,7 @@ function processImportFile(file){
       const now=new Date().toISOString();
       pendingRecordImports.push({
         id:genTempId(),
-        aftersales_date, platforms:[platform],
+        country:'ID',aftersales_date, platforms:[platform],
         items:[{platform, shop_customer, sku_code:sku, sn_code, order_no, tracking_number, quantity, return_reason, fault_description:fault_desc, process_type:RETURN_REASON_TO_PROCESS_TYPE[return_reason]||'erp', process_progress:'pending', process_status:PROCESS_TYPE_TO_LEGACY_PENDING[RETURN_REASON_TO_PROCESS_TYPE[return_reason]||'erp']||'待ERP入库', process_status_date:now}],
         total_quantity:quantity,
         brand:prod?prod.brand:'',
@@ -7893,11 +7814,19 @@ async function confirmRecordImportImpl(){
     showImportResult('error',t('importRecord.noValidRows'));
     return;
   }
-  const records=await getRecords();
-  records.push(...pendingRecordImports);
-  await saveRecordsAsync(records);
-  const imported=pendingRecordImports.length;
-  pendingRecordImports=[];
+  let imported=0;
+  // Only new rows from this import are written. Remove each acknowledged row immediately.
+  while(pendingRecordImports.length){
+    const record=pendingRecordImports[0];
+    if(record._saveUncertain){showImportResult('warning',esc(t('businessGuard.RECORD_SAVE_UNCERTAIN')));return;}
+    try{await saveRecordAsync(record);pendingRecordImports.shift();imported++;}
+    catch(e){
+      if(e.uncertain)record._saveUncertain=true;
+      const retry=e.uncertain?'':'<button class="btn btn-primary" onclick="confirmRecordImport()">'+esc(t('ux.retry'))+'</button>';
+      showImportResult('warning','<p>'+esc(t('businessGuard.IMPORT_PARTIAL',{saved:imported,remaining:pendingRecordImports.length}))+'</p><p>'+esc(e.message||t('ux.saveFailed'))+'</p>'+retry);
+      renderList();return;
+    }
+  }
   pendingRecordImportErrors=[];
   document.getElementById('import-file-input').value='';
   showImportResult('success',t('importRecord.importedDrafts',{count:imported}));

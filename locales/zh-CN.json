@@ -1692,6 +1692,11 @@
     "retry": "重新加载"
   },
   "businessGuard": {
+    "RECORD_STALE": "该记录已被修改或提交，请关闭表单并重新打开最新记录",
+    "RECORD_NOT_FOUND": "记录不存在，不能自动创建替代记录",
+    "RECORD_INVALID_DRAFT_STATE": "草稿状态无效",
+    "RECORD_SAVE_UNCERTAIN": "保存结果尚未确认，请刷新列表核实后再操作，避免重复创建",
+    "IMPORT_PARTIAL": "本次已保存 {saved} 条，尚有 {remaining} 条未确认。",
     "RESOLUTION_INVALID_ITEMS": "明细选择无效或重复，请重新选择",
     "RESOLUTION_ALREADY_COMPLETED": "该明细已完成处理，不能重复操作",
     "RESOLUTION_INVALID_STATE": "当前业务状态不允许执行此操作",

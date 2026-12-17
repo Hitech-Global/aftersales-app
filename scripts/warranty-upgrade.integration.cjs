@@ -44,6 +44,24 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   const insert=async(id,items=[original],status=approved,country='ID')=>db.query('INSERT INTO aftersales_records(id,status,country,brand,aftersales_date,items) VALUES($1,$2,$3,$4,$5,$6)',[id,status,country,'Redragon','2026-12-16',JSON.stringify(items)]);
   const read=async(id)=>(await db.query('SELECT * FROM aftersales_records WHERE id=$1',[id])).rows[0];
   const resolution=async(id,index=0)=>(await read(id)).items[index].resolution;
+  // Draft version token has full database precision, not a rounded browser timestamp.
+  await insert('SAVE-DRAFT-A',[original],'草稿');await insert('SAVE-DRAFT-B',[original],'draft');
+  const readList=()=>call('get','/api/records',op);
+  const list=await expect(readList(),200);const token=list.find(r=>r.id==='SAVE-DRAFT-A').record_revision;
+  assert.equal(typeof token,'string');assert.ok(token);
+  const editDraft=(id,body)=>call('put','/api/records/:id',op,body,id);
+  await expect(editDraft('SAVE-DRAFT-A',{items:[{...original,quantity:3}]}),409,'RECORD_STALE');
+  const bBefore=await read('SAVE-DRAFT-B');
+  const saved=await expect(editDraft('SAVE-DRAFT-A',{items:[{...original,quantity:3}],expected_record_revision:token,status:'草稿'}),200);
+  assert.notEqual(saved.record_revision,token);assert.equal(saved.items[0].quantity,3);
+  await expect(editDraft('SAVE-DRAFT-A',{items:[{...original,quantity:9}],expected_record_revision:token}),409,'RECORD_STALE');
+  await expect(editDraft('SAVE-DRAFT-A',{status:'审批通过',expected_record_revision:saved.record_revision}),400,'RECORD_INVALID_DRAFT_STATE');
+  await expect(editDraft('SAVE-DRAFT-A',{status:'待一级审批',current_approval_level:1,expected_record_revision:saved.record_revision}),200);
+  await expect(editDraft('SAVE-DRAFT-A',{status:'草稿',expected_record_revision:saved.record_revision}),409,'RECORD_STALE');
+  assert.equal((await read('SAVE-DRAFT-A')).status,'待一级审批');assert.deepEqual(await read('SAVE-DRAFT-B'),bBefore);
+  const enToken=(await expect(readList(),200)).find(r=>r.id==='SAVE-DRAFT-B').record_revision;
+  await expect(editDraft('SAVE-DRAFT-B',{status:'草稿',expected_record_revision:enToken}),200);
+  await expect(editDraft('ABSENT-SAVE',{expected_record_revision:'bad',status:'草稿'}),404,'RECORD_NOT_FOUND');
   const submit=(id,type='warranty_upgrade_topup',upgrade=params,index=0)=>call('post','/api/records/resolution-approval',op,{flow_id:'flow',items:[{record_id:id,item_index:index,resolution_type:type,upgrade}]});
   const approve=(id,user,level,rid,action='approve',index=0)=>call('post','/api/records/:id/resolution-approval',user,{item_indexes:[index],action,expected_level:level,expected_resolution_id:rid},id);
   const execute=(id,user,action,input={},rid,index=0)=>call('post','/api/records/:id/upgrade-execution',user,{item_index:index,expected_resolution_id:rid,action,finance_flow_id:'finance',...input},id);

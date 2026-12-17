@@ -1126,7 +1126,7 @@ async function notifyCompletionCc(recordId) {
 app.get('/api/records', requireApiPermission('record_view'), async (req, res) => {
   try {
     const { status, submitter_id, country, page, pageSize } = req.query;
-    let sql = 'SELECT * FROM aftersales_records';
+    let sql = "SELECT *, COALESCE(updated_at::text,'') AS record_revision FROM aftersales_records";
     const conditions = [];
     const values = [];
     let idx = 1;
@@ -1313,7 +1313,7 @@ app.post('/api/records', requireApiPermission('record_create'), async (req, res)
     // 在同一事务内创建记录并（可选）迁移临时 UUID 下的附件。
     // temp_record_id 不合法时 createRecordTx 直接抛出 400，记录与附件均不会写入。
     // CC 快照：仅当提交（非草稿）且指定审批流时，按当前审批流配置快照 CC 用户
-    const isDraft = (status || 'draft') === 'draft';
+    const isDraft = ['draft','草稿'].includes(status||'draft');
     const flowCcUsers = (!isDraft && approval_flow_id) ? await resolveFlowCcUsers(approval_flow_id) : [];
     // AFTERSALES-CC-COMPLETION-01：新逻辑下“提交（非草稿）且指定审批流”即启用结束后抄送；
     // 草稿或无需审批的流程不启用。提交时不再发送 CC（改由最终审批通过后由服务端触发）。
@@ -1401,15 +1401,21 @@ app.put('/api/records/:id', requireApiPermission('record_edit'), async (req, res
     add('tracking_number', tracking_number);
 
     // 读取旧记录状态，用于判定是否为「草稿首次提交」过渡
-    const oldRes = await query('SELECT status FROM aftersales_records WHERE id = $1', [req.params.id]);
-    const oldStatus = oldRes.rows[0] ? oldRes.rows[0].status : null;
+    const oldRes = await query("SELECT status, COALESCE(updated_at::text,'') AS record_revision FROM aftersales_records WHERE id = $1", [req.params.id]);
+    if(!oldRes.rows.length)return res.status(404).json({error:'RECORD_NOT_FOUND'});
+    const oldStatus=oldRes.rows[0].status,oldDraft=['draft','草稿'].includes(oldStatus);
+    const expected=req.body.expected_record_revision;
+    if(oldDraft||expected!==undefined){
+      if(!oldDraft||typeof expected!=='string'||expected!==oldRes.rows[0].record_revision)return res.status(409).json({error:'RECORD_STALE'});
+      if(status!==undefined&&!['draft','草稿','待一级审批','待二级审批','待三级审批'].includes(status))return res.status(400).json({error:'RECORD_INVALID_DRAFT_STATE'});
+    }
 
     // CC 快照冻结规则（二.1/二.2）：
     // 仅当「旧状态为 draft 且本次提交为非 draft」时生成快照；
     // 已提交记录的后续 PUT / 审批 / 状态更新绝不重新解析审批流或覆盖 cc_users。
     // 历史 aftersales_records.cc_users 快照绝不被改写。
     let ccSnapshotTaken = false;
-    if (approval_flow_id && oldStatus === 'draft' && status && status !== 'draft') {
+    if (approval_flow_id && oldDraft && status && !['draft','草稿'].includes(status)) {
       const flowCc = await resolveFlowCcUsers(approval_flow_id);
       add('cc_users', JSON.stringify(flowCc));
       add('cc_notify_on_completion', true); // AFTERSALES-CC-COMPLETION-01：草稿→提交即启用结束后抄送
@@ -1427,12 +1433,13 @@ app.put('/api/records/:id', requireApiPermission('record_edit'), async (req, res
     if(protectedChecks.length){
       upgradeGuard += " AND (NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(aftersales_records.items)='array' THEN aftersales_records.items ELSE '[]'::jsonb END) AS item(v) WHERE (item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin') OR (item.v->'resolution'->>'type' IN ('factory_repair_return_warehouse','factory_repair_customer_replacement') AND jsonb_typeof(item.v->'resolution'->'repair')='object'))) OR ("+protectedChecks.join(' AND ')+"))";
     }
+    if(oldDraft){const revisionParam=idx++;values.push(expected);upgradeGuard+=" AND status IN ('draft','草稿') AND COALESCE(updated_at::text,'') = $"+revisionParam;}
     values.push(req.params.id);
     const result = await query(
-      `UPDATE aftersales_records SET ${fields.join(', ')} WHERE id = $${idx}${upgradeGuard} RETURNING *`,
+      `UPDATE aftersales_records SET ${fields.join(', ')} WHERE id = $${idx}${upgradeGuard} RETURNING *, COALESCE(updated_at::text,'') AS record_revision`,
       values
     );
-    if (result.rows.length === 0) return res.status(oldRes.rows.length?409:404).json({ error: oldRes.rows.length?'UPGRADE_USE_DEDICATED_EXECUTION':'记录不存在' });
+    if(result.rows.length===0)return res.status(409).json({error:oldDraft?'RECORD_STALE':'UPGRADE_USE_DEDICATED_EXECUTION'});
     const updated = result.rows[0];
     // 注意：提交时不再触发 CC 通知（AFTERSALES-CC-COMPLETION-01）。结束后抄送由最终审批接口触发。
     res.json(updated);
