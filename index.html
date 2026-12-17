@@ -8571,8 +8571,42 @@ function writeBrandClaimWorkbook(rows,state,bundle){
  downloadBrandClaim(report);
  showFlash(t('flash.export.success',{count:report.lines}),'success');return true;
 }
+// Report-only OOXML presentation; keep the original XLSX cell values and relationships.
+function serializeBrandClaim(report){
+ const bytes=XLSX.write(report.wb,{bookType:'xlsx',type:'array',compression:true});
+ const zip=XLSX.CFB.read(new Uint8Array(bytes),{type:'array'}),enc=new TextEncoder(),dec=new TextDecoder();
+ const rewrite=(path,fn)=>{
+  const entry=XLSX.CFB.find(zip,path);if(!entry||!entry.content)throw Error('BRAND_REPORT_PART_MISSING');
+  const next=enc.encode(fn(dec.decode(entry.content)));entry.content=next;entry.size=next.length;
+ };
+ const fonts='<fonts count="4"><font><sz val="11"/><color rgb="FF243447"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="19"/><color rgb="FF243447"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FF1B4D82"/><name val="Arial"/></font></fonts>';
+ const fill=c=>'<fill><patternFill patternType="solid"><fgColor rgb="'+c+'"/><bgColor indexed="64"/></patternFill></fill>';
+ const fills='<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill('FF304D6D')+fill('FFE9F2FC')+fill('FFF2F5F8')+'</fills>';
+ const borders='<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFE1E6EC"/></bottom><diagonal/></border></borders>';
+ const xf=(font,fill,border,align='left')=>'<xf numFmtId="0" fontId="'+font+'" fillId="'+fill+'" borderId="'+border+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="'+align+'" vertical="center" wrapText="1"/></xf>';
+ const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+fonts+fills+borders+'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">'+xf(0,0,0)+xf(1,2,0)+xf(0,0,1)+xf(3,3,1)+xf(0,3,1)+xf(2,4,0)+xf(0,4,0)+xf(3,4,1)+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+ rewrite('/xl/styles.xml',()=>styles);
+ for(const [sheet,header,last] of [[1,8,report.summaryLast],[2,1,report.lines+1]]){
+  rewrite('/xl/worksheets/sheet'+sheet+'.xml',xml=>{
+   let seen=0;
+   const styled=xml.replace(/<c\b([^>]*\br="([A-Z]+)(\d+)"[^>]*)>/g,(tag,attrs,col,r)=>{
+    const row=Number(r),response=sheet===2&&col>='J'&&col<='N';let style;
+    if(sheet===1){style=row===1?5:row===header?1:row===last?7:row<header?6:2;}
+    else style=row===header?(response?3:1):response?4:2;
+    seen++;
+    const clean=attrs.replace(/\s+s="[^"]*"/g,'');
+    return '<c'+clean+' s="'+style+'">';
+   });
+   if(!seen||!/<sheetViews>[\s\S]*?<\/sheetViews>/.test(styled))throw Error('BRAND_REPORT_STYLE');
+   return styled.replace(/<sheetViews>[\s\S]*?<\/sheetViews>/,'<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="'+header+'" topLeftCell="A'+(header+1)+'" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A'+(header+1)+'" sqref="A'+(header+1)+'"/></sheetView></sheetViews>');
+  });
+ }
+ return XLSX.CFB.write(zip,{fileType:'zip',type:'array',compression:true});
+}
 function downloadBrandClaim(report){
- XLSX.writeFile(report.wb,report.filename);
+ const blob=new Blob([serializeBrandClaim(report)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=report.filename;document.body.appendChild(a);
+ try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 }
 function writeAftersalesWorkbook(selected,mode){
  if(!hasPermission('record_export'))return false;
