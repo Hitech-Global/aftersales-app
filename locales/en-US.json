@@ -1693,6 +1693,11 @@
     "retry": "Retry"
   },
   "businessGuard": {
+    "RECORD_STALE": "This record was changed or submitted. Reopen the latest record.",
+    "RECORD_NOT_FOUND": "Record not found. No replacement record was created.",
+    "RECORD_INVALID_DRAFT_STATE": "Invalid draft state.",
+    "RECORD_SAVE_UNCERTAIN": "Save outcome is uncertain. Refresh the list and verify before retrying to avoid duplicates.",
+    "IMPORT_PARTIAL": "Saved {saved} in this attempt; {remaining} remain unconfirmed.",
     "RESOLUTION_INVALID_ITEMS": "Invalid or duplicate item selection. Select again.",
     "RESOLUTION_ALREADY_COMPLETED": "This item is already completed.",
     "RESOLUTION_INVALID_STATE": "The current workflow state does not allow this action.",

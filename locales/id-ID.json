@@ -1692,6 +1692,11 @@
     "retry": "Muat ulang"
   },
   "businessGuard": {
+    "RECORD_STALE": "Catatan telah diubah atau diajukan. Buka kembali catatan terbaru.",
+    "RECORD_NOT_FOUND": "Catatan tidak ditemukan. Catatan pengganti tidak dibuat.",
+    "RECORD_INVALID_DRAFT_STATE": "Status draf tidak valid.",
+    "RECORD_SAVE_UNCERTAIN": "Hasil penyimpanan belum pasti. Muat ulang daftar dan periksa sebelum mencoba lagi.",
+    "IMPORT_PARTIAL": "{saved} tersimpan pada percobaan ini; {remaining} belum dikonfirmasi.",
     "RESOLUTION_INVALID_ITEMS": "Pilihan item tidak valid atau duplikat. Pilih kembali.",
     "RESOLUTION_ALREADY_COMPLETED": "Item ini sudah selesai diproses.",
     "RESOLUTION_INVALID_STATE": "Status proses saat ini tidak mengizinkan tindakan ini.",

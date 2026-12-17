@@ -25,7 +25,7 @@ const records=[record(1,newResolution('approved')),record(2),record(3,newResolut
 const warehouse={id:'test-wh',category:'damaged_warehouse_ID',code:'TEST-WH-1',label_en:'Isolated damaged packaging warehouse',enabled:true};
 const boxRecord=record(4);boxRecord.items[0]={...original,return_reason:'彩盒损坏',quantity:2};records.push(boxRecord);
 const repairRecord=record(5);repairRecord.items[0]={...original};records.push(repairRecord);
-const requests=[],getPaths=[];let recordReads=0,recordReadFailure=false,recordReadDelay=0,chartReads=0,excelReads=0,failExcel=false,holdChart=false,holdFlows=false,holdBulk=false,bulkCount=0;
+const requests=[],getPaths=[];let recordReads=0,recordReadFailure=false,recordReadDelay=0,chartReads=0,excelReads=0,failExcel=false,holdChart=false,holdFlows=false,holdBulk=false,bulkCount=0,saveCount=0,failSaveAt=0,uncertainSaveAt=0;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script\s+src="https?:\/\/[^"]+"[^>]*><\/script>/gi,'').replace(/<link[^>]+href="https?:\/\/[^"]+"[^>]*>/gi,'');
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://127.0.0.1'),p=url.pathname;
@@ -55,6 +55,8 @@ const server=http.createServer(async(req,res)=>{
  let body='';for await(const c of req)body+=c;let data={};try{data=JSON.parse(body||'{}');}catch(e){}
  requests.push({p,data});
  try{
+  if(p==='/api/records'&&req.method==='POST'){saveCount++;if(saveCount===failSaveAt)return json({error:'invalid mock row'},400);if(saveCount===uncertainSaveAt)return json({error:'ambiguous mock failure'},503);const saved={...data,id:'RMA-20261217-0'+String(saveCount).padStart(3,'0'),record_revision:'2026-12-17 01:00:00.'+saveCount};records.push(saved);return json(saved);}
+  if(req.method==='PUT'&&/^\/api\/records\/[^/]+$/.test(p)){const row=records.find(r=>r.id===p.split('/').at(-1));if(!row)return json({error:'RECORD_NOT_FOUND'},404);if(row.record_revision!==data.expected_record_revision)return json({error:'RECORD_STALE'},409);Object.assign(row,data,{record_revision:'2026-12-17 01:00:01'});return json(row);}
   if(p==='/api/products/bulk-import'){bulkCount++;while(holdBulk)await delay(20);return json({created:1,updated:0,deleted:0,failed:0,errors:[]});}
   if(p==='/api/approval-flows'&&req.method==='POST'){const f={...data,id:'created-finance-'+createdFlows.length};createdFlows.push(f);return json(f);}
   if(p==='/api/records/resolution-approval'){
@@ -345,6 +347,48 @@ async function main(){
  const ordinaryRequest=requests.slice(previousRequests).find(x=>x.p.endsWith('/00088/resolution-approval')||x.p.includes('RMA-20261216-00088/resolution-approval'));
  assert.ok(ordinaryRequest,'ordinary approval submitted');assert.equal(ordinaryRequest.data.expected_resolution_id,'ordinary-attempt-test');assert.equal(ordinaryRequest.data.expected_level,1);
  console.log('PASS ordinary replacement frontend includes approval level and attempt ID');
+ // Verify only the intended record is written, including errors and partial imports.
+ await ev("showPage('list');openRecordForm()");
+ await wait("!_formPreparing&&document.querySelector('#detail-items-tbody .sku-input')",'actual new form loaded');
+ await ev("document.querySelector('#detail-items-tbody .sku-input').value='G831';document.querySelector('#detail-items-tbody .qty-input').value='2'");
+ let formStart=requests.length;failSaveAt=saveCount+1;
+ await ev("saveAsDraft()");
+ await check("!document.getElementById('record-form-modal').classList.contains('hidden')&&document.querySelector('#center-action-result.crc-error')&&document.querySelector('#detail-items-tbody .sku-input').value==='G831'",'draft failure retains form and shows error');
+ assert.equal(requests.slice(formStart).filter(x=>x.p==='/api/records').length,1);
+ failSaveAt=0;formStart=requests.length;
+ await ev("saveAsDraft()");
+ await check("document.getElementById('record-form-modal').classList.contains('hidden')&&document.querySelector('#center-action-result.crc-success')",'draft success closes only after acknowledgment');
+ assert.equal(requests.slice(formStart).filter(x=>x.p.startsWith('/api/records')).length,1,'actual draft saves only one record');
+ await ev("openRecordForm()");
+ await wait("!_formPreparing&&document.querySelector('#detail-items-tbody .sku-input')",'second form ready');
+ await ev("document.querySelector('#detail-items-tbody .sku-input').value='G831';document.querySelector('#detail-items-tbody .qty-input').value='1'");
+ uncertainSaveAt=saveCount+1;formStart=requests.length;
+ await ev("Promise.all([saveAsDraft(),saveAsDraft()])");
+ await check("_formSaveUncertain&&document.getElementById('form-draft-btn').disabled&&!document.getElementById('record-save-uncertain').classList.contains('hidden')",'uncertain save visibly blocks repeated form submission');
+ assert.equal(requests.slice(formStart).filter(x=>x.p==='/api/records').length,1);
+ uncertainSaveAt=0;await ev("closeRecordForm()");
+ let previous=requests.length;
+ await ev("(async()=>{const r={id:genTempId(),country:'ID',status:'草稿',items:[]};await saveRecordAsync(r);return r.id;})()");
+ let writes=requests.slice(previous);assert.equal(writes.length,1);assert.equal(writes[0].p,'/api/records');assert.ok(writes[0].data.temp_record_id.startsWith('tmp_'));
+ previous=requests.length;
+ await check("saveRecordAsync({id:'RMA-MISSING',record_revision:'old'}).then(()=>false,e=>e.status===404)",'missing permanent record never recreated');
+ assert.equal(requests.slice(previous).length,1);assert.equal(requests.at(-1).p,'/api/records/RMA-MISSING');
+ previous=requests.length;
+ await check("saveRecordAsync({id:genTempId(),country:'ID',status:'草稿',items:[]}).then(()=>true,()=>false)",'direct temporary creation succeeds');
+ assert.equal(requests.slice(previous).length,1);
+ failSaveAt=saveCount+2;
+ await ev("openImportDialog();pendingRecordImports=Array.from({length:3},()=>({id:genTempId(),country:'ID',status:'草稿',items:[]}));confirmRecordImport()");
+ await check("pendingRecordImports.length===2&&document.getElementById('import-result').textContent.includes('1')",'partial import retains only unconfirmed rows');
+ failSaveAt=0;previous=requests.length;
+ await ev("confirmRecordImport()");
+ assert.equal(requests.slice(previous).filter(x=>x.p==='/api/records').length,2,'retry writes only remaining import records');
+ await check("pendingRecordImports.length===0",'all confirmed import rows removed');
+ uncertainSaveAt=saveCount+1;previous=requests.length;
+ await ev("pendingRecordImports=[{id:genTempId(),country:'ID',status:'草稿',items:[]}];confirmRecordImport()");
+ await check("pendingRecordImports[0]._saveUncertain===true",'ambiguous result retained and blocked');
+ await ev("confirmRecordImport()");
+ assert.equal(requests.slice(previous).filter(x=>x.p==='/api/records').length,1,'uncertain import not repeated');
+ uncertainSaveAt=0;await ev("closeImportDialog()");
  activeUser={...admin,id:'test-viewer',roleId:'role_viewer',role_id:'role_viewer',permissions:['record_view']};
  await ev("bootstrapSession()");
  await check("_recordsCache===null&&upgradeFinanceRows.length===0&&document.getElementById('detail-content').textContent===''&&!hasPermission('resolution_finance_confirm')",'account change clears prior data and uses authenticated permissions');
