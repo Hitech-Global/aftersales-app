@@ -5,6 +5,10 @@ const {fail,advanceUpgrade,isUpgrade}=warranty;
 const clone=x=>JSON.parse(JSON.stringify(x));
 const pending=u=>u?.finance_approval?.status==='pending';
 const allowed=a=>a&&a.finance&&a.id;
+// Both identifiers must be explicit. A rejected/withdrawn/reversed attempt is still a new version.
+function checkActionVersion(u,input){
+ if(!Object.prototype.hasOwnProperty.call(input,'expected_finance_id')||!Object.prototype.hasOwnProperty.call(input,'expected_payment_confirmed_at')||input.expected_finance_id!==(u.finance_approval?.id??null)||input.expected_payment_confirmed_at!==(u.payment?.confirmed_at??null))fail('UPGRADE_FINANCE_STALE',409);
+}
 function eligible(actor,node){return !!(allowed(actor)&&actor.id===node.approver_id&&(actor.permissions||[]).includes(node.permission));}
 function snapshotNodes(nodes,actors,submitter){
  if(!Array.isArray(nodes)||nodes.length<1||nodes.length>3)fail('UPGRADE_FINANCE_FLOW_INVALID');
@@ -56,4 +60,4 @@ function withdraw(item,input,actor,now){
  f.status='withdrawn';f.current_level=0;f.decided_at=now;f.withdrawal={reason,operator_id:actor.id,operator_name:actor.name||actor.id,timestamp:now};
  return f;
 }
-module.exports={pending,snapshotNodes,submit,decide,withdraw};
+module.exports={pending,snapshotNodes,submit,decide,withdraw,checkActionVersion};

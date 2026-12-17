@@ -95,6 +95,34 @@
     "sg": "新加坡"
   },
   "overview": {
+    "pcs": {
+      "draft": "草稿",
+      "rejected": "退货驳回",
+      "unknownState": "未识别状态",
+      "unknownBrand": "品牌未匹配",
+      "summary": "售后总览",
+      "basis": "有效售后 · 按商品数量统计",
+      "allTime": "全部时间",
+      "total": "有效售后总量",
+      "completed": "已完成",
+      "open": "未完成",
+      "overdue": "超期未完成",
+      "overdueNote": "未完成的子集 · ≥7天",
+      "cases": "张售后单",
+      "lines": "条明细",
+      "stageTitle": "售后状态分布",
+      "returnApproval": "待退货审批",
+      "pending": "待处理",
+      "resolutionApproval": "待处理审批",
+      "processing": "处理中",
+      "trend": "近30天新增有效售后（PCS）",
+      "distribution": "有效售后状态占比（PCS）",
+      "reason": "退货原因 TOP5（PCS）",
+      "sku": "SKU 售后 TOP10（PCS）",
+      "close": "关闭明细",
+      "exclusions": "未计入有效总量：草稿 {draft} PCS · 退货驳回 {rejected} PCS · 未识别状态 {unknownState} PCS；当前国家及日期范围内品牌未匹配 {unknownBrand} PCS，数量异常 {invalid} 行。",
+      "brandWarning": "筛选品牌时仅统计主数据已确认的 SKU，未匹配品牌不归入该品牌。"
+    },
     "filter": {
       "startDate": "开始日期",
       "endDate": "结束日期",
@@ -203,6 +231,62 @@
     "dataAsOf": "数据更新时间"
   },
   "list": {
+    "preview": {
+      "title": "快速预览",
+      "close": "关闭预览",
+      "previous": "上一条",
+      "next": "下一条",
+      "full": "打开完整详情",
+      "open": "预览售后单 {id}",
+      "caseQuantity": "整单商品数量",
+      "items": "售后明细",
+      "scope": "整张售后单 · {count} 条明细（包含筛选范围之外的明细）"
+    },
+    "columns": {
+      "title": "字段",
+      "selection": "选择明细",
+      "hint": "勾选字段立即生效。拖动表头右边缘调整列宽，双击恢复默认。",
+      "all": "显示全部",
+      "reset": "恢复默认",
+      "resize": "调整{column}列宽"
+    },
+    "workbench": {
+      "newCase": "新建售后",
+      "filters": "筛选",
+      "more": "更多操作",
+      "done": "完成",
+      "viewMode": "视图模式",
+      "stages": "业务阶段",
+      "remove": "移除筛选：{filter}",
+      "matchedOnly": "仅显示匹配明细"
+    },
+    "stage": {
+      "unresolved": "未完成",
+      "stageTitle": "业务阶段",
+      "countLines": "按明细行数",
+      "countCases": "按售后单数",
+      "all": "全部",
+      "todo": "我的待办",
+      "pendingApproval": "待退货审批",
+      "pendingProcessing": "待处理",
+      "resolutionApproval": "待处理审批",
+      "processing": "处理中",
+      "completed": "已完成",
+      "processingTitle": "处理中细分",
+      "financePending": "待财务确认",
+      "replacementPending": "待换新",
+      "repairOpen": "返厂维修中",
+      "boxStockin": "待入库",
+      "otherProcessing": "其他处理中",
+      "otherTitle": "关注与历史",
+      "overdue": "超期未完成",
+      "draft": "草稿",
+      "rejected": "退货驳回",
+      "unknownState": "未识别状态",
+      "scope": "当前筛选：{cases} 张售后单 · {lines} 条明细 · {pcs} PCS",
+      "invalidQty": "数量异常 {count} 行（未计入 PCS）",
+      "caseNote": "混合状态单据可出现在多个阶段；仅显示匹配明细"
+    },
     "title": "售后记录列表",
     "btnExport": "导出Excel",
     "filter": {
@@ -1559,6 +1643,7 @@
     "errors": {
       "UPGRADE_FINANCE_FLOW_REQUIRED": "请先配置并启用财务审批流，再选择适用流程",
       "UPGRADE_FINANCE_FLOW_INVALID": "财务审批流须有 1–3 级不同的有效审批人，均具有财务确认、记录查看及对应级别审批权限；提交人不能是审批人",
+      "UPGRADE_FINANCE_STALE": "财务申请或收款记录已变更，请重新打开最新记录后操作",
       "UPGRADE_FINANCE_PENDING": "财务审批尚未结束，不能确认出库",
       "UPGRADE_FINANCE_COMMENT": "驳回原因必填，审批意见最多 500 字",
       "UPGRADE_REQUIRED_FIELD": "必填信息缺失或过长",
@@ -1681,5 +1766,28 @@
       "REPAIR_VERIFY": "请先核实实际商品及单据",
       "REPAIR_COMMENT": "驳回原因必填，意见最多 500 字"
     }
+  },
+  "ux": {
+    "saveFailed": "保存失败，请重试",
+    "saving": "处理中…",
+    "preview": "图片预览",
+    "chartUnavailable": "图表暂不可用",
+    "loading": "正在加载…",
+    "loadFailed": "加载失败，请重试。当前不是空记录。",
+    "retry": "重新加载"
+  },
+  "businessGuard": {
+    "RETURN_STATE_INVALID": "退货审批状态无效，请重新打开记录",
+    "RETURN_ITEMS_INVALID": "请检查售后明细及数量，不允许提前写入处理结果",
+    "RETURN_FLOW_INVALID": "退货审批流未启用或审批人无有效权限，请联系管理员",
+    "RECORD_STALE": "该记录已被修改或提交，请关闭表单并重新打开最新记录",
+    "RECORD_NOT_FOUND": "记录不存在，不能自动创建替代记录",
+    "RECORD_INVALID_DRAFT_STATE": "草稿状态无效",
+    "RECORD_SAVE_UNCERTAIN": "保存结果尚未确认，请刷新列表核实后再操作，避免重复创建",
+    "IMPORT_PARTIAL": "本次已保存 {saved} 条，尚有 {remaining} 条未确认。",
+    "RESOLUTION_INVALID_ITEMS": "明细选择无效或重复，请重新选择",
+    "RESOLUTION_ALREADY_COMPLETED": "该明细已完成处理，不能重复操作",
+    "RESOLUTION_INVALID_STATE": "当前业务状态不允许执行此操作",
+    "RESOLUTION_STALE": "处理方案已更新，请刷新后重试"
   }
 }

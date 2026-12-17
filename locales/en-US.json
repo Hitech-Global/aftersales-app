@@ -95,6 +95,34 @@
     "sg": "Singapore"
   },
   "overview": {
+    "pcs": {
+      "draft": "Draft",
+      "rejected": "Return rejected",
+      "unknownState": "Unknown status",
+      "unknownBrand": "Unmatched SKU brand",
+      "summary": "After-sales summary",
+      "basis": "Valid cases · product quantities",
+      "allTime": "All time",
+      "total": "Total after-sales",
+      "completed": "Completed",
+      "open": "Unresolved",
+      "overdue": "Overdue",
+      "overdueNote": "Unresolved for 7+ days",
+      "cases": "cases",
+      "lines": "lines",
+      "stageTitle": "Current stages",
+      "returnApproval": "Return approval pending",
+      "pending": "Awaiting resolution",
+      "resolutionApproval": "Resolution approval",
+      "processing": "Processing",
+      "trend": "New valid returns, last 30 days (PCS)",
+      "distribution": "Valid returns by stage (PCS)",
+      "reason": "Return reasons TOP5 (PCS)",
+      "sku": "SKU after-sales TOP10 (PCS)",
+      "close": "Close details",
+      "exclusions": "Excluded from valid total: drafts {draft} PCS · rejected returns {rejected} PCS · unknown status {unknownState} PCS. Country/date scope: unmatched brand {unknownBrand} PCS, invalid quantity {invalid} lines.",
+      "brandWarning": "Brand filter counts confirmed master-data SKU brands only. Unmatched SKUs are not assigned to the selected brand."
+    },
     "filter": {
       "startDate": "Start Date",
       "endDate": "End Date",
@@ -203,6 +231,62 @@
     "dataAsOf": "Data as of"
   },
   "list": {
+    "preview": {
+      "title": "Quick preview",
+      "close": "Close preview",
+      "previous": "Previous",
+      "next": "Next",
+      "full": "Open full details",
+      "open": "Preview case {id}",
+      "caseQuantity": "Total case quantity",
+      "items": "Return items",
+      "scope": "Full case · {count} lines (including items outside the current filter)"
+    },
+    "columns": {
+      "title": "Columns",
+      "selection": "Item selection",
+      "hint": "Show or hide columns instantly. Drag a header edge to resize; double-click to reset.",
+      "all": "Show all",
+      "reset": "Reset layout",
+      "resize": "Resize {column} column"
+    },
+    "workbench": {
+      "newCase": "New case",
+      "filters": "Filters",
+      "more": "More actions",
+      "done": "Done",
+      "viewMode": "View mode",
+      "stages": "Stages",
+      "remove": "Remove filter: {filter}",
+      "matchedOnly": "Matched items only"
+    },
+    "stage": {
+      "unresolved": "Unresolved",
+      "stageTitle": "Workflow stages",
+      "countLines": "Item lines",
+      "countCases": "Cases",
+      "all": "All",
+      "todo": "My tasks",
+      "pendingApproval": "Return approval",
+      "pendingProcessing": "Awaiting resolution",
+      "resolutionApproval": "Resolution approval",
+      "processing": "Processing",
+      "completed": "Completed",
+      "processingTitle": "Processing subqueues",
+      "financePending": "Finance confirmation",
+      "replacementPending": "Replacement pending",
+      "repairOpen": "Factory repair",
+      "boxStockin": "Stock-in pending",
+      "otherProcessing": "Other processing",
+      "otherTitle": "Attention & history",
+      "overdue": "Overdue",
+      "draft": "Draft",
+      "rejected": "Return rejected",
+      "unknownState": "Unknown status",
+      "scope": "Selected: {cases} cases · {lines} lines · {pcs} PCS",
+      "invalidQty": "Invalid quantity: {count} lines (excluded from PCS)",
+      "caseNote": "Mixed-stage cases can appear in multiple stages; only matched items shown"
+    },
     "title": "RMA Case List",
     "btnExport": "Export to Excel",
     "filter": {
@@ -1560,6 +1644,7 @@
     "errors": {
       "UPGRADE_FINANCE_FLOW_REQUIRED": "Configure and enable a finance approval flow, then select it",
       "UPGRADE_FINANCE_FLOW_INVALID": "Use 1–3 distinct active approvers with finance confirmation, record view and the required level permission; applicants cannot be approvers",
+      "UPGRADE_FINANCE_STALE": "The finance request or receipt has changed. Reopen the latest record before continuing.",
       "UPGRADE_FINANCE_PENDING": "Finance approval is pending; dispatch confirmation is blocked",
       "UPGRADE_FINANCE_COMMENT": "Rejection requires a reason; comments are limited to 500 characters",
       "UPGRADE_REQUIRED_FIELD": "Required field missing or too long",
@@ -1682,5 +1767,28 @@
       "REPAIR_VERIFY": "Verify actual goods and document first",
       "REPAIR_COMMENT": "Rejection reason required; maximum 500 characters"
     }
+  },
+  "ux": {
+    "saveFailed": "Could not save. Please retry.",
+    "saving": "Processing…",
+    "preview": "Image preview",
+    "chartUnavailable": "Charts temporarily unavailable",
+    "loading": "Loading…",
+    "loadFailed": "Could not load data. Please retry.",
+    "retry": "Retry"
+  },
+  "businessGuard": {
+    "RETURN_STATE_INVALID": "Invalid return approval state. Reopen the record.",
+    "RETURN_ITEMS_INVALID": "Check return items and quantities. Processing results cannot be entered early.",
+    "RETURN_FLOW_INVALID": "Return approval flow is disabled or an approver lacks permission. Contact an administrator.",
+    "RECORD_STALE": "This record was changed or submitted. Reopen the latest record.",
+    "RECORD_NOT_FOUND": "Record not found. No replacement record was created.",
+    "RECORD_INVALID_DRAFT_STATE": "Invalid draft state.",
+    "RECORD_SAVE_UNCERTAIN": "Save outcome is uncertain. Refresh the list and verify before retrying to avoid duplicates.",
+    "IMPORT_PARTIAL": "Saved {saved} in this attempt; {remaining} remain unconfirmed.",
+    "RESOLUTION_INVALID_ITEMS": "Invalid or duplicate item selection. Select again.",
+    "RESOLUTION_ALREADY_COMPLETED": "This item is already completed.",
+    "RESOLUTION_INVALID_STATE": "The current workflow state does not allow this action.",
+    "RESOLUTION_STALE": "The resolution has changed. Refresh and try again."
   }
 }

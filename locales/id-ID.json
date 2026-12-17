@@ -95,6 +95,34 @@
     "sg": "Singapura"
   },
   "overview": {
+    "pcs": {
+      "draft": "Draf",
+      "rejected": "Retur ditolak",
+      "unknownState": "Status tidak dikenal",
+      "unknownBrand": "Merek SKU tidak cocok",
+      "summary": "Ringkasan purnajual",
+      "basis": "Kasus valid · jumlah produk",
+      "allTime": "Semua waktu",
+      "total": "Total purnajual valid",
+      "completed": "Selesai",
+      "open": "Belum selesai",
+      "overdue": "Terlambat",
+      "overdueNote": "Bagian belum selesai · ≥7 hari",
+      "cases": "kasus",
+      "lines": "baris",
+      "stageTitle": "Tahap purnajual",
+      "returnApproval": "Menunggu persetujuan retur",
+      "pending": "Menunggu solusi",
+      "resolutionApproval": "Persetujuan solusi",
+      "processing": "Dalam proses",
+      "trend": "Retur valid baru 30 hari (PCS)",
+      "distribution": "Tahap retur valid (PCS)",
+      "reason": "Alasan retur TOP5 (PCS)",
+      "sku": "SKU purnajual TOP10 (PCS)",
+      "close": "Tutup detail",
+      "exclusions": "Tidak masuk total valid: draf {draft} PCS · ditolak {rejected} PCS · status tidak dikenal {unknownState} PCS. Negara/tanggal: merek tidak cocok {unknownBrand} PCS, jumlah tidak valid {invalid} baris.",
+      "brandWarning": "Filter merek hanya menghitung SKU yang terkonfirmasi di master data. SKU tidak cocok tidak dimasukkan ke merek terpilih."
+    },
     "filter": {
       "startDate": "Tanggal Mulai",
       "endDate": "Tanggal Selesai",
@@ -203,6 +231,62 @@
     "dataAsOf": "Data per"
   },
   "list": {
+    "preview": {
+      "title": "Pratinjau cepat",
+      "close": "Tutup pratinjau",
+      "previous": "Sebelumnya",
+      "next": "Berikutnya",
+      "full": "Buka detail lengkap",
+      "open": "Pratinjau kasus {id}",
+      "caseQuantity": "Jumlah produk seluruh kasus",
+      "items": "Item retur",
+      "scope": "Seluruh kasus · {count} baris (termasuk item di luar filter)"
+    },
+    "columns": {
+      "title": "Kolom",
+      "selection": "Pilih item",
+      "hint": "Tampilkan atau sembunyikan kolom langsung. Seret tepi judul untuk mengubah lebar; klik dua kali untuk reset.",
+      "all": "Tampilkan semua",
+      "reset": "Reset tata letak",
+      "resize": "Ubah lebar kolom {column}"
+    },
+    "workbench": {
+      "newCase": "Kasus baru",
+      "filters": "Filter",
+      "more": "Tindakan lainnya",
+      "done": "Selesai",
+      "viewMode": "Mode tampilan",
+      "stages": "Tahap",
+      "remove": "Hapus filter: {filter}",
+      "matchedOnly": "Hanya item yang cocok"
+    },
+    "stage": {
+      "unresolved": "Belum selesai",
+      "stageTitle": "Tahap proses",
+      "countLines": "Baris item",
+      "countCases": "Kasus",
+      "all": "Semua",
+      "todo": "Tugas saya",
+      "pendingApproval": "Persetujuan retur",
+      "pendingProcessing": "Menunggu solusi",
+      "resolutionApproval": "Persetujuan solusi",
+      "processing": "Dalam proses",
+      "completed": "Selesai",
+      "processingTitle": "Rincian dalam proses",
+      "financePending": "Konfirmasi keuangan",
+      "replacementPending": "Menunggu penggantian",
+      "repairOpen": "Perbaikan pabrik",
+      "boxStockin": "Menunggu stok masuk",
+      "otherProcessing": "Proses lainnya",
+      "otherTitle": "Perhatian & riwayat",
+      "overdue": "Terlambat belum selesai",
+      "draft": "Draf",
+      "rejected": "Retur ditolak",
+      "unknownState": "Status tidak dikenal",
+      "scope": "Pilihan: {cases} kasus · {lines} baris · {pcs} PCS",
+      "invalidQty": "Jumlah tidak valid: {count} baris (tidak dihitung dalam PCS)",
+      "caseNote": "Kasus campuran dapat muncul di beberapa tahap; hanya item yang cocok ditampilkan"
+    },
     "title": "Daftar Kasus RMA",
     "btnExport": "Ekspor Excel",
     "filter": {
@@ -1559,6 +1643,7 @@
     "errors": {
       "UPGRADE_FINANCE_FLOW_REQUIRED": "Konfigurasikan dan aktifkan alur persetujuan keuangan, lalu pilih alurnya",
       "UPGRADE_FINANCE_FLOW_INVALID": "Gunakan 1–3 penyetuju aktif yang berbeda dengan izin keuangan, lihat catatan dan tingkat persetujuan terkait; pengaju tidak boleh menjadi penyetuju",
+      "UPGRADE_FINANCE_STALE": "Pengajuan keuangan atau bukti penerimaan telah berubah. Buka kembali catatan terbaru sebelum melanjutkan.",
       "UPGRADE_FINANCE_PENDING": "Persetujuan keuangan masih menunggu; konfirmasi pengiriman diblokir",
       "UPGRADE_FINANCE_COMMENT": "Alasan penolakan wajib diisi; komentar maksimal 500 karakter",
       "UPGRADE_REQUIRED_FIELD": "Kolom wajib kosong atau terlalu panjang",
@@ -1681,5 +1766,28 @@
       "REPAIR_VERIFY": "Verifikasi barang dan dokumen aktual terlebih dahulu",
       "REPAIR_COMMENT": "Alasan penolakan wajib; maksimal 500 karakter"
     }
+  },
+  "ux": {
+    "saveFailed": "Gagal menyimpan. Silakan coba lagi.",
+    "saving": "Memproses…",
+    "preview": "Pratinjau gambar",
+    "chartUnavailable": "Grafik sementara tidak tersedia",
+    "loading": "Memuat…",
+    "loadFailed": "Gagal memuat data. Silakan coba lagi.",
+    "retry": "Muat ulang"
+  },
+  "businessGuard": {
+    "RETURN_STATE_INVALID": "Status persetujuan retur tidak valid. Buka kembali catatan.",
+    "RETURN_ITEMS_INVALID": "Periksa item dan jumlah retur. Hasil proses tidak boleh diisi lebih awal.",
+    "RETURN_FLOW_INVALID": "Alur persetujuan retur tidak aktif atau penyetuju tidak memiliki izin. Hubungi administrator.",
+    "RECORD_STALE": "Catatan telah diubah atau diajukan. Buka kembali catatan terbaru.",
+    "RECORD_NOT_FOUND": "Catatan tidak ditemukan. Catatan pengganti tidak dibuat.",
+    "RECORD_INVALID_DRAFT_STATE": "Status draf tidak valid.",
+    "RECORD_SAVE_UNCERTAIN": "Hasil penyimpanan belum pasti. Muat ulang daftar dan periksa sebelum mencoba lagi.",
+    "IMPORT_PARTIAL": "{saved} tersimpan pada percobaan ini; {remaining} belum dikonfirmasi.",
+    "RESOLUTION_INVALID_ITEMS": "Pilihan item tidak valid atau duplikat. Pilih kembali.",
+    "RESOLUTION_ALREADY_COMPLETED": "Item ini sudah selesai diproses.",
+    "RESOLUTION_INVALID_STATE": "Status proses saat ini tidak mengizinkan tindakan ini.",
+    "RESOLUTION_STALE": "Solusi telah berubah. Muat ulang dan coba lagi."
   }
 }

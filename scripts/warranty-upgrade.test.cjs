@@ -158,3 +158,19 @@ test('repair language keys and states match across all three locales',()=>{
  const keys=o=>Object.entries(o).flatMap(([k,v])=>typeof v==='object'?keys(v).map(s=>k+'.'+s):[k]).sort();
  for(const lang of ['en-US','id-ID'])assert.deepEqual(keys(load(lang)),keys(load('zh-CN')));
 });
+
+test('finance action requires exact latest task and payment snapshot including explicit null',()=>{
+ const {checkActionVersion}=require('../finance-approval');
+ const u=item().resolution.upgrade;checkActionVersion(u,{expected_finance_id:null,expected_payment_confirmed_at:null});
+ code(()=>checkActionVersion(u,{}),'UPGRADE_FINANCE_STALE');
+ u.finance_approval={id:'f1',status:'withdrawn'};
+ code(()=>checkActionVersion(u,{expected_finance_id:null,expected_payment_confirmed_at:null}),'UPGRADE_FINANCE_STALE');
+ checkActionVersion(u,{expected_finance_id:'f1',expected_payment_confirmed_at:null});
+ u.payment={confirmed_at:now};
+ code(()=>checkActionVersion(u,{expected_finance_id:'f1',expected_payment_confirmed_at:null}),'UPGRADE_FINANCE_STALE');
+ checkActionVersion(u,{expected_finance_id:'f1',expected_payment_confirmed_at:now});
+});
+test('financial receipt and amount reject non-scalar and control characters',()=>{
+ for(const amount of [[],['343500'],{amount:343500},null])code(()=>minor(amount,0),'UPGRADE_INVALID_AMOUNT');
+ for(const reference of [12345,{},['TX-1'],'TX\n001','TX\t001']){const i=item();code(()=>advanceUpgrade(i,'collect',{...collect,reference},finance,now),'UPGRADE_REQUIRED_FIELD');assert.equal(i.resolution.upgrade.payment,null);}
+});

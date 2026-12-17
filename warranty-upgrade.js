@@ -5,6 +5,7 @@ const isUpgrade=r=>!!r&&TYPES.has(r.type);
 function fail(code,status=400){throw Object.assign(new Error(code),{code,status});}
 function required(value,max=160){const s=String(value??'').trim();if(!s||s.length>max)fail('UPGRADE_REQUIRED_FIELD');return s;}
 function minor(value,decimals){
+  if(typeof value!=='string'&&typeof value!=='number')fail('UPGRADE_INVALID_AMOUNT');
   const s=String(value??'').trim();
   if(!/^\d+(?:\.\d+)?$/.test(s))fail('UPGRADE_INVALID_AMOUNT');
   const [whole,frac='']=s.split('.');
@@ -46,6 +47,7 @@ function advanceUpgrade(item,action,input,actor,now){
     if(!actor.finance)fail('UPGRADE_FORBIDDEN',403);
     if(u.due_minor<=0||u.payment)fail('UPGRADE_INVALID_STATE',409);
     if(minor(input.amount,u.decimals)!==u.due_minor)fail('UPGRADE_AMOUNT_MISMATCH');
+    if(typeof input.reference!=='string'||/[\x00-\x1f\x7f]/.test(input.reference))fail('UPGRADE_REQUIRED_FIELD');
     u.payment={amount_minor:u.due_minor,reference:required(input.reference),received_date:businessDate(input.received_date,u.country,now),confirmed_at:now,confirmed_by:actor.id,confirmed_by_name:actor.name||actor.id};
     r.execution_status='in_progress';item.process_progress='processing';item.process_status='处理中';
   }else if(action==='reverse_payment'){
