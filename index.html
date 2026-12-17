@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.58"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.59"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -675,6 +675,26 @@ input[readonly]{background:#f5f6f8;color:var(--text-secondary)}
 .modal-close{background:none;border:none;font-size:24px;color:var(--text-muted);cursor:pointer;padding:0 4px;line-height:1;transition:color .18s}
 .modal-close:hover{color:var(--text)}
 #aftersales-export-modal{align-items:center}
+#aftersales-export-modal .modal{max-width:620px}
+#aftersales-export-body .ex-types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+#aftersales-export-body .ex-types label{display:flex;gap:9px;align-items:flex-start;padding:12px;border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:13px;min-width:0}
+#aftersales-export-body .ex-types label:has(input:checked){border-color:var(--primary);background:var(--bg)}
+#aftersales-export-body .ex-types input{accent-color:var(--primary);margin-top:3px}
+#aftersales-export-body .ex-types strong{display:block;color:var(--text);font-weight:600}
+#aftersales-export-body .ex-types small{display:block;color:var(--text-secondary);font-size:11px;line-height:1.5;margin-top:4px}
+#aftersales-export-body .ex-brand-language{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0;font-size:13px}
+#aftersales-export-body .ex-review{border:1px solid var(--border);border-radius:10px;padding:12px;margin:14px 0;font-size:13px}
+#aftersales-export-body .ex-review summary{cursor:pointer;font-weight:600}
+#aftersales-export-body .ex-review-item{padding:12px 0;border-bottom:1px solid var(--border-light)}
+#aftersales-export-body .ex-review-item:last-child{border-bottom:0}
+#aftersales-export-body .ex-review-item strong{font-size:13px;overflow-wrap:anywhere}
+#aftersales-export-body .ex-review-item small{display:block;color:var(--text-secondary);font-size:11px;margin:5px 0;overflow-wrap:anywhere}
+#aftersales-export-body .ex-review-item textarea{display:block;width:100%;min-height:64px;box-sizing:border-box;resize:vertical;border:1px solid var(--border);background:var(--card-bg);color:var(--text);border-radius:8px;padding:8px;font:inherit;line-height:1.45}
+#aftersales-export-body .ex-review-item .ex-preview-fault{font-size:12px;color:var(--text-secondary);margin-top:5px}
+#aftersales-export-body .ex-preview-page{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:10px;font-size:12px}
+#aftersales-export-body .ex-consent{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.5;padding:4px 0}
+#aftersales-export-body .ex-consent input{accent-color:var(--primary);margin-top:3px}
+@media(max-width:460px){#aftersales-export-body .ex-types{grid-template-columns:1fr}}
 #aftersales-export-body .ex-kind{font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.5}
 #aftersales-export-body .ex-options{display:grid;gap:6px;margin-bottom:16px}
 #aftersales-export-body .ex-options label{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:9px;padding:11px 12px;cursor:pointer;font-size:13px}
@@ -1523,7 +1543,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.58 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.59 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -2268,7 +2288,7 @@ html[data-theme="dark"]{color-scheme:dark}
 </div>
 
 <!-- 批量导入弹窗 -->
-<div id="aftersales-export-modal" class="modal-overlay hidden"><div class="modal"><div class="modal-header"><h3 data-i18n="list.exportDialog.title"></h3><button type="button" class="modal-close" onclick="closeAftersalesExport()">&times;</button></div><div class="modal-body" id="aftersales-export-body"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeAftersalesExport()" data-i18n="list.exportDialog.cancel"></button><button type="button" id="aftersales-export-confirm" class="btn btn-primary" onclick="confirmAftersalesExport()" data-i18n="list.exportDialog.download" disabled></button></div></div></div>
+<div id="aftersales-export-modal" class="modal-overlay hidden"><div class="modal"><div class="modal-header"><h3 data-i18n="list.brandExport.title"></h3><button type="button" class="modal-close" onclick="closeAftersalesExport()">&times;</button></div><div class="modal-body" id="aftersales-export-body"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeAftersalesExport()" data-i18n="list.exportDialog.cancel"></button><button type="button" id="aftersales-export-confirm" class="btn btn-primary" onclick="confirmAftersalesExport()" data-i18n="list.exportDialog.download" disabled></button></div></div></div>
 <div id="import-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:flex;align-items:center;justify-content:center">
   <div style="background:var(--card-bg);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.2);width:90%;max-width:600px;max-height:90vh;overflow-y:auto">
     <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
@@ -2312,7 +2332,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.58';
+const FRONTEND_VERSION = '3.11.59';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -8427,40 +8447,133 @@ async function openAftersalesExport(){
   const all=listScopedRows(records,brands,scope.filter).filter(x=>matchQuickItem(x.r,x.it,scope.quick)&&(scope.mode==='record'||x.it)).sort((a,b)=>new Date(b.r.created_at)-new Date(a.r.created_at));
   const chosen=all.filter(x=>x.it&&checked.has(aftersalesExportKey(x)));
   if(checked.size!==chosen.length){showAftersalesExportError('list.exportDialog.changed');return;}
-  _aftersalesExportState={scope,cacheTime:_cacheTimestamp,all,chosen,choice:checked.size?'checked':'all',scopeText};
+  _aftersalesExportState={scope,cacheTime:_cacheTimestamp,all,chosen,choice:checked.size?'checked':'all',scopeText,kind:'internal',language:'en-US',edits:new Map(),reviewed:false,previewOpen:false,previewPage:0};
   renderAftersalesExport();
  }catch(e){if(seq===_aftersalesExportSeq)showAftersalesExportError('ux.loadFailed');}
 }
 function setAftersalesExportChoice(choice){
  if(!_aftersalesExportState||dialogBusy.has('aftersales-export-modal'))return;
- _aftersalesExportState.choice=choice==='checked'&&_aftersalesExportState.chosen.length?'checked':'all';renderAftersalesExport();
+ _aftersalesExportState.choice=choice==='checked'&&_aftersalesExportState.chosen.length?'checked':'all';resetBrandReview();renderAftersalesExport();
+}
+function brandClaimRows(rows){
+ const lines=rows.filter(x=>x.it),brands=new Set(lines.map(x=>overviewBrandKey(x.brand)).filter(Boolean));
+ const missingBrand=lines.filter(x=>!overviewBrandKey(x.brand)).length;
+ const unapproved=lines.filter(x=>!['审批通过','approved'].includes(x.r.status)).length;
+ const invalid=lines.filter(x=>!listQty(x.it)||!String(x.it.sku_code||'').trim()||!String(x.r.id||'').trim()||!Number.isInteger(x.idx)||x.idx<0||!normalizeAftersalesCountry(x.r.country)).length;
+ const references=new Set(lines.map(aftersalesExportKey));
+ const missingSN=lines.filter(x=>!String(x.it.sn_code??'').trim()).length;
+ const nonFault=lines.filter(x=>OV_FAULT_EXCLUDED.has(overviewTopic(x.it.fault_description,x.it.return_reason))).reduce((n,x)=>n+listQty(x.it),0);
+ return {lines,brand:lines[0]?.brand||'',missingBrand,unapproved,invalid,missingSN,nonFault,brandCount:brands.size,valid:!!lines.length&&lines.length===rows.length&&brands.size===1&&!missingBrand&&!unapproved&&!invalid&&references.size===lines.length};
+}
+function resetBrandReview(){const state=_aftersalesExportState;if(!state)return;state.reviewed=false;state.previewPage=0;state.previewOpen=false;}
+function setAftersalesExportKind(kind){const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;state.kind=kind==='brand'?'brand':'internal';resetBrandReview();renderAftersalesExport();}
+function setBrandClaimLanguage(value){const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal')||!['en-US','zh-CN','id-ID'].includes(value))return;state.language=value;}
+function brandClaimDescription(state,x){const value=state.edits.get(aftersalesExportKey(x));return value===undefined?String(x.it.fault_description??''):value;}
+function editBrandClaimDescription(index,value){
+ const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;
+ const rows=state.choice==='checked'?state.chosen:state.all,x=rows[index];if(!x?.it)return;
+ state.edits.set(aftersalesExportKey(x),String(value));state.reviewed=false;
+ const cb=document.getElementById('brand-claim-reviewed');if(cb)cb.checked=false;
+ const label=document.getElementById('brand-claim-preview-fault-'+index);if(label)label.textContent=t('overview.insights.labels.'+overviewTopic(value,x.it.return_reason));
+ updateBrandClaimConfirm();
+}
+function updateBrandClaimConfirm(){
+ const state=_aftersalesExportState;if(!state)return;
+ const rows=state.choice==='checked'?state.chosen:state.all;
+ document.getElementById('aftersales-export-confirm').disabled=state.kind==='brand'?!(brandClaimRows(rows).valid&&state.reviewed):!rows.length;
+}
+function setBrandClaimReviewed(value){const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;state.reviewed=!!value;updateBrandClaimConfirm();}
+function brandClaimPreviewPage(delta){
+ const state=_aftersalesExportState;if(!state)return;const rows=state.choice==='checked'?state.chosen:state.all;
+ state.previewPage=Math.max(0,Math.min(Math.ceil(rows.length/20)-1,state.previewPage+delta));state.previewOpen=true;renderAftersalesExport();
+ document.getElementById('brand-claim-review')?.querySelector('summary')?.focus({preventScroll:true});
+}
+function renderBrandClaimPanel(state,rows){
+ const k='list.brandExport.',info=brandClaimRows(rows),warning=(key,n)=>'<p class="ex-warning">'+esc(t(k+key,n==null?undefined:{count:ovNum(n)}))+'</p>';
+ const messages=(!info.lines.length?warning('noLines'):info.brandCount!==1||info.missingBrand?warning('oneBrand'): '')+(info.unapproved?warning('unapproved',info.unapproved):'')+(info.invalid||rows.length!==info.lines.length?warning('invalid'): '')+(!info.valid&&info.lines.length&&info.brandCount===1&&!info.missingBrand&&!info.unapproved&&!info.invalid&&rows.length===info.lines.length?warning('invalid'):'');
+ const lang='<div class="ex-brand-language"><label for="brand-claim-language">'+esc(t(k+'language'))+'</label><select id="brand-claim-language" class="filter-select" onchange="setBrandClaimLanguage(this.value)">'+[['en-US','English'],['zh-CN','中文'],['id-ID','Bahasa Indonesia']].map(([v,n])=>'<option value="'+v+'" '+(state.language===v?'selected':'')+'>'+n+'</option>').join('')+'</select></div>';
+ if(!info.valid)return lang+messages+'<p class="ex-context">'+esc(t(k+'eligibility'))+'</p>';
+ const first=state.previewPage*20,last=Math.min(first+20,rows.length);
+ const items=rows.slice(first,last).map((x,i)=>{const index=first+i,value=brandClaimDescription(state,x),ref=String(x.r.id)+' / '+(x.idx+1);
+  return '<div class="ex-review-item"><strong>'+esc(String(x.it.sku_code))+' · '+ovNum(listQty(x.it))+' PCS</strong><small>'+esc(ref+' · '+normalizeAftersalesCountry(x.r.country)+' · '+(String(x.it.sn_code??'').trim()||t(k+'missingSNLabel')))+'</small><label class="sr-only" for="brand-claim-desc-'+index+'">'+esc(t(k+'description'))+'</label><textarea id="brand-claim-desc-'+index+'" rows="3" oninput="editBrandClaimDescription('+index+',this.value)">'+esc(value)+'</textarea><div class="ex-preview-fault" id="brand-claim-preview-fault-'+index+'">'+esc(t('overview.insights.labels.'+overviewTopic(value,x.it.return_reason)))+'</div></div>';
+ }).join('');
+ const review='<details class="ex-review" id="brand-claim-review" '+(state.previewOpen?'open':'')+' ontoggle="if(_aftersalesExportState&&this.isConnected)_aftersalesExportState.previewOpen=this.open"><summary>'+esc(t(k+'reviewTitle'))+' · '+ovNum(rows.length)+'</summary><p class="ex-context">'+esc(t(k+'reviewNote'))+'</p>'+items+'<div class="ex-preview-page"><button type="button" class="btn btn-secondary btn-sm" onclick="brandClaimPreviewPage(-1)" '+(first===0?'disabled':'')+'>'+esc(t(k+'previous'))+'</button><span>'+ovNum(first+1)+'–'+ovNum(last)+' / '+ovNum(rows.length)+'</span><button type="button" class="btn btn-secondary btn-sm" onclick="brandClaimPreviewPage(1)" '+(last===rows.length?'disabled':'')+'>'+esc(t(k+'next'))+'</button></div></details>';
+ return lang+'<p class="ex-context">'+esc(t(k+'recipient')+': '+info.brand)+'</p>'+(info.missingSN?warning('missingSN',info.missingSN):'')+(info.nonFault?warning('nonFault',info.nonFault):'')+review+'<label class="ex-consent"><input type="checkbox" id="brand-claim-reviewed" '+(state.reviewed?'checked':'')+' onchange="setBrandClaimReviewed(this.checked)"><span>'+esc(t(k+'consent'))+'</span></label><p class="ex-context">'+esc(t(k+'noEvidence'))+'</p>';
 }
 function renderAftersalesExport(){
  const state=_aftersalesExportState;if(!state)return;
- const {all,chosen,choice,scope,scopeText}=state,rows=choice==='checked'?chosen:all,stats=aftersalesExportStats(rows,scope.mode),key='list.exportDialog.';
- const focused=document.activeElement?.name==='export-scope';
+ const {all,chosen,choice,scope,scopeText}=state,rows=choice==='checked'?chosen:all,stats=aftersalesExportStats(rows,scope.mode),key='list.exportDialog.',bk='list.brandExport.';
+ const focused=document.activeElement,focusName=focused?.name,focusValue=focused?.value;
  const metric=(label,value)=>'<div><strong>'+ovNum(value)+'</strong><span>'+esc(t(key+label))+'</span></div>';
  const option=(value,label,n)=>'<label><input type="radio" name="export-scope" value="'+value+'" '+(choice===value?'checked':'')+' onchange="setAftersalesExportChoice(this.value)"><span>'+esc(t(key+label))+' · '+ovNum(n)+'</span></label>';
- document.getElementById('aftersales-export-body').innerHTML='<p class="ex-kind">'+esc(t(key+(scope.mode==='item'?'detailNote':'caseNote')))+'</p><div class="ex-options">'+option('all','allFiltered',scope.mode==='item'?all.length:groupListRows(all).length)+(chosen.length?option('checked','checkedOnly',chosen.length):'')+'</div><div class="ex-metrics" aria-live="polite">'+metric('cases',stats.cases)+metric('lines',stats.lines)+metric('pcs',stats.pcs)+'</div><p class="ex-context">'+esc(scopeText)+'</p>'+(stats.invalid?'<p class="ex-warning" role="status">'+esc(t('list.stage.invalidQty',{count:ovNum(stats.invalid)}))+'</p>':'')+(!rows.length?'<p class="ex-warning" role="status">'+esc(t('flash.noDataToExport'))+'</p>':'')+'<p class="ex-context">'+esc(t(key+'internalOnly'))+'</p>';
- document.getElementById('aftersales-export-confirm').disabled=!rows.length;
- if(focused)document.querySelector('#aftersales-export-body input:checked')?.focus({preventScroll:true});
+ const type=(v,label,note)=>'<label><input type="radio" name="export-kind" value="'+v+'" '+(state.kind===v?'checked':'')+' onchange="setAftersalesExportKind(this.value)"><span><strong>'+esc(t(bk+label))+'</strong><small>'+esc(t(bk+note))+'</small></span></label>';
+ const types='<div class="ex-types">'+type('internal','internal','internalNote')+type('brand','brand','brandNote')+'</div>';
+ document.getElementById('aftersales-export-body').innerHTML=types+'<p class="ex-kind">'+esc(state.kind==='brand'?t(bk+'detailNote'):t(key+(scope.mode==='item'?'detailNote':'caseNote')))+'</p><div class="ex-options">'+option('all','allFiltered',scope.mode==='item'?all.length:groupListRows(all).length)+(chosen.length?option('checked','checkedOnly',chosen.length):'')+'</div><div class="ex-metrics" aria-live="polite">'+metric('cases',stats.cases)+metric('lines',stats.lines)+metric('pcs',stats.pcs)+'</div><p class="ex-context">'+esc(scopeText)+'</p>'+(stats.invalid?'<p class="ex-warning" role="status">'+esc(t('list.stage.invalidQty',{count:ovNum(stats.invalid)}))+'</p>':'')+(state.kind==='brand'?renderBrandClaimPanel(state,rows):(!rows.length?'<p class="ex-warning" role="status">'+esc(t('flash.noDataToExport'))+'</p>':'')+'<p class="ex-context">'+esc(t(key+'internalOnly'))+'</p>');
+ updateBrandClaimConfirm();
+ if(focusName==='export-scope'||focusName==='export-kind')document.querySelector('#aftersales-export-body input[name="'+focusName+'"][value="'+focusValue+'"]')?.focus({preventScroll:true});
 }
 async function confirmAftersalesExport(){
  const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;
  const valid=()=>aftersalesExportCurrent(state.scope)&&state.cacheTime===_cacheTimestamp;
  if(!valid()){showAftersalesExportError('list.exportDialog.changed');return;}
  const seq=_aftersalesExportSeq,rows=state.choice==='checked'?state.chosen:state.all;
- if(!rows.length)return;
+ if(!rows.length||state.kind==='brand'&&(!state.reviewed||!brandClaimRows(rows).valid))return;
  const release=beginDialogBusy('aftersales-export-modal','#aftersales-export-confirm');
  let ok=false;
  try{
   if(!await ensureExcel()||seq!==_aftersalesExportSeq)return;
   if(!valid()){showAftersalesExportError('list.exportDialog.changed');return;}
-  ok=writeAftersalesWorkbook(rows,state.scope.mode);
+  if(state.kind==='brand'){
+   if(!state.reviewed||!brandClaimRows(rows).valid)return;
+   const bundle=await window.__i18n.loadBundle(state.language);
+   if(seq!==_aftersalesExportSeq)return;
+   if(!valid()){showAftersalesExportError('list.exportDialog.changed');return;}
+   ok=writeBrandClaimWorkbook(rows,state,bundle);
+  }else ok=writeAftersalesWorkbook(rows,state.scope.mode);
  }catch(e){if(seq===_aftersalesExportSeq)showFlash(t('list.exportDialog.failed'),'danger');}
- finally{release();if(seq===_aftersalesExportSeq){if(ok)closeAftersalesExport();else if(!_aftersalesExportState||!valid())document.getElementById('aftersales-export-confirm').disabled=true;}else document.getElementById('aftersales-export-confirm').disabled=true;}
+ finally{release();if(seq===_aftersalesExportSeq){if(ok)closeAftersalesExport();else if(!_aftersalesExportState||!valid())document.getElementById('aftersales-export-confirm').disabled=true;else updateBrandClaimConfirm();}else document.getElementById('aftersales-export-confirm').disabled=true;}
 }
 function exportAftersalesExcel(){return openAftersalesExport();}
+function buildBrandClaimWorkbook(rows,state,bundle){
+ const info=brandClaimRows(rows),d=bundle?.list?.brandExport?.report,faults=bundle?.overview?.insights?.labels;
+ if(!info.valid||!state.reviewed||!d||!faults)throw Error('BRAND_REPORT_NOT_READY');
+ const headerKeys=['reference','date','country','sku','model','serial','qty','fault','description','evidence','requested','decision','approved','remarks'];
+ const tr=k=>{if(typeof d[k]!=='string'||!d[k])throw Error('BRAND_LOCALE_MISSING');return d[k];};
+ const str=v=>v==null?'':String(v),details=[],groups=new Map();
+ const dates=[],countries=new Set(),models=new Set(),cases=new Set();
+ for(const x of info.lines){
+  const it=x.it,r=x.r,country=normalizeAftersalesCountry(r.country),sku=str(it.sku_code),model=str(it.model),date=dateToStorage(r.aftersales_date)||'',qty=listQty(it),desc=brandClaimDescription(state,x),topic=overviewTopic(desc,it.return_reason),fault=faults[topic];
+  if(typeof fault!=='string'||!fault)throw Error('BRAND_FAULT_LOCALE_MISSING');
+  if(desc.length>32767)throw Error('BRAND_DESCRIPTION_TOO_LONG');
+  details.push([str(r.id)+' / '+(x.idx+1),date,country,sku,model,str(it.sn_code),qty,fault,desc,'','','','','']);
+  const key=JSON.stringify([country,sku,model,topic]);if(!groups.has(key))groups.set(key,[country,sku,model,fault,0]);groups.get(key)[4]+=qty;
+  countries.add(country);models.add(overviewBrandKey(sku));cases.add(str(r.id));if(date)dates.push(date);
+ }
+ const total=details.reduce((n,r)=>n+r[6],0),summary=[...groups.values()].sort((a,b)=>b[4]-a[4]||a[0].localeCompare(b[0])||a[1].localeCompare(b[1])||a[3].localeCompare(b[3]));
+ if(summary.reduce((n,r)=>n+r[4],0)!==total)throw Error('BRAND_REPORT_TOTAL');
+ dates.sort();
+ const dateRange=dates.length?dates[0]+(dates[0]===dates.at(-1)?'':' – '+dates.at(-1)):'';
+ const countryText=[...countries].sort().join(', '),stats=[tr('cases'),cases.size,tr('models'),models.size,tr('qty'),total];
+ const summaryData=[[tr('title')],['HITECH',info.brand,countryText],[tr('dateRange'),dateRange],[tr('generated'),formatDateLocal(new Date())],stats,[tr('disclaimer')],[tr('referenceNote')],[tr('country'),tr('sku'),tr('model'),tr('fault'),tr('qty')],...summary,[tr('total'),'','','',total]];
+ const ws=XLSX.utils.aoa_to_sheet(summaryData),detail=XLSX.utils.aoa_to_sheet([headerKeys.map(tr),...details]);
+ ws['!cols']=[{wch:20},{wch:28},{wch:24},{wch:38},{wch:18},{wch:14}];ws['!merges']=[XLSX.utils.decode_range('A1:F1'),XLSX.utils.decode_range('B3:F3'),XLSX.utils.decode_range('A6:F6'),XLSX.utils.decode_range('A7:F7')];ws['!autofilter']={ref:'A8:E'+(8+summary.length)};
+ ws['!rows']=[{hpt:32},{hpt:25},{hpt:22},{hpt:22},{hpt:28},{hpt:36},{hpt:34},{hpt:29}];
+ for(let i=8;i<summaryData.length;i++)ws['!rows'][i]={hpt:Math.max(22,Math.min(66,18*Math.ceil(String(summaryData[i][3]||'').length/36)))};
+ detail['!cols']=[27,15,10,22,20,24,12,34,66,22,28,27,15,35].map(wch=>({wch}));
+ detail['!autofilter']={ref:detail['!ref']};detail['!rows']=[{hpt:30},...details.map(row=>({hpt:Math.min(390,Math.max(32,16*Math.max(2,String(row[8]).split(/\n/).reduce((n,v)=>n+Math.max(1,Math.ceil(v.length/45)),0),Math.ceil(String(row[7]).length/27))))}))];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,tr('summarySheet'));XLSX.utils.book_append_sheet(wb,detail,tr('detailSheet'));
+ const safe=v=>String(v).normalize('NFKC').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/\s+/g,'_').slice(0,80)||'Brand';
+ return {wb,total,lines:details.length,filename:safe(info.brand)+'_'+safe(countryText.replace(/, /g,'-'))+'_Warranty_Claim_'+formatDateLocal(new Date()).replace(/-/g,'')+'.xlsx',summaryLast:summaryData.length};
+}
+function writeBrandClaimWorkbook(rows,state,bundle){
+ if(!hasPermission('record_export'))return false;
+ const report=buildBrandClaimWorkbook(rows,state,bundle);
+ downloadBrandClaim(report);
+ showFlash(t('flash.export.success',{count:report.lines}),'success');return true;
+}
+function downloadBrandClaim(report){
+ XLSX.writeFile(report.wb,report.filename);
+}
 function writeAftersalesWorkbook(selected,mode){
  if(!hasPermission('record_export'))return false;
  const isDetailView=mode==='item';
