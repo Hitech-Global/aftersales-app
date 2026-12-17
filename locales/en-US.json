@@ -284,6 +284,7 @@
   "list": {
     "brandExport": {
       "claimScope": {
+        "noneSelected": "No claim items selected. Choose the categories to include.",
         "title": "Brand claim scope",
         "defect": "Product defects",
         "defectNote": "Functional issues and hardware faults",
