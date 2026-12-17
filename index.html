@@ -2297,6 +2297,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script src="assets/historical-import-20261217.js"></script>
+<script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
 <script>
 const FRONTEND_VERSION = '3.11.57';
@@ -6796,7 +6797,7 @@ async function populateApproverSelects(current=()=>true){
     const users=userResp&&userResp.ok?(await userResp.json())||[]:[];
     if(!current())return;
     if(userResp&&userResp.ok)_allUsersCache=users;
-    const enabled = flows.filter(f => f.enabled && !HistoricalImport20261217.scopedFlow(f) && (!f.flow_type||f.flow_type==='return_approval'));
+    const enabled = flows.filter(f => f.enabled && !HistoricalImport20261217.scopedFlow(f) && !HistoricalImport20261217Shopee.scopedFlow(f) && (!f.flow_type||f.flow_type==='return_approval'));
     if (enabled.length === 0) {
       _approvalFlowsCache = [];
       _activeFlowId = '';

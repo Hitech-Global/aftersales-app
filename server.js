@@ -19,6 +19,7 @@ const { query, getPool, initDatabase } = require('./db');
 
 const warrantyUpgrade = require('./warranty-upgrade');
 const historicalImport20261217 = require('./assets/historical-import-20261217');
+const historicalImport20261217Shopee = require('./assets/historical-import-20261217-shopee');
 const financeApproval = require('./finance-approval');
 const boxStockin = require('./box-stockin');
 const factoryRepair = require('./factory-repair');
@@ -1304,10 +1305,11 @@ async function returnSubmissionSnapshot(flowId,context){
  const f=(await query('SELECT id,name,nodes,flow_type,enabled,scope,cc_users FROM approval_flows WHERE id=$1',[flowId])).rows[0];
  if(!f||!f.enabled||(f.flow_type&&f.flow_type!=='return_approval'))returnWorkflowError('RETURN_FLOW_INVALID');
  // A dedicated one-time historical flow cannot be used by new or unrelated records.
- if(historicalImport20261217.scopedFlow(f)){
+ const historicalBatch=[historicalImport20261217,historicalImport20261217Shopee].find(h=>h.scopedFlow(f));
+ if(historicalBatch){
   const req=context?.req,record=context?.record,perms=req?.currentUserPermissions||[];
   if(req?.currentUserRole!=='role_admin'||!perms.includes('system_config')||!perms.includes('approval_level1')||!record||!returnDraft(record.status)||Object.keys(req.body||{}).some(k=>!['status','approval_flow_id','expected_record_revision'].includes(k)))returnWorkflowError('HISTORICAL_FLOW_FORBIDDEN',403);
-  try{historicalImport20261217.checkFlow(f,req.currentUserId,true);historicalImport20261217.checkRecord(record,req.currentUserId);}catch(e){returnWorkflowError(e.message,403);}
+  try{historicalBatch.checkFlow(f,req.currentUserId,true);historicalBatch.checkRecord(record,req.currentUserId);}catch(e){returnWorkflowError(e.message,403);}
  }
  const nodes=parseJsonValue(f.nodes,[]);
  if(!Array.isArray(nodes)||nodes.length>3)returnWorkflowError('RETURN_FLOW_INVALID');
