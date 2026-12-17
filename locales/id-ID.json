@@ -95,6 +95,33 @@
     "sg": "Singapura"
   },
   "overview": {
+    "pcs": {
+      "draft": "Draf",
+      "rejected": "Retur ditolak",
+      "unknownState": "Status tidak dikenal",
+      "unknownBrand": "Merek SKU tidak cocok",
+      "summary": "Ringkasan purnajual",
+      "basis": "Kasus valid · jumlah produk",
+      "allTime": "Semua waktu",
+      "total": "Total purnajual valid",
+      "completed": "Selesai",
+      "open": "Belum selesai",
+      "overdue": "Terlambat",
+      "overdueNote": "Bagian belum selesai · ≥7 hari",
+      "cases": "kasus",
+      "lines": "baris",
+      "stageTitle": "Tahap purnajual",
+      "returnApproval": "Menunggu persetujuan retur",
+      "pending": "Menunggu proses (termasuk persetujuan)",
+      "processing": "Dalam proses",
+      "trend": "Retur valid baru 30 hari (PCS)",
+      "distribution": "Tahap retur valid (PCS)",
+      "reason": "Alasan retur TOP5 (PCS)",
+      "sku": "SKU purnajual TOP10 (PCS)",
+      "close": "Tutup detail",
+      "exclusions": "Tidak masuk total valid: draf {draft} PCS · ditolak {rejected} PCS · status tidak dikenal {unknownState} PCS. Negara/tanggal: merek tidak cocok {unknownBrand} PCS, jumlah tidak valid {invalid} baris.",
+      "brandWarning": "Filter merek hanya menghitung SKU yang terkonfirmasi di master data. SKU tidak cocok tidak dimasukkan ke merek terpilih."
+    },
     "filter": {
       "startDate": "Tanggal Mulai",
       "endDate": "Tanggal Selesai",

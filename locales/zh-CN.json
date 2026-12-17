@@ -95,6 +95,33 @@
     "sg": "新加坡"
   },
   "overview": {
+    "pcs": {
+      "draft": "草稿",
+      "rejected": "退货驳回",
+      "unknownState": "未识别状态",
+      "unknownBrand": "品牌未匹配",
+      "summary": "售后总览",
+      "basis": "有效售后 · 按商品数量统计",
+      "allTime": "全部时间",
+      "total": "有效售后总量",
+      "completed": "已完成",
+      "open": "未完成",
+      "overdue": "超期未完成",
+      "overdueNote": "未完成的子集 · ≥7天",
+      "cases": "张售后单",
+      "lines": "条明细",
+      "stageTitle": "售后状态分布",
+      "returnApproval": "待退货审批",
+      "pending": "待处理（含处理审批）",
+      "processing": "处理中",
+      "trend": "近30天新增有效售后（PCS）",
+      "distribution": "有效售后状态占比（PCS）",
+      "reason": "退货原因 TOP5（PCS）",
+      "sku": "SKU 售后 TOP10（PCS）",
+      "close": "关闭明细",
+      "exclusions": "未计入有效总量：草稿 {draft} PCS · 退货驳回 {rejected} PCS · 未识别状态 {unknownState} PCS；当前国家及日期范围内品牌未匹配 {unknownBrand} PCS，数量异常 {invalid} 行。",
+      "brandWarning": "筛选品牌时仅统计主数据已确认的 SKU，未匹配品牌不归入该品牌。"
+    },
     "filter": {
       "startDate": "开始日期",
       "endDate": "结束日期",

@@ -25,10 +25,10 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   CREATE TABLE attachments(id text PRIMARY KEY,record_id text);
   CREATE TABLE approval_flows(id text PRIMARY KEY,name text,flow_type text,enabled boolean,created_at timestamp DEFAULT now(),updated_at timestamp DEFAULT now(),nodes jsonb,cc_users jsonb DEFAULT '[]',scope text);
   INSERT INTO approval_flows(id,name,flow_type,enabled,nodes) VALUES('return-flow','Return flow','return_approval',true,'[{"approver_id":"a1"},{"approver_id":"a2"}]'),('disabled-return','Disabled','return_approval',false,'[{"approver_id":"a1"}]'),('invalid-return','Invalid','return_approval',true,'[{"approver_id":"viewer"}]');
-  CREATE TABLE products(sku_code text PRIMARY KEY,status text);
+  CREATE TABLE products(sku_code text PRIMARY KEY,status text,brand text);
   CREATE TABLE dictionaries(id text PRIMARY KEY,category text,code text,label_en text,label_zh text,label_id text,enabled boolean);
   INSERT INTO dictionaries VALUES('wh-id','damaged_warehouse_ID','TEST-ID-01','Isolated damaged warehouse ID','','',true),('wh-my','damaged_warehouse_MY','TEST-MY-01','Isolated damaged warehouse MY','','',true),('wh-off','damaged_warehouse_ID','TEST-OFF','Disabled warehouse','','',false);
-  INSERT INTO products VALUES('G831','active'),('G821','active'),('G822','inactive');
+  INSERT INTO products VALUES('G831','active','Redragon'),('G821','active','Redragon'),('G822','inactive','Netac');
   INSERT INTO approval_flows(id,name,flow_type,enabled,nodes) VALUES('flow','Two levels','resolution_approval',true,'[{"approver_id":"a1","permission":"approval_level1"},{"approver_id":"a2","permission":"approval_level2"}]');`);
   const routes=new Map(),app={};for(const method of ['get','post','put','delete'])app[method]=(p,...handlers)=>routes.set(method+':'+p,handlers);
   const query=(q,v=[])=>db.query(q,v);
@@ -37,7 +37,7 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   const notices=[];
   const context={app,query,getPool:()=>pool,warrantyUpgrade,financeApproval,boxStockin,factoryRepair,crypto,feishuConfigured:true,APP_BASE_URL:'https://example.invalid',getTenantAccessToken:async()=>({token:'fake'}),resolveApproversForNotify:async users=>users.map(u=>({...u,name:u.id})),getFeishuReceiver:u=>({type:'open_id',id:u.id}),sendFeishuInteractiveMessage:async data=>{notices.push(data);return {success:true};},loadCurrentUser:async id=>[op,fin,a1,a2,viewer,f1,f2,config].find(u=>u.id===id)||null,sanitizeCcUsers:async x=>x,requireApiPermission:permission,requireLogin:(req,res,next)=>next(),normalizeAftersalesCountry:v=>v==null||v===''?'ID':(['ID','MY','TH','SG'].includes(String(v).toUpperCase())?String(v).toUpperCase():null),console,resolveFlowApprovers:async()=>null,resolveFlowCcUsers:async()=>[],triggerCompletionCc:async()=>({sent:false,skipped:true}),sendApprovalNotify:async()=>({sent:true})};
   const i=source.indexOf('const RESOLUTION_TYPES = new Set'),end=source.indexOf('// ---- 商品 API ----',i);assert.ok(i>=0&&end>i);
-  vm.runInNewContext(source.slice(source.indexOf("const BUSINESS_TIMEZONE = 'Asia/Jakarta'",0),i)+'\n'+source.slice(i,end)+'\n'+extract("app.get('/api/records',")+'\n'+extract("app.get('/api/records/cc',")+'\n'+extract("app.post('/api/approval-flows',")+'\n'+extract("app.put('/api/approval-flows/:id',"),context);
+  vm.runInNewContext(source.slice(source.indexOf("const BUSINESS_TIMEZONE = 'Asia/Jakarta'",0),i)+'\n'+source.slice(i,end)+'\n'+extract("app.get('/api/overview/sku-brands',")+'\n'+extract("app.get('/api/records',")+'\n'+extract("app.get('/api/records/cc',")+'\n'+extract("app.post('/api/approval-flows',")+'\n'+extract("app.put('/api/approval-flows/:id',"),context);
   async function call(method,route,user,body={},id='',query={}){
    const handlers=routes.get(method+':'+route);assert.ok(handlers,route);
    const req={body,params:{id},query,currentUserId:user.id,currentUserRole:user.role||'test',currentUserPermissions:user.permissions,currentUser:{name:user.id}};
@@ -55,6 +55,8 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   assert.equal(typeof token,'string');assert.ok(token);
   const editDraft=(id,body)=>call('put','/api/records/:id',op,body,id);
   await expect(editDraft('SAVE-DRAFT-A',{items:[{...original,quantity:3}]}),409,'RECORD_STALE');
+  const brandRows=await expect(call('get','/api/overview/sku-brands',viewer),200);assert.deepEqual(brandRows,[{sku:'g831',brand:'Redragon'}]);
+  await expect(call('get','/api/overview/sku-brands',{id:'no-access',permissions:[]}),403);
   const bBefore=await read('SAVE-DRAFT-B');
   const saved=await expect(editDraft('SAVE-DRAFT-A',{items:[{...original,quantity:3}],expected_record_revision:token,status:'草稿'}),200);
   assert.notEqual(saved.record_revision,token);assert.equal(saved.items[0].quantity,3);
