@@ -240,6 +240,22 @@ async function main(){
  await ev("setOverviewPeriod(0)");
  await wait("!!_ovData&&_ovData.total===12&&document.querySelector('[data-ov-days=\"0\"]').getAttribute('aria-pressed')==='true'",'all time restores scoped totals');
  await check("document.getElementById('ov-brand-filter').value==='redragon'&&document.getElementById('ov-country-filter').value==='ID'",'period keeps brand and country');
+
+ const dateClick=async selector=>{
+  const p=await ev('(()=>{const el=document.querySelector('+JSON.stringify(selector)+');if(!el)throw Error("missing "+'+JSON.stringify(selector)+');el.scrollIntoView({block:"nearest"});const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()');
+  await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',...p});
+  await cdp('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...p});
+  await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,...p});
+ };
+ await ev("setDateInputValue('ov-start-date','2026-12-16');renderOverview()");
+ await wait("!!_ovData&&_ovData.total===12","date regression fixture");
+ await dateClick('#ov-start-date');
+ await check("activeDateInput?.id==='ov-start-date'&&getDatePanel(activeDateInput).dataset.view==='2026-12-01'","overview calendar opens on selected month");
+ await dateClick('.custom-date-panel.open [data-date-nav="-1"]');
+ await check("activeDateInput?.id==='ov-start-date'&&getDatePanel(activeDateInput).classList.contains('open')&&getDatePanel(activeDateInput).dataset.view==='2026-11-01'","month navigation stays open after real pointer click");
+ await ev("closeCustomDatePanel();setOverviewPeriod(0)");
+ await wait("!!_ovData&&_ovData.total===12","restore date scope");
+
  await check("Array.from(document.querySelectorAll('#ov-attention-list button .ai-count')).reduce((n,e)=>n+Number(e.textContent.replace(/[^\d]/g,'')),0)===_ovData.sumOverdue",'overdue stage queues reconcile with summary');
  await check("Array.from(document.querySelectorAll('#ov-flow button')).length===5",'five exclusive stage buttons');
  await check("overviewTopic('claim warranty')==='unspecified'&&overviewTopic('tidak terbaca')==='recognition'&&overviewTopic('corrupt')==='dataLoss'&&overviewTopic('RGB eror')==='rgb'&&overviewTopic('pengiriman gagal / box rusak')==='nonFault'&&overviewTopic('')==='missing'&&overviewTopic('produk berfungsi normal rgb eror')==='mixed'","conservative historical issue classification");
