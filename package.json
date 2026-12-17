@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test:warranty": "node --test scripts/warranty-upgrade.test.cjs"
+    "test:warranty": "node --test scripts/warranty-upgrade.test.cjs scripts/brand-evidence.test.cjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1080.0",
