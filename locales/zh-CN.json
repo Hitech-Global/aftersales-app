@@ -231,6 +231,14 @@
     "dataAsOf": "数据更新时间"
   },
   "list": {
+    "columns": {
+      "title": "字段",
+      "selection": "选择明细",
+      "hint": "勾选字段立即生效。拖动表头右边缘调整列宽，双击恢复默认。",
+      "all": "显示全部",
+      "reset": "恢复默认",
+      "resize": "调整{column}列宽"
+    },
     "workbench": {
       "newCase": "新建售后",
       "filters": "筛选",

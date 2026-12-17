@@ -231,6 +231,14 @@
     "dataAsOf": "Data as of"
   },
   "list": {
+    "columns": {
+      "title": "Columns",
+      "selection": "Item selection",
+      "hint": "Show or hide columns instantly. Drag a header edge to resize; double-click to reset.",
+      "all": "Show all",
+      "reset": "Reset layout",
+      "resize": "Resize {column} column"
+    },
     "workbench": {
       "newCase": "New case",
       "filters": "Filters",

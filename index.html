@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.53"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.54"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -1303,6 +1303,28 @@ html[data-theme="dark"]{color-scheme:dark}
 #page-list .batch-bar{margin-bottom:0;border-radius:0;padding:8px 12px}
 @media(max-width:700px){#page-list .lw-search{flex-basis:100%;max-width:none}#page-list .lw-select{flex:1 1 90px}#page-list .lw-toolbar-actions{margin-left:0}#page-list .lw-toolbar,#page-list .lw-stage-strip{position:relative}#page-list .lw-stage-strip>.lw-menu{margin-left:0;position:static}#page-list .lw-toolbar .lw-menu{position:static}#page-list .lw-popover{right:0;left:auto;min-width:min(230px,100%);max-width:100%}}
 @media(prefers-reduced-motion:reduce){#page-list .qf-pill{transition:none}}
+#page-list .lw-view-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#page-list .lw-column-menu .lw-popover{min-width:260px;max-width:min(340px,calc(100vw - 48px))}
+#page-list .lw-column-title{font-size:12px;color:var(--text-secondary);padding:7px 9px;line-height:1.5}
+#page-list .lw-column-option{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:6px;font-size:13px;cursor:pointer;color:var(--text-primary)}
+#page-list .lw-column-option:hover{background:var(--bg)}
+#page-list .lw-column-option input{width:15px;height:15px;accent-color:var(--primary);flex:none}
+#page-list .lw-column-option input:disabled{opacity:.6}
+#page-list .lw-column-actions{position:sticky;bottom:0;background:var(--card-bg);display:flex;gap:6px;padding:8px 4px 2px;border-top:1px solid var(--border);justify-content:flex-end;flex-wrap:wrap}
+#page-list .lw-column-actions button{font-size:12px}
+#page-list .lw-column-table{table-layout:fixed;min-width:100%;width:var(--lw-table-width,100%)}
+#page-list .lw-column-table th[data-lw-col],#page-list .lw-column-table td[data-lw-col]{box-sizing:border-box;max-width:none;min-width:0;overflow-wrap:anywhere}
+#page-list .lw-column-table th[data-lw-col]{white-space:normal;position:sticky;padding-right:14px;line-height:1.35}
+#page-list .lw-column-table td[data-lw-col]:not([data-lw-col="actions"]):not([data-lw-col="processStatus"]):not([data-lw-col="nextAction"]){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-list .lw-column-table td[data-lw-col="processStatus"],#page-list .lw-column-table td[data-lw-col="nextAction"]{white-space:normal;overflow:hidden;line-height:1.5}
+#page-list .lw-column-table td[data-lw-col="processStatus"] .ps-badge{white-space:normal;max-width:100%;box-sizing:border-box}
+#page-list .lw-resize{position:absolute;right:0;top:0;bottom:0;width:9px;cursor:col-resize;touch-action:none;outline-offset:-2px}
+#page-list .lw-resize::after{content:"";position:absolute;right:3px;top:22%;height:56%;width:1px;background:transparent}
+#page-list .lw-resize:hover::after,#page-list .lw-resize:focus-visible::after,#page-list .lw-resize.dragging::after{background:var(--primary)}
+#page-list .lw-column-table .col-checkbox{width:38px;padding:7px}
+#page-list .lw-column-table .cell-actions,#page-list .lw-column-table .col-actions-head{width:60px;padding:7px}
+#page-list .lw-column-hidden{display:none!important}
+@media(max-width:700px){#page-list .lw-summary-row{position:relative}#page-list .lw-column-menu{position:static}#page-list .lw-column-menu .lw-popover{right:0;left:auto;min-width:min(260px,100%);max-width:100%}}
 </style>
 <!-- Theme: resolve effective theme BEFORE first paint to avoid FOUC. -->
 <script>
@@ -1397,7 +1419,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.53 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.54 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -1560,7 +1582,7 @@ html[data-theme="dark"]{color-scheme:dark}
               </div><div class="lw-filter-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="clearListFilter()" data-i18n="list.btnClear"></button><button type="button" class="btn btn-secondary btn-sm" onclick="toggleListAdvanced(false,true)" data-i18n="list.workbench.done"></button></div></div>
             <div class="lw-chips hidden" id="lw-chips"></div>
             <div class="lw-summary-row"><div class="lw-summary"><span id="list-scope-summary" class="qf-scope-note" aria-live="polite"></span><span id="lw-case-note" class="lw-case-note"></span></div>
-              <div class="view-mode-toggle" role="group" data-i18n-aria-label="list.workbench.viewMode" aria-label="View mode"><button id="mode-by-record" class="active" aria-pressed="true" onclick="switchListMode('record')" data-i18n="list.mode.byRecord"></button><button id="mode-by-item" aria-pressed="false" onclick="switchListMode('item')" data-i18n="list.mode.byItem"></button></div>
+              <div class="lw-view-controls"><details class="lw-menu lw-column-menu" id="lw-column-menu"><summary class="lw-control" data-i18n-aria-label="list.columns.title" aria-label="Columns"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M8 4v12m4-12v12" stroke="currentColor" stroke-width="1.5"/></svg><span data-i18n="list.columns.title"></span></summary><div class="lw-popover" id="lw-column-options"></div></details><div class="view-mode-toggle" role="group" data-i18n-aria-label="list.workbench.viewMode" aria-label="View mode"><button id="mode-by-record" class="active" aria-pressed="true" onclick="switchListMode('record')" data-i18n="list.mode.byRecord"></button><button id="mode-by-item" aria-pressed="false" onclick="switchListMode('item')" data-i18n="list.mode.byItem"></button></div></div>
             </div>
           </div>
           <div class="table-section" id="list-table-section">
@@ -2164,7 +2186,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.53';
+const FRONTEND_VERSION = '3.11.54';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -2487,6 +2509,7 @@ function clearSessionData(){
   if(typeof _dictLabelCache!=='undefined')clearDictLabels();
   if(typeof _rrFilterOptions!=='undefined'){_rrFilterOptions=[];_rrFilterAliasMap={};}
   if(typeof _renderListSeq!=='undefined')_renderListSeq++;
+  if(typeof _listColumnsOwner!=='undefined'){_listColumnsOwner='';_listColumnsPrefs=null;document.getElementById('lw-column-options')?.replaceChildren();}
   if(typeof quickFilter!=='undefined'){quickFilter='todo';pendingListPreset=null;closeListMenus();toggleListAdvanced(false);for(const id of ['search-input','status-filter','channel-filter','return-reason-filter','process-progress-filter','list-risk-filter','brand-filter','country-filter']){const e=document.getElementById(id);if(e)e.value='';}setDateInputValue('list-start-date','');setDateInputValue('list-end-date','');document.getElementById('lw-chips')?.replaceChildren();document.getElementById('lw-chips')?.classList.add('hidden');document.getElementById('lw-filter-count')?.classList.add('hidden');document.getElementById('list-scope-summary').textContent='';document.getElementById('lw-case-note').textContent='';document.getElementById('quick-filter-bar').textContent='';}
   if(typeof _renderApprovalSeq!=='undefined')_renderApprovalSeq++;
   if(typeof _renderDetailSeq!=='undefined')_renderDetailSeq++;
@@ -4519,6 +4542,77 @@ function toggleListAdvanced(open,focus=false){
 function closeListMenus(focus=false){
  for(const d of document.querySelectorAll('#page-list .lw-menu[open]')){d.open=false;if(focus)d.querySelector('summary')?.focus();}
 }
+// Display preferences only. Stable keys, independent layouts by user and mode; never alter records or export.
+const LIST_COLUMN_KEYS={item:['select','id','approvalStatus','processStatus','risk','nextAction','date','country','platform','shopCustomer','returnReason','sku','snCode','orderNo','trackingNumber','qty','description','submitter','actions'],record:['id','approvalStatus','processStatus','risk','nextAction','date','country','platform','shopCustomer','returnReason','sku','orderNo','qty','description','submitter','actions']};
+const LIST_COLUMN_ORDER=['select','id','sku','qty','processStatus','nextAction','country','date','returnReason','approvalStatus','risk','platform','shopCustomer','snCode','orderNo','trackingNumber','description','submitter','actions'];
+const LIST_COLUMN_REQUIRED=['select','id','sku','qty','processStatus','actions'];
+const LIST_COLUMN_DEFAULT=['select','id','sku','qty','processStatus','nextAction','country','date','actions'];
+const LIST_COLUMN_WIDTH={select:38,id:168,sku:140,qty:70,processStatus:220,nextAction:155,country:80,date:112,returnReason:155,approvalStatus:135,risk:110,platform:115,shopCustomer:155,snCode:150,orderNo:160,trackingNumber:160,description:230,submitter:125,actions:60};
+let _listColumnsOwner='',_listColumnsPrefs=null;
+function listColumnLabel(k){return k==='select'?t('list.columns.selection'):k==='trackingNumber'?t('detail.col.trackingNumber'):t('list.col.'+k);}
+function defaultListColumnPrefs(mode){return {visible:LIST_COLUMN_DEFAULT.filter(k=>LIST_COLUMN_KEYS[mode].includes(k)),widths:{}};}
+function normalizeListColumnPrefs(value,mode){
+ const keys=LIST_COLUMN_KEYS[mode],p=defaultListColumnPrefs(mode);
+ if(Array.isArray(value?.visible))p.visible=keys.filter(k=>LIST_COLUMN_REQUIRED.includes(k)||value.visible.includes(k));
+ for(const k of keys){const w=value?.widths?.[k];if(!['select','actions'].includes(k)&&Number.isFinite(w))p.widths[k]=Math.min(600,Math.max(64,Math.round(w)));}
+ return p;
+}
+function listColumnStorageKey(owner){return 'hitech.aftersales.list.columns.v1.'+encodeURIComponent(owner);}
+function listColumnPrefs(){
+ const owner=String(getCurrentUser()?.id||'');
+ if(_listColumnsOwner!==owner||!_listColumnsPrefs){let raw={};if(owner){try{raw=JSON.parse(localStorage.getItem(listColumnStorageKey(owner))||'{}')||{};}catch(e){}}_listColumnsOwner=owner;_listColumnsPrefs={record:normalizeListColumnPrefs(raw.record,'record'),item:normalizeListColumnPrefs(raw.item,'item')};}
+ return _listColumnsPrefs[listMode];
+}
+function persistListColumnPrefs(){if(!_listColumnsOwner||!_listColumnsPrefs)return;try{localStorage.setItem(listColumnStorageKey(_listColumnsOwner),JSON.stringify(_listColumnsPrefs));}catch(e){}}
+function listColumnWidth(key,p=listColumnPrefs()){return p.widths[key]||LIST_COLUMN_WIDTH[key]||120;}
+function renderListColumnMenu(){
+ const area=document.getElementById('lw-column-options');if(!area)return;
+ const p=listColumnPrefs(),keys=LIST_COLUMN_ORDER.filter(k=>LIST_COLUMN_KEYS[listMode].includes(k));
+ const heading=document.createElement('div');heading.className='lw-column-title';heading.textContent=t('list.columns.hint');area.replaceChildren(heading);
+ for(const key of keys){const row=document.createElement('label');row.className='lw-column-option';const cb=document.createElement('input');cb.type='checkbox';cb.dataset.colKey=key;cb.checked=p.visible.includes(key);cb.disabled=LIST_COLUMN_REQUIRED.includes(key);cb.onchange=()=>setListColumnVisible(key,cb.checked);row.append(cb,document.createTextNode(listColumnLabel(key)));area.appendChild(row);}
+ const actions=document.createElement('div');actions.className='lw-column-actions';for(const [key,fn] of [['all',showAllListColumns],['reset',resetListColumns]]){const b=document.createElement('button');b.className='btn btn-secondary btn-sm';b.type='button';b.dataset.columnAction=key;b.textContent=t('list.columns.'+key);b.onclick=fn;actions.appendChild(b);}area.appendChild(actions);
+}
+function setListColumnVisible(key,visible){
+ if(!LIST_COLUMN_KEYS[listMode].includes(key)||LIST_COLUMN_REQUIRED.includes(key))return;
+ const p=listColumnPrefs();p.visible=LIST_COLUMN_KEYS[listMode].filter(k=>k===key?visible:p.visible.includes(k));persistListColumnPrefs();applyListColumns();
+}
+function showAllListColumns(){const p=listColumnPrefs();p.visible=[...LIST_COLUMN_KEYS[listMode]];persistListColumnPrefs();applyListColumns();renderListColumnMenu();document.querySelector('[data-column-action=all]')?.focus();}
+function resetListColumns(){listColumnPrefs();_listColumnsPrefs[listMode]=defaultListColumnPrefs(listMode);persistListColumnPrefs();applyListColumns();renderListColumnMenu();document.querySelector('[data-column-action=reset]')?.focus();}
+function applyListColumns(){
+ const table=document.querySelector('#table-area .data-table');if(!table)return;
+ const keys=LIST_COLUMN_KEYS[listMode],rows=[...table.rows],p=listColumnPrefs();
+ // Fail open if future table structure changes: never hide a wrongly identified field.
+ if(!rows.length||rows.some(r=>r.cells.length!==keys.length))return;
+ if(!table.classList.contains('lw-column-table')){
+   for(const row of rows){const cells=[...row.cells];cells.forEach((cell,i)=>cell.dataset.lwCol=keys[i]);for(const key of LIST_COLUMN_ORDER){const cell=cells.find(x=>x.dataset.lwCol===key);if(cell)row.appendChild(cell);}}
+   table.classList.add('lw-column-table');
+   const cg=document.createElement('colgroup');for(const key of LIST_COLUMN_ORDER.filter(k=>keys.includes(k))){const col=document.createElement('col');col.dataset.lwCol=key;cg.appendChild(col);}table.prepend(cg);
+   for(const th of table.tHead.rows[0].cells){const key=th.dataset.lwCol;if(['select','actions'].includes(key))continue;const handle=document.createElement('span');handle.className='lw-resize';handle.tabIndex=0;handle.setAttribute('role','separator');handle.setAttribute('aria-orientation','vertical');handle.setAttribute('aria-label',t('list.columns.resize',{column:listColumnLabel(key)}));handle.setAttribute('aria-valuemin','64');handle.setAttribute('aria-valuemax','600');handle.addEventListener('pointerdown',e=>beginListColumnResize(e,key));handle.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const n=e.key==='Home'?64:e.key==='End'?600:listColumnWidth(key)+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?30:10);setListColumnWidth(key,n,true);});handle.addEventListener('dblclick',e=>{e.preventDefault();delete listColumnPrefs().widths[key];persistListColumnPrefs();applyListColumns();});th.appendChild(handle);}
+ }
+ for(const cell of table.querySelectorAll('[data-lw-col]')){const key=cell.dataset.lwCol;cell.classList.toggle('lw-column-hidden',!p.visible.includes(key));}
+ applyListColumnWidths(table,p);
+}
+function applyListColumnWidths(table=document.querySelector('#table-area .lw-column-table'),p=listColumnPrefs()){
+ if(!table)return;
+ let total=0;for(const col of table.querySelectorAll('col[data-lw-col]')){const key=col.dataset.lwCol,w=listColumnWidth(key,p);col.style.width=w+'px';if(p.visible.includes(key))total+=w;}
+ table.style.setProperty('--lw-table-width',total+'px');
+ for(const th of table.tHead.rows[0].cells){const key=th.dataset.lwCol,handle=th.querySelector('.lw-resize');if(handle)handle.setAttribute('aria-valuenow',String(listColumnWidth(key,p)));}
+}
+function setListColumnWidth(key,width,save=false){
+ if(!LIST_COLUMN_KEYS[listMode].includes(key)||['select','actions'].includes(key)||!Number.isFinite(width))return;
+ listColumnPrefs().widths[key]=Math.max(64,Math.min(600,Math.round(width)));applyListColumnWidths();if(save)persistListColumnPrefs();
+}
+function beginListColumnResize(e,key){
+ if(e.button!==0)return;e.preventDefault();e.stopPropagation();
+ const handle=e.currentTarget,mode=listMode,owner=getCurrentUser()?.id,start=e.clientX,initial=handle.closest('th').getBoundingClientRect().width;
+ handle.setPointerCapture(e.pointerId);handle.classList.add('dragging');
+ const valid=()=>mode===listMode&&owner===getCurrentUser()?.id&&handle.isConnected;
+ let frame=0,nextWidth=initial;
+ const move=ev=>{if(!valid())return;nextWidth=initial+ev.clientX-start;if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(valid())setListColumnWidth(key,nextWidth);});};
+ const finish=()=>{if(frame){cancelAnimationFrame(frame);frame=0;if(valid())setListColumnWidth(key,nextWidth);}handle.classList.remove('dragging');handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',finish);handle.removeEventListener('pointercancel',finish);handle.removeEventListener('lostpointercapture',finish);if(valid())persistListColumnPrefs();};
+ handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);handle.addEventListener('lostpointercapture',finish);
+}
+
 function updateListActionMenu(){
  const newCase=document.getElementById('btn-new-record-table');if(newCase)newCase.style.display=hasPermission('record_create')?'inline-flex':'none';
  const ids=[['btn-import-records','record_import'],['btn-resolution-approval','record_edit'],['btn-export-list','record_export']];
@@ -4686,7 +4780,7 @@ async function renderList(){
 
   if(pageRecords.length===0){
     area.innerHTML=`<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></svg></div><p>${records.length===0?t('list.empty.noRecords'):t('list.empty.noMatch')}</p>${records.length===0&&hasPermission('record_create')?`<button class="btn btn-primary" onclick="openRecordForm()">${t('list.empty.createFirst')}</button>`:''}</div>`;
-    updateBatchBar();renderListPagination(total);
+    renderListColumnMenu();updateBatchBar();renderListPagination(total);
     return;
   }
 
@@ -4819,6 +4913,7 @@ async function renderList(){
     html+=`</tbody></table></div>`;
     area.innerHTML=html;
   }
+  applyListColumns();renderListColumnMenu();
   const scroller=area.querySelector('.table-container');if(scroller)scroller.scrollLeft=scrollX;
   updateBatchBar();renderListPagination(total);
 }
