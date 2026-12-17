@@ -283,6 +283,21 @@
   },
   "list": {
     "brandExport": {
+      "claimScope": {
+        "title": "申请品牌售后范围",
+        "defect": "产品故障",
+        "defectNote": "功能异常、硬件故障",
+        "packaging": "包装补发",
+        "packagingNote": "彩盒损坏",
+        "accessory": "配件补发",
+        "accessoryNote": "配件缺失",
+        "resell": "可二次销售",
+        "resellNote": "一般自行处理，特殊情况手动纳入",
+        "other": "其他退货",
+        "otherNote": "人为损坏、报废、其他及未识别原因；需人工确认",
+        "excluded": "本次不纳入：{count} PCS",
+        "note": "按原退货原因推荐范围，不代表品牌方已确认责任。调整范围会重新复核照片和资料。导出不等于已提交品牌方。"
+      },
       "evidence": {
         "title": "照片证据（可选）",
         "load": "加载照片",
@@ -326,6 +341,7 @@
       "consent": "已复核导出范围、SN 及对外资料，确认适合发送给该品牌。",
       "noEvidence": "本版未包含附件。如需故障证据，请在发送前另行提供已复核的资料。",
       "report": {
+        "claimPurpose": "申请用途",
         "photo": "照片",
         "evidenceSheet": "照片证据",
         "photoDisclaimer": "反馈症状不代表检测确认故障或品牌已接受索赔。本报告仅包含经选择、转换的照片，其他附件未包含。蓝色列供后续填写。",
