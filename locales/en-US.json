@@ -95,6 +95,51 @@
     "sg": "Singapore"
   },
   "overview": {
+    "insights": {
+      "topicsTitle": "Reported issue themes",
+      "topicsNote": "Keyword-based analysis of issue descriptions, not confirmed defects. Each line belongs to one theme.",
+      "ageTitle": "Unresolved case age",
+      "ageNote": "Calendar days since the after-sales date to today. Shares use unresolved PCS, not the overdue rule.",
+      "moreTopics": "More themes",
+      "noOpen": "No unresolved items in this scope.",
+      "originalText": "Original issue description",
+      "ageDays": "Days since return record",
+      "labels": {
+        "delivery": "Delivery failure / late dispatch",
+        "cancellation": "Cancellation (reason unspecified)",
+        "packaging": "Packaging / seal issue",
+        "buyer": "Wrong purchase / change of mind",
+        "fulfillment": "Wrong / missing items",
+        "recognition": "Detection / read issue",
+        "writeFormat": "Write / format issue",
+        "dataLoss": "Data corruption / loss",
+        "input": "Key / click issue",
+        "rgb": "Lighting / RGB issue",
+        "cursor": "Cursor / scroll / response issue",
+        "microphone": "Microphone issue",
+        "audio": "Audio output issue",
+        "connection": "Connection / pairing issue",
+        "power": "Power / charging issue",
+        "software": "Software / settings issue",
+        "performance": "Performance issue",
+        "mixed": "Multiple themes, review needed",
+        "unspecified": "Insufficient detail / unclassified",
+        "missing": "No issue description",
+        "age0": "0–6 days",
+        "age7": "7–13 days",
+        "age14": "14–29 days",
+        "age30": "30+ days",
+        "ageUnknown": "Missing or invalid date"
+      }
+    },
+    "workbench": {
+      "period": "Date range",
+      "days7": "Last 7 days",
+      "days14": "Last 14 days",
+      "days30": "Last 30 days",
+      "dataNotes": "Data notes and exclusions",
+      "noOverdue": "No overdue unresolved items in this scope."
+    },
     "pcs": {
       "draft": "Draft",
       "rejected": "Return rejected",

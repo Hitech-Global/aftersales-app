@@ -217,7 +217,7 @@ async function main(){
  assert.equal(chartReads,1,'chart asset loaded once');
  assert.equal(excelReads,0,'overview never loads Excel');
  // Mixed brand, multi-quantity, drafts/rejections and country filtering without changing existing fixture state.
- const mixed=record(87);mixed.items=[{...original,sku_code:'G831',quantity:4,process_progress:'completed'},{...original,sku_code:'NETAC-X',quantity:9},{...original,sku_code:'G821',quantity:2}];
+ const mixed=record(87);mixed.items=[{...original,sku_code:'G831',quantity:4,process_progress:'completed',fault_description:'pengiriman gagal'},{...original,sku_code:'NETAC-X',quantity:9,fault_description:'corrupt'},{...original,sku_code:'G821',quantity:2,fault_description:'RGB eror <img src=x onerror=alert(1)>'}];
  const draft={...record(86),status:'草稿',items:[{...original,quantity:7}]},reject={...record(85),status:'审批拒绝',items:[{...original,quantity:3}]},my={...record(84),country:'MY',items:[{...original,quantity:11}]},unknown={...record(83),items:[{...original,sku_code:'UNKNOWN',quantity:8}]};
  records.push(mixed,draft,reject,my,unknown);products.push({id:'netac',sku_code:'NETAC-X',brand:'Netac'});
  await ev("invalidateRecords();renderOverview()");
@@ -225,9 +225,41 @@ async function main(){
  await ev("document.getElementById('ov-brand-filter').value='redragon';document.getElementById('ov-country-filter').value='ID';renderOverview()");
  await wait("!!_ovData&&!!chartStageDonut",'filtered metrics and charts ready');
  await check("_ovData.total===12&&_ovData.completed===4&&_ovData.open===8&&_ovData.caseCount===6&&_ovData.excluded.draft===7&&_ovData.excluded.rejected===3&&_ovData.excluded.unknownBrand===8",'PCS and country/brand scope reconcile');
- await check("chartStageDonut.data.datasets[0].data.reduce((s,n)=>s+n,0)===_ovData.total&&chartSkuTop10.data.labels.every(s=>['G831','G821'].includes(s))",'donut totals and SKU chart match selected brand');
+ await check("chartStageDonut.data.datasets[0].data.reduce((s,n)=>s+n,0)===_ovData.total&&Array.from(document.querySelectorAll('#chart-sku-top10-wrapper [data-ov-key]')).every(s=>['G831','G821'].includes(s.dataset.ovKey))",'donut totals and SKU chart match selected brand');
  await ev("showOverviewDrill('total')");
  await check("document.getElementById('ov-drill-rows').textContent.includes('G821')&&!document.getElementById('ov-drill-rows').textContent.includes('NETAC-X')",'drilldown contains exact filtered rows');
+ await check("document.querySelectorAll('#chart-sku-top10-wrapper .ov-rank-row').length===_ovData.skus.length&&document.querySelectorAll('#chart-reason-top5-wrapper .ov-rank-row').length===_ovData.reasons.length",'native ranking entries reconcile');
+ await ev("document.querySelector('#chart-sku-top10-wrapper [data-ov-key=G821]').click()");
+ await check("document.getElementById('ov-drill-rows').textContent.includes('G821')&&!document.getElementById('ov-drill-rows').textContent.includes('G831')",'exact SKU drilldown from ranking');
+ await ev("window.__testOverviewChart=chartTrend30;document.querySelector('[data-ov-days=\"7\"]').click()");
+ await wait("!!_ovData&&document.querySelector('[data-ov-days=\"7\"]').getAttribute('aria-pressed')==='true'",'quick period applied');
+ await check("chartTrend30===window.__testOverviewChart&&getDateInputValue('ov-start-date')===formatDateLocal(new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()-6))",'warm chart retained and inclusive seven-day range');
+ await ev("setOverviewPeriod(0)");
+ await wait("!!_ovData&&_ovData.total===12&&document.querySelector('[data-ov-days=\"0\"]').getAttribute('aria-pressed')==='true'",'all time restores scoped totals');
+ await check("document.getElementById('ov-brand-filter').value==='redragon'&&document.getElementById('ov-country-filter').value==='ID'",'period keeps brand and country');
+ await check("Array.from(document.querySelectorAll('#ov-attention-list button .ai-count')).reduce((n,e)=>n+Number(e.textContent.replace(/[^\d]/g,'')),0)===_ovData.sumOverdue",'overdue stage queues reconcile with summary');
+ await check("Array.from(document.querySelectorAll('#ov-flow button')).length===5",'five exclusive stage buttons');
+ await check("overviewTopic('claim warranty')==='unspecified'&&overviewTopic('tidak terbaca')==='recognition'&&overviewTopic('corrupt')==='dataLoss'&&overviewTopic('RGB eror')==='rgb'&&overviewTopic('pengiriman gagal / box rusak')==='mixed'&&overviewTopic('')==='missing'&&overviewTopic('produk berfungsi normal rgb eror')==='unspecified'","conservative historical issue classification");
+ await check("overviewTopic('alasan pengembalian: produk cacat deskripsi: flashdisk tidak terbaca')==='recognition'","customer description takes precedence over platform boilerplate");
+ await check("overviewAgeDays('2026-12-10','2026-12-17')===7&&overviewAgeDays('2026-11-17','2026-12-17')===30&&overviewAgeDays('2026-12-18','2026-12-17')===null&&overviewAgeDays('2026-02-30','2026-12-17')===null&&overviewAgeDays('','2026-12-17')===null","calendar age boundary and invalid dates");
+ await check("_ovData.insights.topics.reduce((n,x)=>n+x[1],0)===_ovData.total&&_ovData.insights.ages.reduce((n,x)=>n+x[1],0)===_ovData.open","topic and age totals reconcile");
+ await check("_ovData.insights.topicRows.get('rgb').reduce((n,x)=>n+x.qty,0)===2&&!_ovData.insights.topicRows.has('dataLoss')","issue topics respect exact brand and country scope");
+ await ev("document.querySelector('[data-ov-insight=\"topic:rgb\"]').click()");
+ await check("document.querySelector('.ov-drill-description').textContent.includes('<img src=x onerror=alert(1)>')&&!document.querySelector('.ov-drill-description img')&&document.getElementById('ov-drill-rows').textContent.includes('G821')&&!document.getElementById('ov-drill-rows').textContent.includes('NETAC-X')","topic drilldown shows escaped original issue and exact lines");
+ await ev("document.querySelector('[data-ov-insight=\"age:'+_ovData.insights.ages.find(x=>x[1]>0)[0]+'\"]').click()");
+ await check("document.getElementById('ov-drill-rows').textContent.includes('Days since return record')&&!document.getElementById('ov-drill-rows').textContent.includes('NETAC-X')","age drilldown shows original records and age");
+ await ev("closeOverviewDrill()");
+
+ await ev("ThemeManager.selectMode('dark')");
+ await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:740,deviceScaleFactor:1,mobile:false});
+ await delay(350);
+ await check("(()=>{const p=document.getElementById('page-overview');return p.scrollWidth<=p.clientWidth+2&&Array.from(p.querySelectorAll('.ov-rank-row,.ov-pcs-flow button')).every(e=>e.scrollWidth<=e.clientWidth+2)})()",'overview cards and rankings fit mobile width');
+ await check("document.documentElement.dataset.theme==='dark'&&getComputedStyle(document.querySelector('.ov-rank-row')).color===getComputedStyle(document.querySelector('.ov-rank-row')).getPropertyValue('--text').trim()||document.documentElement.dataset.theme==='dark'&&getComputedStyle(document.querySelector('.ov-rank-row')).color!=='rgb(0, 0, 0)'",'overview follows dark theme');
+ await cdp('Emulation.clearDeviceMetricsOverride');await ev("ThemeManager.selectMode('light')");
+ await ev("switchLanguage('id-ID')");await wait("document.querySelector('[data-ov-days=\"7\"]').textContent==='7 hari terakhir'",'Indonesian overview period');
+ await ev("switchLanguage('zh-CN')");await wait("document.querySelector('[data-ov-days=\"7\"]').textContent==='近 7 天'",'Chinese overview period');
+ await ev("switchLanguage('en-US')");await wait("document.querySelector('[data-ov-days=\"7\"]').textContent==='Last 7 days'&&!!_ovData",'English overview period restored');
+
  records.splice(records.length-5,5);products.pop();
  await ev("invalidateRecords();resetOverviewFilter()");
  await wait("!!_ovData&&_ovData.total===6",'overview fixture restored');

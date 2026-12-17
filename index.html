@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.55"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.56"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -924,6 +924,64 @@ select option{background:var(--card-bg);color:var(--text)}
 .chart-bar{height:228px}
 .chart-wrapper{padding:2px 6px 4px}
 
+
+/* Overview workbench — scoped to overview */
+#page-overview .ov-filter-card{padding:12px 16px;margin-bottom:12px}
+#page-overview .ov-filter-card .ov-filter-bar{gap:8px;align-items:flex-end}
+#page-overview .ov-periods{display:inline-flex;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:3px;flex-wrap:wrap}
+#page-overview .ov-periods button{border:0;background:transparent;color:var(--text-secondary);padding:6px 10px;border-radius:6px;font:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
+#page-overview .ov-periods button[aria-pressed="true"]{background:var(--card-bg);color:var(--text);box-shadow:var(--shadow);font-weight:600}
+#page-overview .ov-periods button:focus-visible,#page-overview .ov-rank-row:focus-visible,#page-overview .ov-attention-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+#page-overview .ov-section{padding:16px;margin-bottom:12px;min-width:0}
+#page-overview .ov-grid-2{gap:12px;margin-bottom:12px;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+#page-overview .ov-grid-2.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-overview .ov-grid-2>.card{margin-bottom:0}
+#page-overview .ov-pcs-health{padding:16px;margin-bottom:12px}
+#page-overview .ov-pcs-head{margin-bottom:10px}
+#page-overview .ov-pcs-grid{gap:0}
+#page-overview .ov-pcs-grid button{background:transparent;border:0;border-radius:8px;padding:10px 14px}
+#page-overview .ov-pcs-grid button+button{border-left:1px solid var(--border-light);border-radius:0}
+#page-overview .ov-pcs-grid button:hover{background:var(--hover-bg)}
+#page-overview .ov-pcs-label{margin-bottom:6px}
+#page-overview .ov-stage-layout{display:grid;grid-template-columns:minmax(96px,.65fr) minmax(0,1.35fr);align-items:center;gap:12px}
+#page-overview .ov-stage-layout .chart-donut{height:154px;min-width:0;padding:0}
+#page-overview .ov-pcs-flow{display:flex;flex-direction:column;gap:2px;min-width:0}
+#page-overview .ov-pcs-flow button{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:8px;background:transparent;border:0;border-radius:7px;padding:6px;min-width:0}
+#page-overview .ov-pcs-flow button:hover,#page-overview .ov-rank-row:hover{background:var(--hover-bg)}
+#page-overview .ov-stage-dot{height:8px;width:8px;border-radius:50%;background:var(--stage-color)}
+#page-overview .ov-stage-name{font-size:12px;overflow-wrap:anywhere;color:var(--text-secondary)}
+#page-overview .ov-stage-count{text-align:right;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#page-overview .ov-stage-count small{display:block;font-weight:400;color:var(--text-secondary);font-size:11px}
+#page-overview .ov-exclusions{font-size:11px;margin-top:8px}
+#page-overview .ov-exclusions details{border-top:1px solid var(--border-light);padding-top:8px}
+#page-overview .ov-exclusions summary{cursor:pointer;color:var(--text-secondary)}
+#page-overview .ov-rank-list{display:flex;flex-direction:column;gap:2px;min-width:0}
+#page-overview .ov-rank-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;border:0;border-radius:7px;padding:7px 8px;background:transparent;color:var(--text);text-align:left;font:inherit;cursor:pointer}
+#page-overview .ov-rank-name{font-size:13px;overflow-wrap:anywhere}
+#page-overview .ov-rank-value{font-size:13px;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+#page-overview .ov-rank-value small{font-weight:400;color:var(--text-secondary);margin-left:5px;font-size:11px}
+#page-overview .ov-rank-track{grid-column:1/-1;background:var(--bg-secondary);border-radius:4px;height:5px;overflow:hidden}
+#page-overview .ov-rank-track span{display:block;height:100%;border-radius:4px;background:var(--primary);opacity:.78}
+#page-overview .ov-attention-item{width:100%;border:0;font:inherit;text-align:left;color:var(--text);padding:9px 10px}
+#page-overview .ov-attention-item .ai-count{font-size:14px;font-variant-numeric:tabular-nums}
+#page-overview .ov-attention-list{gap:4px}
+#page-overview .ov-recent-item{border:0;width:100%;background:transparent;text-align:left;font-family:inherit;color:var(--text)}
+#page-overview .ov-recent-item:hover{background:var(--hover-bg)}
+#page-overview .ov-recent-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+#page-overview .ov-recent-item{grid-template-columns:minmax(0,1fr) auto auto minmax(0,.65fr);gap:8px}
+#page-overview .ov-recent-id{overflow-wrap:anywhere}
+#page-overview .ov-recent-submitter{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#page-overview .ov-recent-status{white-space:normal}
+#page-overview .ov-recent-date{min-width:0}
+#page-overview .chart-trend{height:222px}
+#page-overview .ov-insight-note{font-size:12px;color:var(--text-secondary);line-height:1.5;margin:-5px 0 10px}
+#page-overview .ov-insight-more{border-top:1px solid var(--border-light);margin-top:6px;padding-top:8px}
+#page-overview .ov-insight-more summary{cursor:pointer;font-size:12px;color:var(--text-secondary);padding:4px 8px}
+#page-overview .ov-insight-separator{margin:6px 0;border-top:1px solid var(--border-light)}
+#page-overview .ov-drill-description{white-space:normal;overflow-wrap:anywhere;min-width:180px;max-width:420px;font-size:12px}
+@media(max-width:1050px){#page-overview .ov-grid-2,#page-overview .ov-grid-2.even{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){#page-overview .ov-pcs-grid button+button{border-left:0}#page-overview .ov-pcs-grid button:nth-child(even){border-left:1px solid var(--border-light)}#page-overview .ov-pcs-grid button:nth-child(n+3){border-top:1px solid var(--border-light)}}
+@media(max-width:480px){#page-overview .ov-stage-layout{grid-template-columns:minmax(80px,.55fr) minmax(0,1.45fr);gap:5px}#page-overview .ov-recent-item{grid-template-columns:minmax(0,1fr) auto}#page-overview .ov-recent-status{grid-column:auto}#page-overview .ov-recent-submitter{grid-column:auto}}
 /* After-sales Health */
 .ov-health-card{padding:20px 22px;display:flex;gap:22px;align-items:stretch}
 .ov-pcs-health{display:block}.ov-pcs-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.ov-pcs-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ov-pcs-grid button,.ov-pcs-flow button{color:var(--text);text-align:left;cursor:pointer;font:inherit;border:1px solid var(--border);background:var(--bg);border-radius:12px;padding:18px;min-width:0}.ov-pcs-grid button:hover,.ov-pcs-flow button:hover{border-color:var(--primary)}.ov-pcs-value{font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.ov-pcs-unit{font-size:12px;font-weight:400;color:var(--text-secondary);margin-left:4px}.ov-pcs-label{color:var(--text-secondary);font-size:12px;margin-bottom:8px}.ov-pcs-sub{font-size:12px;color:var(--text-muted);margin-top:6px}.ov-pcs-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;overflow:visible;padding:0}.ov-pcs-flow button{padding:13px}.ov-exclusions{margin-top:12px;font-size:12px;color:var(--text-secondary);line-height:1.7}.ov-drill-controls{display:flex;align-items:center;gap:12px;justify-content:flex-end;margin-top:12px}.ov-pcs-grid button:focus-visible,.ov-pcs-flow button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}@media(max-width:900px){.ov-pcs-grid,.ov-pcs-flow{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.ov-pcs-grid button{padding:12px}.ov-pcs-value{font-size:23px}}
@@ -1452,7 +1510,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.55 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.56 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -1498,6 +1556,7 @@ html[data-theme="dark"]{color-scheme:dark}
         <div id="page-overview" class="page">
           <div class="card ov-filter-card">
             <div class="ov-filter-bar">
+              <div class="ov-filter-group"><label data-i18n="overview.workbench.period"></label><div class="ov-periods" role="group" data-i18n-aria-label="overview.workbench.period"><button type="button" data-ov-days="0" aria-pressed="true" onclick="setOverviewPeriod(0)" data-i18n="overview.pcs.allTime"></button><button type="button" data-ov-days="7" aria-pressed="false" onclick="setOverviewPeriod(7)" data-i18n="overview.workbench.days7"></button><button type="button" data-ov-days="14" aria-pressed="false" onclick="setOverviewPeriod(14)" data-i18n="overview.workbench.days14"></button><button type="button" data-ov-days="30" aria-pressed="false" onclick="setOverviewPeriod(30)" data-i18n="overview.workbench.days30"></button></div></div>
               <div class="ov-filter-group">
                 <label data-i18n="overview.filter.startDate"></label>
                 <input type="text" class="date-input" id="ov-start-date" inputmode="numeric" onblur="normalizeDateInput(this);renderOverview()" onchange="normalizeDateInput(this);renderOverview()">
@@ -1521,12 +1580,6 @@ html[data-theme="dark"]{color-scheme:dark}
 
           <div class="card ov-health-card ov-pcs-health" id="ov-health"></div>
 
-          <div class="card ov-section">
-            <div class="ov-section-title" data-i18n="overview.pcs.stageTitle"></div>
-            <div class="ov-flow ov-pcs-flow" id="ov-flow"></div>
-            <div id="ov-exclusions" class="ov-exclusions"></div>
-          </div>
-
           <div class="ov-grid-2">
             <div class="card ov-section">
               <div class="ov-section-title" data-i18n="overview.pcs.trend"></div>
@@ -1534,18 +1587,35 @@ html[data-theme="dark"]{color-scheme:dark}
             </div>
             <div class="card ov-section">
               <div class="ov-section-title" data-i18n="overview.pcs.distribution"></div>
-              <div class="chart-wrapper chart-donut" id="chart-stage-donut-wrapper"><canvas id="chart-stage-donut"></canvas></div>
+              <div class="ov-stage-layout">
+                <div class="chart-wrapper chart-donut" id="chart-stage-donut-wrapper"><canvas id="chart-stage-donut"></canvas></div>
+                <div class="ov-flow ov-pcs-flow" id="ov-flow"></div>
+              </div>
+              <div id="ov-exclusions" class="ov-exclusions"></div>
             </div>
           </div>
 
           <div class="ov-grid-2 even">
             <div class="card ov-section">
               <div class="ov-section-title" data-i18n="overview.pcs.reason"></div>
-              <div class="chart-wrapper chart-bar" id="chart-reason-top5-wrapper"><canvas id="chart-reason-top5"></canvas></div>
+              <div class="ov-rank-list" id="chart-reason-top5-wrapper"></div>
             </div>
             <div class="card ov-section">
               <div class="ov-section-title" data-i18n="overview.pcs.sku"></div>
-              <div class="chart-wrapper chart-bar" id="chart-sku-top10-wrapper"><canvas id="chart-sku-top10"></canvas></div>
+              <div class="ov-rank-list" id="chart-sku-top10-wrapper"></div>
+            </div>
+          </div>
+
+          <div class="ov-grid-2 even">
+            <div class="card ov-section">
+              <div class="ov-section-title" data-i18n="overview.insights.topicsTitle"></div>
+              <p class="ov-insight-note" data-i18n="overview.insights.topicsNote"></p>
+              <div id="ov-topics" class="ov-rank-list"></div>
+            </div>
+            <div class="card ov-section">
+              <div class="ov-section-title" data-i18n="overview.insights.ageTitle"></div>
+              <p class="ov-insight-note" data-i18n="overview.insights.ageNote"></p>
+              <div id="ov-aging" class="ov-rank-list"></div>
             </div>
           </div>
 
@@ -1554,7 +1624,7 @@ html[data-theme="dark"]{color-scheme:dark}
             <div class="card ov-section" id="ov-attention-card">
               <div class="ov-section-head">
                 <div class="ov-section-title" data-i18n="overview.attention.title"></div>
-                <span class="ov-badge-count zero" id="ov-attention-badge">0</span>
+                <span id="ov-attention-badge" class="ov-pcs-sub"></span>
               </div>
               <div class="ov-attention-list" id="ov-attention-list"></div>
             </div>
@@ -2225,7 +2295,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.55';
+const FRONTEND_VERSION = '3.11.56';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -2556,7 +2626,7 @@ function clearSessionData(){
   if(typeof _renderOverviewSeq!=='undefined')_renderOverviewSeq++;
   if(typeof _ovData!=='undefined'){_ovData=null;_ovBrandCache=null;_ovBrandRequest=null;closeOverviewDrill();document.getElementById('ov-brand-filter').value='';document.getElementById('ov-country-filter').value='';setDateInputValue('ov-start-date','');setDateInputValue('ov-end-date','');}
   if(typeof chartTrend30!=='undefined'){for(const chart of [chartTrend30,chartReasonTop5,chartSkuTop10,chartStageDonut])if(chart)chart.destroy();chartTrend30=chartReasonTop5=chartSkuTop10=chartStageDonut=null;}
-  for(const id of ['table-area','approval-table-area','detail-content','upgrade-finance-table','upgrade-finance-summary','ov-health','ov-flow','ov-exclusions','ov-scope-label','ov-attention-list','ov-recent-list','ov-data-asof','ov-attention-badge','list-pagination','appr-pagination','chart-trend-30-wrapper','chart-stage-donut-wrapper','chart-reason-top5-wrapper','chart-sku-top10-wrapper']){const el=document.getElementById(id);if(el)el.textContent='';}
+  for(const id of ['table-area','approval-table-area','detail-content','upgrade-finance-table','upgrade-finance-summary','ov-health','ov-flow','ov-exclusions','ov-scope-label','ov-attention-list','ov-recent-list','ov-data-asof','ov-attention-badge','ov-topics','ov-aging','list-pagination','appr-pagination','chart-trend-30-wrapper','chart-stage-donut-wrapper','chart-reason-top5-wrapper','chart-sku-top10-wrapper']){const el=document.getElementById(id);if(el)el.textContent='';}
   document.querySelectorAll('.modal-overlay:not(.hidden),.ux-dialog-overlay:not(.hidden)').forEach(el=>el.classList.add('hidden'));
   if(typeof _formOpenSeq!=='undefined'){_formOpenSeq++;_formPreparing=false;}
   if(typeof upgradeFinanceRows!=='undefined'){upgradeFinanceRows=[];upgradeFinanceFiltered=[];upgradeFinanceOwner='';upgradeFinanceCountry='';upgradeFinanceSeq++;}
@@ -4079,6 +4149,14 @@ function initOverview(){
   renderOverview();
 }
 
+function setOverviewPeriod(days){
+ const end=new Date(),start=new Date(end.getFullYear(),end.getMonth(),end.getDate()-days+1);
+ setDateInputValue('ov-start-date',days?formatDateLocal(start):'');setDateInputValue('ov-end-date',days?formatDateLocal(end):'');renderOverview();
+}
+function syncOverviewPeriod(filter){
+ const end=new Date(),today=formatDateLocal(end);
+ for(const button of document.querySelectorAll('#page-overview [data-ov-days]')){const days=Number(button.dataset.ovDays),start=formatDateLocal(new Date(end.getFullYear(),end.getMonth(),end.getDate()-days+1));button.setAttribute('aria-pressed',String(days?filter.startD===start&&filter.endD===today:!filter.startD&&!filter.endD));}
+}
 function resetOverviewFilter(){
   setDateInputValue('ov-start-date','');
   setDateInputValue('ov-end-date','');
@@ -4131,6 +4209,60 @@ function overviewStage(record,item){
  if(r?.status==='approved'||itemProcessProgress(item)==='processing')return 'processing';
  return 'pending';
 }
+
+// Exploratory overview only. No workflow, SKU category or persisted classification is changed.
+const OV_TOPIC_RULES=[
+ ['delivery',/(?:pengiriman (?:paket )?gagal|gagal (?:pengiriman|kirim|dikirim|pemgiriman)|paket gagal|delivery failed|failed to ship on time|发货超时|配送失败)/i],
+ ['cancellation',/^(?:dibatalkan(?: oleh sistem| secara otomatis oleh sistem| otomatis oleh sistem shopee)?|cancel(?:led|ed)?(?: by system)?|dibtalkan|dibatalkan sistem)$/i],
+ ['packaging',/(?:box (?:kemasan )?(?:rusak|robek|penyok)|broken (?:box|packaging)|kemasan rusak|segel (?:rusak|terbuka)|rusak segel|彩盒损坏|包装破损|封条破损)/i],
+ ['buyer',/(?:salah (?:beli|pembelian|klik kapasitas|checkot)|berubah (?:pikiran|fikiran)|pembelian double|pesan double|change of mind|no longer needed|wrong purchase|买错|改变主意|重复下单)/i],
+ ['fulfillment',/(?:salah kirim|barang yang dikirim berbeda|barang yg datang,berbeda|produk yang dikirim salah|pesanan sampai namun tidak lengkap|wrong item (?:sent|received)|missing item|错发|漏发|缺件)/i],
+ ['recognition',/(?:tidak (?:terbaca|terdeteksi|dapat terdeteksi)|tdk terbaca|ga[k]? kebaca|gk kebaca|ga[k]? bisa terbaca|nggak kedetect|tidak kebaca|can not detected|not detected|not recognized|无法识别|无法读取)/i],
+ ['writeFormat',/(?:tidak bisa (?:di\s?format|di\s?copy|menyalin|menerima data)|tidak dapat (?:di\s?format|menyalin)|write protected|minta (?:di\s?)?format|formatting memory card|cant format|format gagal|无法格式化|写入失败)/i],
+ ['dataLoss',/(?:\bcorrupt\b|file (?:korup|hilang|rusak)|data (?:semua )?hilang|data corruption|data loss|数据损坏|数据丢失)/i],
+ ['input',/(?:tombol.{0,55}(?:tidak berfungsi|gk berfungsi|gak berfungsi|gk jalan|tidak berjalan|rusak|eror|tidak bisa|ga bisa)|double (?:click|klik)|klik (?:kanan|kiri).{0,25}(?:tidak berfungsi|bermasalah)|按键失灵|按键异常|双击问题)/i],
+ ['rgb',/(?:rgb.{0,32}(?:eror|error|rusak|bermasalah|tidak nyala|tidak mau menyala|flicker|fricking|defect|ngedip)|gangguan pada rgb|lampu rgb.{0,35}(?:tidak|redup|kedip)|rgb异常|灯光异常)/i],
+ ['cursor',/(?:kursor bergerak sendiri|cusor nya mati|ga bisa gerak kursornya|mouse (?:delay|tidak responsi|tidak response)|scroll (?:nya bermasalah|agak susah)|tidak bisa scrolling|delay saat scroll|光标异常|滚轮异常|摇杆漂移)/i],
+ ['microphone',/(?:mic(?:rophone)?(?:nya| nya)?(?:.{0,24})(?:tidak berfungsi|bermasalah|mati|ga ke detect|tidak terdeteksi|tidak bisa)|gangguan pada mic|麦克风异常|麦克风无声)/i],
+ ['audio',/(?:tidak (?:ada|mengeluarkan) suara|suara (?:tidak keluar|sember)|speaker.{0,30}(?:tidak nyala|sebelah mati)|tidak ada suara dibagian|单边无声|声音失真|音频异常)/i],
+ ['connection',/(?:tidak bisa (?:connect|terhubung)(?! ke software)|koneksi bt putus nyambung|bluetooth.{0,30}tidak berfungsi|wireless.{0,35}(?:tidak berfungsi|tidak bisa nyala)|连接异常|配对失败)/i],
+ ['power',/(?:tidak bisa mengisi daya|baterai drop|keyboard mati total|tidak mau nyala|tidak bisa hidup|charging failed|充电异常|无法开机|电池异常)/i],
+ ['software',/(?:software terlalu rumit|tidak (?:bisa|dapat) (?:connect|terhubung|disetting).{0,20}software|fitur macro nya tidak bisa|tidak bisa setel polling rate melalui software|软件异常|宏功能异常)/i],
+ ['performance',/(?:kecepatan tulis.{0,30}(?:lambat|rendah)|polling rate.{0,60}(?:ga nyampe|mentok)|容量异常|速度异常|write speed.{0,20}slow)/i]
+];
+function overviewTopic(value){
+ const raw=typeof value==='string'?value.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim():'';
+ if(!raw)return 'missing';
+ const detail=raw.split(/(?:deskripsi|description|customer['’]s remarks|问题说明)\s*:?\s*/i).pop().trim();
+ const text=detail||raw;
+ if(/^(?:claim warranty|claim garansi|klaim garansi|ldu mii|returan gs shop|replacement hosana|retur ear|bisa dijual kembali|masih segel|retur and refund|retur refund|return & refund)$/.test(text))return 'unspecified';
+ // Reject explicit statements of normal operation as fault evidence.
+ const normal=/(?:produk berfungsi normal|product works normally|tidak ada (?:masalah|kendala)|无故障|功能正常)/i.test(text);
+ const matches=OV_TOPIC_RULES.filter(([key,rule])=>(!normal||['delivery','cancellation','packaging','buyer','fulfillment'].includes(key))&&rule.test(text)).map(([key])=>key);
+ if(matches.length===1)return matches[0];
+ return matches.length>1?'mixed':'unspecified';
+}
+const OV_AGE_KEYS=['age0','age7','age14','age30','ageUnknown'];
+function overviewAgeDays(date,today){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||!/^\d{4}-\d{2}-\d{2}$/.test(today||''))return null;
+ const toDay=v=>{const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v?d.getTime()/86400000:NaN;};
+ const n=toDay(today)-toDay(date);return Number.isSafeInteger(n)&&n>=0?n:null;
+}
+function overviewAgeSource(row){const raw=row.record.aftersales_date;return typeof raw==='string'&&/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(raw)?raw.slice(0,10):'';}
+function overviewAgeKey(n){return n===null?'ageUnknown':n<7?'age0':n<14?'age7':n<30?'age14':'age30';}
+function overviewInsights(rows,today=formatDateLocal(new Date())){
+ const topicRows=new Map(),ageRows=new Map(OV_AGE_KEYS.map(k=>[k,[]]));
+ for(const row of rows){
+  const key=overviewTopic(row.item.fault_description);
+  if(!topicRows.has(key))topicRows.set(key,[]);
+  topicRows.get(key).push(row);
+  if(row.stage!=='completed')ageRows.get(overviewAgeKey(overviewAgeDays(overviewAgeSource(row),today))).push(row);
+ }
+ const count=xs=>xs.reduce((n,x)=>n+x.qty,0);
+ const topics=[...topicRows].map(([k,v])=>[k,count(v)]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ return {topicRows,ageRows,topics,ages:[...ageRows].map(([k,v])=>[k,count(v)]),today};
+}
+
 function overviewCompute(records,brands,filter){
  const scoped=[],all=[],unmatched=[],excluded={draft:0,rejected:0,unknownState:0,unknownBrand:0,invalid:0},brandOptions=new Map();
  for(const record of records){
@@ -4156,7 +4288,7 @@ function overviewCompute(records,brands,filter){
  const openRows=scoped.filter(x=>x.stage!=='completed');
  const overdue=openRows.filter(x=>isOverdueItem(x.item,x.record));
  const countBy=(rows,fn)=>{const counts=new Map();for(const x of rows){const k=fn(x);if(k)counts.set(k,(counts.get(k)||0)+x.qty);}return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));};
- return {rows:scoped,all,unmatched,excluded,brandOptions,stages,total,completed,open,caseCount:new Set(scoped.map(x=>x.record.id)).size,overdue,sumOverdue:sum(overdue),reasons:countBy(scoped,x=>x.item.return_reason).slice(0,5),skus:countBy(scoped,x=>x.item.sku_code).slice(0,10)};
+ return {insights:overviewInsights(scoped),rows:scoped,all,unmatched,excluded,brandOptions,stages,total,completed,open,caseCount:new Set(scoped.map(x=>x.record.id)).size,overdue,sumOverdue:sum(overdue),reasons:countBy(scoped,x=>x.item.return_reason).slice(0,5),skus:countBy(scoped,x=>x.item.sku_code).slice(0,10)};
 }
 let _ovBrandCache=null,_ovBrandRequest=null,_ovData=null,_ovDrillKind='',_ovDrillPage=1;
 async function overviewBrands(){
@@ -4171,31 +4303,49 @@ function ovNum(n){return Number(n).toLocaleString(window.__i18n?.getLocale?.()||
 function closeOverviewDrill(){_ovDrillKind='';document.getElementById('ov-drilldown').classList.add('hidden');document.getElementById('ov-drill-rows').textContent='';}
 function showOverviewDrill(kind,page=1){
  if(!_ovData)return;
- const m=_ovData;let rows=kind==='overdue'?m.overdue:kind==='open'?m.rows.filter(x=>x.stage!=='completed'):kind==='total'?m.rows:kind==='unknownBrand'?m.unmatched:['draft','rejected','unknownState'].includes(kind)?m.all.filter(x=>x.stage===kind):m.rows.filter(x=>x.stage===kind);
+ const m=_ovData;let rows,label;
+ if(kind.startsWith('reason:')||kind.startsWith('sku:')){const [type,index]=kind.split(':'),entry=(type==='reason'?m.reasons:m.skus)[Number(index)];if(!entry)return;const key=entry[0];rows=m.rows.filter(x=>(type==='reason'?x.item.return_reason:x.item.sku_code)===key);label=type==='reason'?tReturnReason(key):key;}
+ else if(kind.startsWith('topic:')||kind.startsWith('age:')){const [type,key]=kind.split(':');const map=type==='topic'?m.insights.topicRows:m.insights.ageRows;if(!map.has(key))return;rows=map.get(key);label=t('overview.insights.labels.'+key);if(type==='age')rows=[...rows].sort((a,b)=>overviewAgeSource(a).localeCompare(overviewAgeSource(b)));}
+ else if(kind.startsWith('overdue:')){const stage=kind.split(':')[1];if(!OV_STAGE_KEYS.includes(stage)||stage==='completed')return;rows=m.overdue.filter(x=>x.stage===stage);label=t('overview.pcs.overdue')+' · '+t('overview.pcs.'+stage);}
+ else {label=t('overview.pcs.'+kind);rows=kind==='overdue'?m.overdue:kind==='open'?m.rows.filter(x=>x.stage!=='completed'):kind==='total'?m.rows:kind==='unknownBrand'?m.unmatched:['draft','rejected','unknownState'].includes(kind)?m.all.filter(x=>x.stage===kind):m.rows.filter(x=>x.stage===kind);}
  _ovDrillKind=kind;_ovDrillPage=Math.max(1,Math.min(page,Math.ceil(rows.length/20)||1));
- const label=t('overview.pcs.'+kind),n=rows.reduce((a,x)=>a+x.qty,0),el=document.getElementById('ov-drilldown');
+ const n=rows.reduce((a,x)=>a+x.qty,0),el=document.getElementById('ov-drilldown');
  document.getElementById('ov-drill-title').textContent=label+' · '+ovNum(n)+' PCS · '+ovNum(rows.length)+' '+t('overview.pcs.lines');
- const slice=rows.slice((_ovDrillPage-1)*20,_ovDrillPage*20);
- document.getElementById('ov-drill-rows').innerHTML='<div class="table-container"><table class="data-table"><thead><tr>'+['id','country','sku','qty','date'].map(k=>'<th>'+esc(t('list.col.'+k))+'</th>').join('')+'<th>'+esc(t('overview.pcs.stageTitle'))+'</th></tr></thead><tbody>'+slice.map(x=>'<tr><td><button class="btn btn-secondary btn-sm" onclick="showPage(\'detail\',\''+escAttr(String(x.record.id))+'\')">'+esc(String(x.record.id))+'</button></td><td>'+esc(getAftersalesCountryDisplay(x.record.country))+'</td><td>'+esc(x.item.sku_code||'-')+'</td><td>'+ovNum(x.qty)+'</td><td>'+esc(x.date||'-')+'</td><td>'+esc(t('overview.pcs.'+x.stage))+'</td></tr>').join('')+'</tbody></table></div><div class="ov-drill-controls"><button class="btn btn-secondary btn-sm" '+(_ovDrillPage<=1?'disabled':'')+' onclick="showOverviewDrill(\''+kind+'\','+(_ovDrillPage-1)+')">‹</button><span>'+_ovDrillPage+' / '+Math.max(1,Math.ceil(rows.length/20))+'</span><button class="btn btn-secondary btn-sm" '+(_ovDrillPage*20>=rows.length?'disabled':'')+' onclick="showOverviewDrill(\''+kind+'\','+(_ovDrillPage+1)+')">›</button></div>';
+ const slice=rows.slice((_ovDrillPage-1)*20,_ovDrillPage*20),showText=kind.startsWith('topic:'),showAge=kind.startsWith('age:');
+ document.getElementById('ov-drill-rows').innerHTML='<div class="table-container"><table class="data-table"><thead><tr>'+['id','country','sku','qty','date'].map(k=>'<th>'+esc(t('list.col.'+k))+'</th>').join('')+'<th>'+esc(t('overview.pcs.stageTitle'))+'</th>'+(showText?'<th>'+esc(t('overview.insights.originalText'))+'</th>':showAge?'<th>'+esc(t('overview.insights.ageDays'))+'</th>':'')+'</tr></thead><tbody>'+slice.map(x=>'<tr><td><button class="btn btn-secondary btn-sm" onclick="showPage(\'detail\',\''+escAttr(String(x.record.id))+'\')">'+esc(String(x.record.id))+'</button></td><td>'+esc(getAftersalesCountryDisplay(x.record.country))+'</td><td>'+esc(x.item.sku_code||'-')+'</td><td>'+ovNum(x.qty)+'</td><td>'+esc(x.date||'-')+'</td><td>' +esc(t('overview.pcs.'+x.stage))+'</td>'+(showText?'<td class="ov-drill-description">'+esc(typeof x.item.fault_description==='string'?x.item.fault_description:'')+'</td>':showAge?'<td>'+esc(String(overviewAgeDays(overviewAgeSource(x),m.insights.today)??'—'))+'</td>':'')+'</tr>').join('')+'</tbody></table></div><div class="ov-drill-controls"><button class="btn btn-secondary btn-sm" '+(_ovDrillPage<=1?'disabled':'')+' onclick="showOverviewDrill(\''+kind+'\','+(_ovDrillPage-1)+')">‹</button><span>'+_ovDrillPage+' / '+Math.max(1,Math.ceil(rows.length/20))+'</span><button class="btn btn-secondary btn-sm" '+(_ovDrillPage*20>=rows.length?'disabled':'')+' onclick="showOverviewDrill(\''+kind+'\','+(_ovDrillPage+1)+')">›</button></div>';
  el.classList.remove('hidden');el.scrollIntoView({block:'nearest',behavior:'auto'});
 }
+function renderOverviewRank(id,data,type,total){
+ const el=document.getElementById(id);el.innerHTML=data.length?data.map(([key,n],index)=>'<button type="button" class="ov-rank-row" data-ov-key="'+escAttr(key)+'" onclick="showOverviewDrill(\''+type+':'+index+'\')"><span class="ov-rank-name">'+esc(type==='reason'?tReturnReason(key):key)+'</span><span class="ov-rank-value">'+ovNum(n)+' PCS<small>'+(total?(n/total*100).toFixed(1)+'%':'—')+'</small></span><span class="ov-rank-track" aria-hidden="true"><span style="width:'+(total?n/total*100:0)+'%"></span></span></button>').join(''):'<div class="empty-state">'+esc(t('overview.chart.noData'))+'</div>';
+}
+
+function renderOverviewInsights(m){
+ const row=(type,key,n,total)=>'<button type="button" class="ov-rank-row" data-ov-insight="'+type+':'+key+'" onclick="showOverviewDrill(\''+type+':'+key+'\')"><span class="ov-rank-name">'+esc(t('overview.insights.labels.'+key))+'</span><span class="ov-rank-value">'+ovNum(n)+' PCS<small>'+(total?(n/total*100).toFixed(1)+'%':'—')+'</small></span><span class="ov-rank-track" aria-hidden="true"><span style="width:'+(total?n/total*100:0)+'%"></span></span></button>';
+ const other=new Set(['unspecified','missing','mixed']);
+ const ranked=m.insights.topics.filter(([k])=>!other.has(k)),unclear=m.insights.topics.filter(([k])=>other.has(k));
+ const topics=document.getElementById('ov-topics'),aging=document.getElementById('ov-aging');
+ topics.innerHTML=!m.total?'<div class="empty-state">'+esc(t('overview.chart.noData'))+'</div>':ranked.slice(0,5).map(([k,n])=>row('topic',k,n,m.total)).join('')+(ranked.length>5?'<details class="ov-insight-more"><summary>'+esc(t('overview.insights.moreTopics'))+' ('+ovNum(ranked.length-5)+')</summary>'+ranked.slice(5).map(([k,n])=>row('topic',k,n,m.total)).join('')+'</details>':'')+(ranked.length&&unclear.length?'<div class="ov-insight-separator"></div>':'')+unclear.map(([k,n])=>row('topic',k,n,m.total)).join('');
+ aging.innerHTML=m.open?m.insights.ages.map(([k,n])=>row('age',k,n,m.open)).join(''):'<div class="empty-state">'+esc(t('overview.insights.noOpen'))+'</div>';
+}
+
 async function renderOverview(){
  const seq=++_renderOverviewSeq,owner=getCurrentUser()?.id,active=()=>currentRender('overview',seq,_renderOverviewSeq,owner);
  const health=document.getElementById('ov-health'),flow=document.getElementById('ov-flow'),asof=document.getElementById('ov-data-asof'),sel=document.getElementById('ov-brand-filter');
  const filter={startD:getDateInputValue('ov-start-date'),endD:getDateInputValue('ov-end-date'),brand:overviewBrandKey(sel.value),country:normalizeAftersalesCountry(document.getElementById('ov-country-filter').value)};
- _ovData=null;closeOverviewDrill();asof.textContent=t('ux.loading');
- // Clear old metrics while fetching, so selected filters never appear above a different scope.
- for(const id of ['ov-health','ov-flow','ov-exclusions','ov-attention-list','ov-recent-list','ov-attention-badge','ov-scope-label'])document.getElementById(id).textContent='';
- for(const chart of [chartTrend30,chartReasonTop5,chartSkuTop10,chartStageDonut])if(chart)chart.destroy();
- chartTrend30=chartReasonTop5=chartSkuTop10=chartStageDonut=null;
- health.textContent=t('ux.loading');
+ _ovData=null;closeOverviewDrill();syncOverviewPeriod(filter);
+ const warm=Array.isArray(_recordsCache)&&cacheValid()&&_ovBrandCache?.epoch===_sessionCacheEpoch&&_ovBrandCache.generation===_recordsGeneration&&Date.now()-_ovBrandCache.time<60000;
+ function clearOverviewSurface(){
+  for(const id of ['ov-health','ov-flow','ov-exclusions','ov-attention-list','ov-recent-list','ov-attention-badge','ov-scope-label','ov-topics','ov-aging','chart-trend-30-wrapper','chart-stage-donut-wrapper','chart-reason-top5-wrapper','chart-sku-top10-wrapper'])document.getElementById(id).textContent='';
+  for(const chart of [chartTrend30,chartReasonTop5,chartSkuTop10,chartStageDonut])if(chart)chart.destroy();chartTrend30=chartReasonTop5=chartSkuTop10=chartStageDonut=null;
+ }
+ if(!warm){clearOverviewSurface();asof.textContent=t('ux.loading');health.textContent=t('ux.loading');}
  let m;
  try{
   if(filter.startD&&filter.endD&&filter.startD>filter.endD)throw Error('invalid date range');
   const [records,brands]=await Promise.all([getRecords(true),overviewBrands()]);
   if(!active())return;
   m=overviewCompute(records,brands,filter);
- }catch(e){if(active()){asof.textContent=t('ux.loadFailed');readError(health,'renderOverview()');}return;}
+ }catch(e){if(active()){clearOverviewSurface();asof.textContent=t('ux.loadFailed');readError(health,'renderOverview()');}return;}
  _ovData=m;const k='overview.pcs.',label=x=>esc(t(k+x)),pct=n=>m.total?(n/m.total*100).toFixed(1)+'%':'—';
  sel.innerHTML='<option value="">'+esc(t('overview.filter.allBrands'))+'</option>'+[...m.brandOptions].sort((a,b)=>a[1].localeCompare(b[1])).map(([key,name])=>'<option value="'+escAttr(key)+'">'+esc(name)+'</option>').join('');
  if(filter.brand&&!m.brandOptions.has(filter.brand))sel.insertAdjacentHTML('beforeend','<option value="'+escAttr(filter.brand)+'">'+esc(filter.brand)+'</option>');
@@ -4205,14 +4355,16 @@ async function renderOverview(){
  health.innerHTML='<div class="ov-pcs-head"><strong>'+label('summary')+'</strong><span class="ov-pcs-sub">'+label('basis')+'</span></div><div class="ov-pcs-grid">'+card('total',m.total,ovNum(m.caseCount)+' '+t(k+'cases'))+card('completed',m.completed,t('overview.health.completionRate')+' '+pct(m.completed),'#36A269')+card('open',m.open,pct(m.open))+card('overdue',m.sumOverdue,t(k+'overdueNote'),'var(--danger)')+'</div>';
  const colors=['#D99A35','#5B9BD5','#B78B3B','#9679BF','#36A269'];
  const defs=m.stages.map((x,i)=>({label:t(k+x.key),color:colors[i],count:x.count}));
- flow.innerHTML=m.stages.map((x,i)=>card(x.key,x.count,pct(x.count),colors[i])).join('');
- const exc=document.getElementById('ov-exclusions');exc.textContent=t(k+'exclusions',{draft:ovNum(m.excluded.draft),rejected:ovNum(m.excluded.rejected),unknownState:ovNum(m.excluded.unknownState),unknownBrand:ovNum(m.excluded.unknownBrand),invalid:ovNum(m.excluded.invalid)})+(filter.brand?' · '+t(k+'brandWarning'):'');
- for(const key of ['draft','rejected','unknownState','unknownBrand'])if(m.excluded[key]>0){const b=document.createElement('button');b.className='btn btn-secondary btn-sm';b.style.margin='6px 6px 0 0';b.textContent=t(k+key)+' · '+ovNum(m.excluded[key])+' PCS';b.onclick=()=>showOverviewDrill(key);exc.appendChild(b);}
+ flow.innerHTML=m.stages.map((x,i)=>'<button type="button" onclick="showOverviewDrill(\''+x.key+'\')"><span class="ov-stage-dot" style="--stage-color:'+colors[i]+'" aria-hidden="true"></span><span class="ov-stage-name">'+label(x.key)+'</span><span class="ov-stage-count">'+ovNum(x.count)+' PCS<small>'+pct(x.count)+'</small></span></button>').join('');
+ const exc=document.getElementById('ov-exclusions');exc.textContent='';const details=document.createElement('details'),summary=document.createElement('summary'),note=document.createElement('div');summary.textContent=t('overview.workbench.dataNotes');note.textContent=t(k+'exclusions',{draft:ovNum(m.excluded.draft),rejected:ovNum(m.excluded.rejected),unknownState:ovNum(m.excluded.unknownState),unknownBrand:ovNum(m.excluded.unknownBrand),invalid:ovNum(m.excluded.invalid)})+(filter.brand?' · '+t(k+'brandWarning'):'');details.append(summary,note);exc.appendChild(details);if(m.excluded.unknownBrand||m.excluded.invalid||m.excluded.unknownState)details.open=true;
+ for(const key of ['draft','rejected','unknownState','unknownBrand'])if(m.excluded[key]>0){const b=document.createElement('button');b.className='btn btn-secondary btn-sm';b.style.margin='6px 6px 0 0';b.textContent=t(k+key)+' · '+ovNum(m.excluded[key])+' PCS';b.onclick=()=>showOverviewDrill(key);details.appendChild(b);}
  const att=document.getElementById('ov-attention-list');
- att.innerHTML='<div class="ov-attention-item" role="button" tabindex="0" onclick="showOverviewDrill(\'overdue\')" onkeydown="if(event.key===\'Enter\')showOverviewDrill(\'overdue\')"><span class="ai-label">'+label('overdue')+'</span><span class="ai-count">'+ovNum(m.sumOverdue)+' PCS</span><span class="ai-go">›</span></div>';
- document.getElementById('ov-attention-badge').textContent='';
+ const overdueStages=m.stages.filter(x=>x.key!=='completed').map(x=>({key:x.key,count:m.overdue.filter(row=>row.stage===x.key).reduce((n,row)=>n+row.qty,0)})).filter(x=>x.count>0);
+ att.innerHTML=overdueStages.length?overdueStages.map(x=>'<button type="button" class="ov-attention-item" onclick="showOverviewDrill(\'overdue:'+x.key+'\')"><span class="ai-label">'+label(x.key)+'</span><span class="ai-count">'+ovNum(x.count)+' PCS</span><span class="ai-go" aria-hidden="true">›</span></button>').join(''):'<p class="ov-pcs-sub">'+esc(t('overview.workbench.noOverdue'))+'</p>';
+ document.getElementById('ov-attention-badge').textContent=t('overview.pcs.overdueNote');
  const recent=[...new Map(m.rows.map(x=>[x.record.id,x.record])).values()].sort((a,b)=>(recordDateKey(b)||'').localeCompare(recordDateKey(a)||'')).slice(0,5);
- document.getElementById('ov-recent-list').innerHTML=recent.length?recent.map(r=>'<div class="ov-recent-item" onclick="showPage(\'detail\',\''+escAttr(String(r.id))+'\')"><span class="ov-recent-id">#'+esc(String(r.id))+'</span><span class="ov-recent-date">'+formatDate(r.aftersales_date)+'</span><span class="ov-recent-status">'+esc(tApprovalStatus(r.status))+'</span><span class="ov-recent-submitter">'+esc(r.submitter_name||'-')+'</span></div>').join(''):'<p>'+esc(t('overview.recent.empty'))+'</p>';
+ document.getElementById('ov-recent-list').innerHTML=recent.length?recent.map(r=>'<button type="button" class="ov-recent-item" onclick="showPage(\'detail\',\''+escAttr(String(r.id))+'\')"><span class="ov-recent-id">#'+esc(String(r.id))+'</span><span class="ov-recent-date">'+formatDate(r.aftersales_date)+'</span><span class="ov-recent-status">'+esc(tApprovalStatus(r.status))+'</span><span class="ov-recent-submitter" title="'+escAttr(r.submitter_name||'-')+'">'+esc(r.submitter_name||'-')+'</span></button>').join(''):'<p>'+esc(t('overview.recent.empty'))+'</p>';
+ renderOverviewRank('chart-reason-top5-wrapper',m.reasons,'reason',m.total);renderOverviewRank('chart-sku-top10-wrapper',m.skus,'sku',m.total);renderOverviewInsights(m);
  asof.textContent=formatDateTime(new Date(Math.min(_cacheTimestamp||Date.now(),_ovBrandCache?.time||Date.now())));
  try{await loadOptionalLibrary('chart');}catch(e){if(active())showChartLoadError();return;}
  if(!active())return;
@@ -4220,7 +4372,7 @@ async function renderOverview(){
  for(let i=29;i>=0;i--){const d=formatDateLocal(new Date(end.getFullYear(),end.getMonth(),end.getDate()-i));dates.push(d);counts.set(d,0);}
  for(const x of m.rows)if(counts.has(x.date))counts.set(x.date,counts.get(x.date)+x.qty);
  safeRenderChart(()=>renderTrend30Chart({dates,created:dates.map(d=>counts.get(d))}));
- safeRenderChart(()=>renderStageDonutChart(defs));safeRenderChart(()=>renderReasonTop5Chart(m.reasons));safeRenderChart(()=>renderSkuTop10Chart(m.skus));
+ safeRenderChart(()=>renderStageDonutChart(defs));
 }
 
 function ovCard(value,label,icon){
@@ -4230,7 +4382,7 @@ function ovCardClick(value,label,icon,kind){
   return '<div class="ov-summary-card ov-click-card" onclick="jumpFromOverview(\''+kind+'\')"><div class="ov-card-icon">'+icon+'</div><div class="ov-card-value">'+value+'</div><div class="ov-card-label">'+label+'</div></div>';
 }
 function showChartLoadError(){
- for(const id of ['chart-trend-30-wrapper','chart-stage-donut-wrapper','chart-reason-top5-wrapper','chart-sku-top10-wrapper']){const el=document.getElementById(id);if(el)el.innerHTML='<div class="empty-state" role="status">'+esc(t('ux.chartUnavailable'))+' <button class="btn btn-secondary btn-sm" onclick="renderOverview()">'+esc(t('ux.retry'))+'</button></div>';}
+ for(const id of ['chart-trend-30-wrapper','chart-stage-donut-wrapper']){const el=document.getElementById(id);if(el)el.innerHTML='<div class="empty-state" role="status">'+esc(t('ux.chartUnavailable'))+' <button class="btn btn-secondary btn-sm" onclick="renderOverview()">'+esc(t('ux.retry'))+'</button></div>';}
 }
 function safeRenderChart(fn){
   try{
@@ -4303,9 +4455,10 @@ function renderChartEmpty(wrapperId){
 
 function renderTrend30Chart(data){
   const ctx=ensureChartCanvas('chart-trend-30-wrapper','chart-trend-30');
-  if(chartTrend30){ chartTrend30.destroy(); chartTrend30=null; }
   if(!ctx) return;
-  if(!data.dates||!data.dates.length){renderChartEmpty('chart-trend-30-wrapper');return;}
+  if(!data.dates||!data.dates.length){if(chartTrend30){chartTrend30.destroy();chartTrend30=null;}renderChartEmpty('chart-trend-30-wrapper');return;}
+  if(chartTrend30&&chartTrend30.canvas===ctx){chartTrend30.data.labels=data.dates.map(formatDate);chartTrend30.data.datasets[0].data=data.created;chartTrend30.data.datasets[0].label=t('overview.pcs.total')+' (PCS)';chartTrend30.update('none');return;}
+  if(chartTrend30){chartTrend30.destroy();chartTrend30=null;}
   chartTrend30=new Chart(ctx,{
     type:'line',
     data:{labels:data.dates.map(formatDate),datasets:[
@@ -4344,14 +4497,15 @@ function renderSkuTop10Chart(data){
 
 function renderStageDonutChart(flowDefs){
   const ctx=ensureChartCanvas('chart-stage-donut-wrapper','chart-stage-donut');
-  if(chartStageDonut){ chartStageDonut.destroy(); chartStageDonut=null; }
   if(!ctx) return;
   const data=flowDefs.map(n=>n.count);
-  if(data.every(v=>v===0)){renderChartEmpty('chart-stage-donut-wrapper');return;}
+  if(data.every(v=>v===0)){if(chartStageDonut){chartStageDonut.destroy();chartStageDonut=null;}renderChartEmpty('chart-stage-donut-wrapper');return;}
+  if(chartStageDonut&&chartStageDonut.canvas===ctx){chartStageDonut.data.labels=flowDefs.map(n=>n.label);chartStageDonut.data.datasets[0].data=data;chartStageDonut.update('none');return;}
+  if(chartStageDonut){chartStageDonut.destroy();chartStageDonut=null;}
   chartStageDonut=new Chart(ctx,{
     type:'doughnut',
     data:{labels:flowDefs.map(n=>n.label),datasets:[{data,backgroundColor:flowDefs.map(n=>n.color),borderWidth:2,borderColor:'#fff'}]},
-    options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{position:'right',labels:{boxWidth:11,font:{size:11},padding:14}}}}
+    options:{responsive:true,maintainAspectRatio:false,cutout:'70%',animation:false,plugins:{legend:{display:false}}}
   });
   if(window.ThemeManager) window.ThemeManager.refreshCharts();
 }
