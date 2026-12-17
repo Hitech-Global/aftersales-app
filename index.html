@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.59"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.60"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -694,6 +694,21 @@ input[readonly]{background:#f5f6f8;color:var(--text-secondary)}
 #aftersales-export-body .ex-preview-page{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:10px;font-size:12px}
 #aftersales-export-body .ex-consent{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.5;padding:4px 0}
 #aftersales-export-body .ex-consent input{accent-color:var(--primary);margin-top:3px}
+#aftersales-export-body .ex-evidence{border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px;font-size:13px}
+#aftersales-export-body .ex-evidence-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#aftersales-export-body .ex-evidence-head strong{font-weight:600}
+#aftersales-export-body .ex-evidence-item{padding:11px 0;border-bottom:1px solid var(--border-light)}
+#aftersales-export-body .ex-evidence-item:last-child{border-bottom:0}
+#aftersales-export-body .ex-evidence-file{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#aftersales-export-body .ex-evidence-file>div{min-width:0}
+#aftersales-export-body .ex-evidence-file strong{font-size:12px;overflow-wrap:anywhere}
+#aftersales-export-body .ex-evidence-file small{display:block;font-size:11px;line-height:1.45;color:var(--text-secondary);overflow-wrap:anywhere;margin-top:4px}
+#aftersales-export-body .ex-evidence-file button{flex-shrink:0}
+#aftersales-export-body .ex-evidence-preview{margin:9px 0;padding:8px;border-radius:8px;background:var(--bg)}
+#aftersales-export-body .ex-evidence-preview img{display:block;max-width:100%;max-height:260px;width:auto;height:auto;margin:auto;object-fit:contain;border-radius:4px}
+#aftersales-export-body .ex-evidence-preview a{display:block;text-align:center;color:var(--primary);font-size:12px;margin:6px 0}
+#aftersales-export-body .ex-evidence-choice{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.5;margin-top:8px}
+#aftersales-export-body .ex-evidence-choice input{accent-color:var(--primary);margin-top:2px}
 @media(max-width:460px){#aftersales-export-body .ex-types{grid-template-columns:1fr}}
 #aftersales-export-body .ex-kind{font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.5}
 #aftersales-export-body .ex-options{display:grid;gap:6px;margin-bottom:16px}
@@ -1543,7 +1558,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.59 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.60 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -2332,7 +2347,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.59';
+const FRONTEND_VERSION = '3.11.60';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -8421,13 +8436,13 @@ function aftersalesExportStats(rows,mode){
 }
 function closeAftersalesExport(force=false){
  if(!force&&dialogBusy.has('aftersales-export-modal'))return;
- _aftersalesExportSeq++;_aftersalesExportState=null;
+ _aftersalesExportSeq++;disposeBrandEvidence(_aftersalesExportState);_aftersalesExportState=null;
  document.getElementById('aftersales-export-modal').classList.add('hidden');
  document.getElementById('aftersales-export-body').replaceChildren();
  document.getElementById('aftersales-export-confirm').disabled=true;
 }
 function showAftersalesExportError(key){
- _aftersalesExportState=null;
+ disposeBrandEvidence(_aftersalesExportState);_aftersalesExportState=null;
  document.getElementById('aftersales-export-body').innerHTML='<p role="alert" class="ex-warning">'+esc(t(key))+'</p><button class="btn btn-secondary btn-sm" onclick="openAftersalesExport()">'+esc(t('ux.retry'))+'</button>';
  document.getElementById('aftersales-export-confirm').disabled=true;
 }
@@ -8436,7 +8451,7 @@ async function openAftersalesExport(){
  const seq=++_aftersalesExportSeq,scope=aftersalesExportScope();
  const checked=new Set(scope.mode==='item'?[...document.querySelectorAll('#table-area .item-checkbox:checked')].map(x=>JSON.stringify([String(x.dataset.recordId),Number(x.dataset.itemIndex)])):[]);
  const scopeText=[...['brand-filter','country-filter','channel-filter','status-filter','return-reason-filter','process-progress-filter','list-risk-filter'].map(id=>{const el=document.getElementById(id);return el?.value?el.selectedOptions[0]?.textContent||el.value:'';}),t('list.stage.'+(scope.quick||'all')),scope.filter.startD,scope.filter.endD,scope.filter.search].filter(Boolean).join(' · ');
- _aftersalesExportState=null;closeListMenus(true);
+ disposeBrandEvidence(_aftersalesExportState);_aftersalesExportState=null;closeListMenus(true);
  const modal=document.getElementById('aftersales-export-modal'),body=document.getElementById('aftersales-export-body');
  document.getElementById('aftersales-export-confirm').disabled=true;
  body.innerHTML='<p role="status" class="ex-kind">'+esc(t('ux.loading'))+'</p>';modal.classList.remove('hidden');
@@ -8447,7 +8462,7 @@ async function openAftersalesExport(){
   const all=listScopedRows(records,brands,scope.filter).filter(x=>matchQuickItem(x.r,x.it,scope.quick)&&(scope.mode==='record'||x.it)).sort((a,b)=>new Date(b.r.created_at)-new Date(a.r.created_at));
   const chosen=all.filter(x=>x.it&&checked.has(aftersalesExportKey(x)));
   if(checked.size!==chosen.length){showAftersalesExportError('list.exportDialog.changed');return;}
-  _aftersalesExportState={scope,cacheTime:_cacheTimestamp,all,chosen,choice:checked.size?'checked':'all',scopeText,kind:'internal',language:'en-US',edits:new Map(),reviewed:false,previewOpen:false,previewPage:0};
+  _aftersalesExportState={scope,cacheTime:_cacheTimestamp,all,chosen,choice:checked.size?'checked':'all',scopeText,kind:'internal',language:'en-US',edits:new Map(),reviewed:false,previewOpen:false,previewPage:0,evidence:null};
   renderAftersalesExport();
  }catch(e){if(seq===_aftersalesExportSeq)showAftersalesExportError('ux.loadFailed');}
 }
@@ -8465,7 +8480,7 @@ function brandClaimRows(rows){
  const nonFault=lines.filter(x=>OV_FAULT_EXCLUDED.has(overviewTopic(x.it.fault_description,x.it.return_reason))).reduce((n,x)=>n+listQty(x.it),0);
  return {lines,brand:lines[0]?.brand||'',missingBrand,unapproved,invalid,missingSN,nonFault,brandCount:brands.size,valid:!!lines.length&&lines.length===rows.length&&brands.size===1&&!missingBrand&&!unapproved&&!invalid&&references.size===lines.length};
 }
-function resetBrandReview(){const state=_aftersalesExportState;if(!state)return;state.reviewed=false;state.previewPage=0;state.previewOpen=false;}
+function resetBrandReview(){const state=_aftersalesExportState;if(!state)return;disposeBrandEvidence(state);state.reviewed=false;state.previewPage=0;state.previewOpen=false;}
 function setAftersalesExportKind(kind){const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;state.kind=kind==='brand'?'brand':'internal';resetBrandReview();renderAftersalesExport();}
 function setBrandClaimLanguage(value){const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal')||!['en-US','zh-CN','id-ID'].includes(value))return;state.language=value;}
 function brandClaimDescription(state,x){const value=state.edits.get(aftersalesExportKey(x));return value===undefined?String(x.it.fault_description??''):value;}
@@ -8480,13 +8495,130 @@ function editBrandClaimDescription(index,value){
 function updateBrandClaimConfirm(){
  const state=_aftersalesExportState;if(!state)return;
  const rows=state.choice==='checked'?state.chosen:state.all;
- document.getElementById('aftersales-export-confirm').disabled=state.kind==='brand'?!(brandClaimRows(rows).valid&&state.reviewed):!rows.length;
+ document.getElementById('aftersales-export-confirm').disabled=state.kind==='brand'?!(brandClaimRows(rows).valid&&state.reviewed&&!state.evidence?.busy):!rows.length;
 }
 function setBrandClaimReviewed(value){const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;state.reviewed=!!value;updateBrandClaimConfirm();}
 function brandClaimPreviewPage(delta){
  const state=_aftersalesExportState;if(!state)return;const rows=state.choice==='checked'?state.chosen:state.all;
  state.previewPage=Math.max(0,Math.min(Math.ceil(rows.length/20)-1,state.previewPage+delta));state.previewOpen=true;renderAftersalesExport();
  document.getElementById('brand-claim-review')?.querySelector('summary')?.focus({preventScroll:true});
+}
+const BRAND_PHOTO_LIMIT=30,BRAND_PHOTO_BYTES=24*1024*1024;
+function brandEvidenceRows(state){return state.choice==='checked'?state.chosen:state.all;}
+function brandEvidenceRef(x){return {recordId:String(x.r.id),itemIndex:x.idx,sku:String(x.it.sku_code),revision:String(x.r.record_revision??'')};}
+function releaseBrandPhoto(item){if(item?.photo?.url)URL.revokeObjectURL(item.photo.url);if(item)item.photo=null;}
+function disposeBrandEvidence(state){const ev=state?.evidence;if(!ev)return;ev.controller?.abort();for(const p of ev.items||[])releaseBrandPhoto(p);state.evidence=null;}
+function brandEvidenceCurrent(state,ev){return _aftersalesExportState===state&&state.kind==='brand'&&state.evidence===ev&&aftersalesExportCurrent(state.scope)&&state.cacheTime===_cacheTimestamp;}
+function resetEvidenceConsent(state){state.reviewed=false;const cb=document.getElementById('brand-claim-reviewed');if(cb)cb.checked=false;updateBrandClaimConfirm();}
+function selectedBrandPhotos(state){return (state.evidence?.items||[]).filter(p=>p.selected&&p.photo);}
+function brandEvidenceBytes(state){return selectedBrandPhotos(state).reduce((n,p)=>n+p.photo.bytes.length,0);}
+function refreshBrandEvidence(state,focusId){const el=document.getElementById('brand-evidence-section');if(_aftersalesExportState!==state||!el)return;el.innerHTML=renderBrandEvidence(state);updateBrandClaimConfirm();if(focusId)document.getElementById(focusId)?.focus({preventScroll:true});}
+async function brandEvidenceFetch(ev,route,payload){
+ const controller=new AbortController();ev.controller=controller;
+ const timer=setTimeout(()=>controller.abort(),25000);
+ try{
+  const response=await fetch('/api/brand-evidence/'+route,{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload),cache:'no-store',signal:controller.signal});
+  if(!response.ok)throw Error('EVIDENCE_READ_FAILED');
+  return route==='manifest'?await response.json():await response.blob();
+ }finally{clearTimeout(timer);if(ev.controller===controller)ev.controller=null;}
+}
+async function loadBrandEvidence(){
+ const state=_aftersalesExportState;if(!state||state.kind!=='brand'||dialogBusy.has('aftersales-export-modal')||state.evidence?.busy)return;
+ const rows=brandEvidenceRows(state),refs=rows.map(brandEvidenceRef);
+ if(!brandClaimRows(rows).valid)return;
+ if(!aftersalesExportCurrent(state.scope)||state.cacheTime!==_cacheTimestamp){showAftersalesExportError('list.exportDialog.changed');return;}
+ disposeBrandEvidence(state);
+ const ev=state.evidence={busy:true,loaded:false,items:[],page:0,preview:-1,error:'',unsupported:0};
+ resetEvidenceConsent(state);refreshBrandEvidence(state);
+ if(refs.length>1000||refs.some(r=>!r.revision)){ev.busy=false;ev.error='scopeLimit';refreshBrandEvidence(state,'brand-evidence-load');return;}
+ try{
+  const data=await brandEvidenceFetch(ev,'manifest',{refs});
+  if(!brandEvidenceCurrent(state,ev))return;
+  const map=new Map(refs.map(r=>[JSON.stringify([r.recordId,r.itemIndex]),r])),ids=new Set();
+  if(!Array.isArray(data?.photos)||data.photos.length>3000||!Number.isSafeInteger(data.unsupported)||data.unsupported<0)throw Error('EVIDENCE_MANIFEST_INVALID');
+  ev.items=data.photos.map(p=>{
+   const ref=map.get(JSON.stringify([p.recordId,p.itemIndex]));
+   if(!ref||typeof p.id!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(p.id)||ids.has(p.id)||typeof p.name!=='string'||!Number.isSafeInteger(p.size)||p.size<=0||p.size>20*1024*1024)throw Error('EVIDENCE_MANIFEST_INVALID');
+   ids.add(p.id);return {id:p.id,name:p.name,size:p.size,ref,selected:false,photo:null};
+  });
+  ev.unsupported=data.unsupported;ev.loaded=true;
+ }catch(e){if(brandEvidenceCurrent(state,ev)){ev.error='loadFailed';ev.items=[];}}
+ finally{if(brandEvidenceCurrent(state,ev)){ev.busy=false;refreshBrandEvidence(state,'brand-evidence-load');}}
+}
+async function sanitizeBrandPhoto(blob){
+ if(!['image/jpeg','image/png','image/webp'].includes(blob.type)||blob.size>20*1024*1024)throw Error('EVIDENCE_PHOTO_TYPE');
+ const image=await createImageBitmap(blob);
+ try{
+  if(!image.width||!image.height||image.width*image.height>40000000)throw Error('EVIDENCE_PHOTO_DIMENSIONS');
+  const scale=Math.min(1,2400/Math.max(image.width,image.height)),width=Math.max(1,Math.round(image.width*scale)),height=Math.max(1,Math.round(image.height*scale));
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('EVIDENCE_PHOTO_CONVERSION');
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height);ctx.drawImage(image,0,0,width,height);
+  const converted=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('EVIDENCE_PHOTO_CONVERSION')),'image/jpeg',0.92));
+  canvas.width=canvas.height=1;
+  const bytes=new Uint8Array(await converted.arrayBuffer());
+  if(!bytes.length||bytes.length>BRAND_PHOTO_BYTES)throw Error('EVIDENCE_PHOTO_SIZE');
+  return {bytes,width,height,url:URL.createObjectURL(converted)};
+ }finally{image.close();}
+}
+async function previewBrandEvidence(index){
+ const state=_aftersalesExportState,ev=state?.evidence,item=ev?.items[index];
+ if(!item||!brandEvidenceCurrent(state,ev)||ev.busy||dialogBusy.has('aftersales-export-modal'))return;
+ if(ev.preview!==index){const old=ev.items[ev.preview];if(old&&!old.selected)releaseBrandPhoto(old);}
+ ev.preview=index;ev.error='';
+ if(item.photo){refreshBrandEvidence(state,'brand-evidence-preview-'+index);return;}
+ ev.busy=true;resetEvidenceConsent(state);refreshBrandEvidence(state);
+ let photo=null;
+ try{
+  const blob=await brandEvidenceFetch(ev,'photo',{ref:item.ref,id:item.id});
+  if(blob.size!==item.size)throw Error('EVIDENCE_FILE_CHANGED');
+  if(!brandEvidenceCurrent(state,ev))return;
+  photo=await sanitizeBrandPhoto(blob);
+  if(!brandEvidenceCurrent(state,ev)){URL.revokeObjectURL(photo.url);return;}
+  item.photo=photo;
+ }catch(e){if(brandEvidenceCurrent(state,ev))ev.error='photoFailed';}
+ finally{if(brandEvidenceCurrent(state,ev)){ev.busy=false;refreshBrandEvidence(state,'brand-evidence-preview-'+index);}}
+}
+function toggleBrandEvidence(index,checked){
+ const state=_aftersalesExportState,ev=state?.evidence,item=ev?.items[index];
+ if(!item?.photo||!brandEvidenceCurrent(state,ev)||ev.busy||dialogBusy.has('aftersales-export-modal'))return;
+ ev.error='';
+ if(checked&&!item.selected&&(selectedBrandPhotos(state).length>=BRAND_PHOTO_LIMIT||brandEvidenceBytes(state)+item.photo.bytes.length>BRAND_PHOTO_BYTES)){ev.error='selectionLimit';refreshBrandEvidence(state,'brand-evidence-check-'+index);return;}
+ item.selected=!!checked;
+ if(!item.selected&&ev.preview!==index)releaseBrandPhoto(item);
+ resetEvidenceConsent(state);refreshBrandEvidence(state,'brand-evidence-check-'+index);
+}
+function changeBrandEvidencePage(delta){
+ const state=_aftersalesExportState,ev=state?.evidence;if(!ev||ev.busy||dialogBusy.has('aftersales-export-modal'))return;
+ const old=ev.items[ev.preview];if(old&&!old.selected)releaseBrandPhoto(old);ev.preview=-1;
+ ev.page=Math.max(0,Math.min(Math.ceil(ev.items.length/10)-1,ev.page+delta));refreshBrandEvidence(state,'brand-evidence-load');
+}
+function renderBrandEvidence(state){
+ const k='list.brandExport.evidence.',ev=state.evidence,txt=(key,params)=>esc(t(k+key,params)),selected=selectedBrandPhotos(state),count=selected.length;
+ const head='<div class="ex-evidence-head"><strong>'+txt('title')+'</strong><button type="button" id="brand-evidence-load" class="btn btn-secondary btn-sm" onclick="loadBrandEvidence()" '+(ev?.busy?'disabled':'')+'>'+txt(ev?.busy?'loading':ev?.loaded?'reload':'load')+'</button></div><p class="ex-context">'+txt('note')+'</p>';
+ if(!ev)return head;
+ const messages=(ev.error?'<p class="ex-warning" role="alert">'+txt(ev.error)+'</p>':'')+(ev.unsupported?'<p class="ex-context">'+txt('unsupported',{count:ovNum(ev.unsupported)})+'</p>':'');
+ if(!ev.loaded)return head+messages;
+ const first=ev.page*10,last=Math.min(first+10,ev.items.length);
+ const rows=ev.items.slice(first,last).map((item,i)=>{
+  const index=first+i,ref=item.ref.recordId+' / '+(item.ref.itemIndex+1),active=ev.preview===index;
+  const preview=active&&item.photo?'<div class="ex-evidence-preview"><img src="'+escAttr(item.photo.url)+'" alt="'+txt('preview')+'"><a href="'+escAttr(item.photo.url)+'" target="_blank" rel="noopener noreferrer">'+txt('fullSize')+'</a></div>':'';
+  const choice=item.photo?'<label class="ex-evidence-choice"><input type="checkbox" id="brand-evidence-check-'+index+'" '+(item.selected?'checked':'')+' '+(ev.busy?'disabled':'')+' onchange="toggleBrandEvidence('+index+',this.checked)"><span>'+txt('include')+'</span></label>':'';
+  return '<div class="ex-evidence-item"><div class="ex-evidence-file"><div><strong>'+esc(item.name)+'</strong><small>'+esc(ref+' · '+item.ref.sku+' · '+(item.size/1048576).toFixed(2)+' MB')+'</small></div><button type="button" id="brand-evidence-preview-'+index+'" class="btn btn-secondary btn-sm" onclick="previewBrandEvidence('+index+')" '+(ev.busy?'disabled':'')+'>'+txt(active&&ev.busy?'loading':'preview')+'</button></div>'+preview+choice+'</div>';
+ }).join('');
+ return head+'<p class="ex-context" aria-live="polite">'+txt('selected',{count:ovNum(count),size:(brandEvidenceBytes(state)/1048576).toFixed(1)})+'</p>'+messages+(rows||'<p class="ex-context">'+txt('empty')+'</p>')+(ev.items.length>10?'<div class="ex-preview-page"><button type="button" class="btn btn-secondary btn-sm" onclick="changeBrandEvidencePage(-1)" '+(!first||ev.busy?'disabled':'')+'>'+esc(t('list.brandExport.previous'))+'</button><span>'+ovNum(first+1)+'–'+ovNum(last)+' / '+ovNum(ev.items.length)+'</span><button type="button" class="btn btn-secondary btn-sm" onclick="changeBrandEvidencePage(1)" '+(last===ev.items.length||ev.busy?'disabled':'')+'>'+esc(t('list.brandExport.next'))+'</button></div>':'');
+}
+function brandReportPhotoEntries(rows,state){
+ const allowed=new Map(rows.map(x=>[aftersalesExportKey(x),x])),selected=(state.evidence?.items||[]).filter(p=>p.selected),ids=new Set(),out=[];
+ if(state.evidence?.busy||selected.length>BRAND_PHOTO_LIMIT)throw Error('BRAND_EVIDENCE_NOT_READY');
+ let bytes=0;
+ for(const p of selected){
+  const x=allowed.get(JSON.stringify([p.ref.recordId,p.ref.itemIndex])),photo=p.photo;
+  if(!x||p.ref.sku!==String(x.it.sku_code)||p.ref.revision!==String(x.r.record_revision??'')||ids.has(p.id)||!photo||!(photo.bytes instanceof Uint8Array)||photo.bytes.length<3||photo.bytes[0]!==255||photo.bytes[1]!==216||photo.bytes[2]!==255||!Number.isSafeInteger(photo.width)||!Number.isSafeInteger(photo.height)||photo.width<1||photo.height<1||Math.max(photo.width,photo.height)>2400)throw Error('BRAND_EVIDENCE_SCOPE');
+  ids.add(p.id);bytes+=photo.bytes.length;
+  out.push({id:'E'+String(out.length+1).padStart(3,'0'),key:aftersalesExportKey(x),reference:String(x.r.id)+' / '+(x.idx+1),sku:String(x.it.sku_code),bytes:photo.bytes,width:photo.width,height:photo.height});
+ }
+ if(bytes>BRAND_PHOTO_BYTES)throw Error('BRAND_EVIDENCE_LIMIT');return out;
 }
 function renderBrandClaimPanel(state,rows){
  const k='list.brandExport.',info=brandClaimRows(rows),warning=(key,n)=>'<p class="ex-warning">'+esc(t(k+key,n==null?undefined:{count:ovNum(n)}))+'</p>';
@@ -8498,7 +8630,7 @@ function renderBrandClaimPanel(state,rows){
   return '<div class="ex-review-item"><strong>'+esc(String(x.it.sku_code))+' · '+ovNum(listQty(x.it))+' PCS</strong><small>'+esc(ref+' · '+normalizeAftersalesCountry(x.r.country)+' · '+(String(x.it.sn_code??'').trim()||t(k+'missingSNLabel')))+'</small><label class="sr-only" for="brand-claim-desc-'+index+'">'+esc(t(k+'description'))+'</label><textarea id="brand-claim-desc-'+index+'" rows="3" maxlength="32767" oninput="editBrandClaimDescription('+index+',this.value)">'+esc(value)+'</textarea><div class="ex-preview-fault" id="brand-claim-preview-fault-'+index+'">'+esc(t('overview.insights.labels.'+overviewTopic(value,x.it.return_reason)))+'</div></div>';
  }).join('');
  const review='<details class="ex-review" id="brand-claim-review" '+(state.previewOpen?'open':'')+' ontoggle="if(_aftersalesExportState&&this.isConnected)_aftersalesExportState.previewOpen=this.open"><summary>'+esc(t(k+'reviewTitle'))+' · '+ovNum(rows.length)+'</summary><p class="ex-context">'+esc(t(k+'reviewNote'))+'</p>'+items+'<div class="ex-preview-page"><button type="button" class="btn btn-secondary btn-sm" onclick="brandClaimPreviewPage(-1)" '+(first===0?'disabled':'')+'>'+esc(t(k+'previous'))+'</button><span>'+ovNum(first+1)+'–'+ovNum(last)+' / '+ovNum(rows.length)+'</span><button type="button" class="btn btn-secondary btn-sm" onclick="brandClaimPreviewPage(1)" '+(last===rows.length?'disabled':'')+'>'+esc(t(k+'next'))+'</button></div></details>';
- return lang+'<p class="ex-context">'+esc(t(k+'recipient')+': '+info.brand)+'</p>'+(info.missingSN?warning('missingSN',info.missingSN):'')+(info.nonFault?warning('nonFault',info.nonFault):'')+review+'<label class="ex-consent"><input type="checkbox" id="brand-claim-reviewed" '+(state.reviewed?'checked':'')+' onchange="setBrandClaimReviewed(this.checked)"><span>'+esc(t(k+'consent'))+'</span></label><p class="ex-context">'+esc(t(k+'noEvidence'))+'</p>';
+ return lang+'<p class="ex-context">'+esc(t(k+'recipient')+': '+info.brand)+'</p>'+(info.missingSN?warning('missingSN',info.missingSN):'')+(info.nonFault?warning('nonFault',info.nonFault):'')+review+'<section class="ex-evidence" id="brand-evidence-section">'+renderBrandEvidence(state)+'</section><label class="ex-consent"><input type="checkbox" id="brand-claim-reviewed" '+(state.reviewed?'checked':'')+' onchange="setBrandClaimReviewed(this.checked)"><span>'+esc(t(k+'consent'))+'</span></label>';
 }
 function renderAftersalesExport(){
  const state=_aftersalesExportState;if(!state)return;
@@ -8517,14 +8649,14 @@ async function confirmAftersalesExport(){
  const valid=()=>aftersalesExportCurrent(state.scope)&&state.cacheTime===_cacheTimestamp;
  if(!valid()){showAftersalesExportError('list.exportDialog.changed');return;}
  const seq=_aftersalesExportSeq,rows=state.choice==='checked'?state.chosen:state.all;
- if(!rows.length||state.kind==='brand'&&(!state.reviewed||!brandClaimRows(rows).valid))return;
+ if(!rows.length||state.kind==='brand'&&(!state.reviewed||!brandClaimRows(rows).valid||state.evidence?.busy))return;
  const release=beginDialogBusy('aftersales-export-modal','#aftersales-export-confirm');
  let ok=false;
  try{
   if(!await ensureExcel()||seq!==_aftersalesExportSeq)return;
   if(!valid()){showAftersalesExportError('list.exportDialog.changed');return;}
   if(state.kind==='brand'){
-   if(!state.reviewed||!brandClaimRows(rows).valid)return;
+   if(!state.reviewed||!brandClaimRows(rows).valid||state.evidence?.busy)return;
    const bundle=await window.__i18n.loadBundle(state.language);
    if(seq!==_aftersalesExportSeq)return;
    if(!valid()){showAftersalesExportError('list.exportDialog.changed');return;}
@@ -8540,12 +8672,14 @@ function buildBrandClaimWorkbook(rows,state,bundle){
  const headerKeys=['reference','date','country','sku','model','serial','qty','fault','description','evidence','requested','decision','approved','remarks'];
  const tr=k=>{if(typeof d[k]!=='string'||!d[k])throw Error('BRAND_LOCALE_MISSING');return d[k];};
  const str=v=>v==null?'':String(v),details=[],groups=new Map();
+ const photos=brandReportPhotoEntries(rows,state),photoRefs=new Map();
+ for(const p of photos){if(!photoRefs.has(p.key))photoRefs.set(p.key,[]);photoRefs.get(p.key).push(p.id);}
  const dates=[],countries=new Set(),models=new Set(),cases=new Set();
  for(const x of info.lines){
   const it=x.it,r=x.r,country=normalizeAftersalesCountry(r.country),sku=str(it.sku_code),model=str(it.model),date=dateToStorage(r.aftersales_date)||'',qty=listQty(it),desc=brandClaimDescription(state,x),topic=overviewTopic(desc,it.return_reason),fault=faults[topic];
   if(typeof fault!=='string'||!fault)throw Error('BRAND_FAULT_LOCALE_MISSING');
   if(desc.length>32767)throw Error('BRAND_DESCRIPTION_TOO_LONG');
-  details.push([str(r.id)+' / '+(x.idx+1),date,country,sku,model,str(it.sn_code),qty,fault,desc,'','','','','']);
+  details.push([str(r.id)+' / '+(x.idx+1),date,country,sku,model,str(it.sn_code),qty,fault,desc,(photoRefs.get(aftersalesExportKey(x))||[]).join(', '),'','','','']);
   const key=JSON.stringify([country,sku,model,topic]);if(!groups.has(key))groups.set(key,[country,sku,model,fault,0]);groups.get(key)[4]+=qty;
   countries.add(country);models.add(overviewBrandKey(sku));cases.add(str(r.id));if(date)dates.push(date);
  }
@@ -8554,7 +8688,7 @@ function buildBrandClaimWorkbook(rows,state,bundle){
  dates.sort();
  const dateRange=dates.length?dates[0]+(dates[0]===dates.at(-1)?'':' – '+dates.at(-1)):'';
  const countryText=[...countries].sort().join(', '),stats=[tr('cases'),cases.size,tr('models'),models.size,tr('qty'),total];
- const summaryData=[[tr('title')],['HITECH',info.brand,countryText],[tr('dateRange'),dateRange],[tr('generated'),formatDateLocal(new Date())],stats,[tr('disclaimer')],[tr('referenceNote')],[tr('country'),tr('sku'),tr('model'),tr('fault'),tr('qty')],...summary,[tr('total'),'','','',total]];
+ const summaryData=[[tr('title')],['HITECH',info.brand,countryText],[tr('dateRange'),dateRange],[tr('generated'),formatDateLocal(new Date())],stats,[tr(photos.length?'photoDisclaimer':'disclaimer')],[tr('referenceNote')],[tr('country'),tr('sku'),tr('model'),tr('fault'),tr('qty')],...summary,[tr('total'),'','','',total]];
  const ws=XLSX.utils.aoa_to_sheet(summaryData),detail=XLSX.utils.aoa_to_sheet([headerKeys.map(tr),...details]);
  ws['!cols']=[{wch:20},{wch:28},{wch:24},{wch:38},{wch:18},{wch:14}];ws['!merges']=[XLSX.utils.decode_range('A1:F1'),XLSX.utils.decode_range('B3:F3'),XLSX.utils.decode_range('A6:F6'),XLSX.utils.decode_range('A7:F7')];ws['!autofilter']={ref:'A8:E'+(8+summary.length)};
  ws['!rows']=[{hpt:32},{hpt:25},{hpt:22},{hpt:22},{hpt:28},{hpt:36},{hpt:34},{hpt:29}];
@@ -8562,8 +8696,9 @@ function buildBrandClaimWorkbook(rows,state,bundle){
  detail['!cols']=[27,15,10,22,20,24,12,34,66,22,28,27,15,35].map(wch=>({wch}));
  detail['!autofilter']={ref:detail['!ref']};detail['!rows']=[{hpt:30},...details.map(row=>({hpt:Math.min(390,Math.max(32,16*Math.max(2,String(row[8]).split(/\n/).reduce((n,v)=>n+Math.max(1,Math.ceil(v.length/45)),0),Math.ceil(String(row[7]).length/27))))}))];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,tr('summarySheet'));XLSX.utils.book_append_sheet(wb,detail,tr('detailSheet'));
+ if(photos.length){const evidence=XLSX.utils.aoa_to_sheet([[tr('evidence'),tr('reference'),tr('sku'),tr('photo')],...photos.map(p=>[p.id,p.reference,p.sku,''])]);evidence['!cols']=[{wch:18},{wch:30},{wch:24},{wch:48}];evidence['!rows']=[{hpt:29},...photos.map(()=>({hpt:180}))];XLSX.utils.book_append_sheet(wb,evidence,tr('evidenceSheet'));}
  const safe=v=>String(v).normalize('NFKC').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/\s+/g,'_').slice(0,80)||'Brand';
- return {wb,total,lines:details.length,filename:safe(info.brand)+'_'+safe(countryText.replace(/, /g,'-'))+'_Warranty_Claim_'+formatDateLocal(new Date()).replace(/-/g,'')+'.xlsx',summaryLast:summaryData.length};
+ return {wb,total,lines:details.length,photos,filename:safe(info.brand)+'_'+safe(countryText.replace(/, /g,'-'))+'_Warranty_Claim_'+formatDateLocal(new Date()).replace(/-/g,'')+'.xlsx',summaryLast:summaryData.length};
 }
 function writeBrandClaimWorkbook(rows,state,bundle){
  if(!hasPermission('record_export'))return false;
@@ -8586,7 +8721,7 @@ function serializeBrandClaim(report){
  const xf=(font,fill,border,align='left')=>'<xf numFmtId="0" fontId="'+font+'" fillId="'+fill+'" borderId="'+border+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="'+align+'" vertical="center" wrapText="1"/></xf>';
  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+fonts+fills+borders+'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">'+xf(0,0,0)+xf(1,2,0)+xf(0,0,1)+xf(3,3,1)+xf(0,3,1)+xf(2,4,0)+xf(0,4,0)+xf(3,4,1)+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
  rewrite('/xl/styles.xml',()=>styles);
- for(const [sheet,header,last] of [[1,8,report.summaryLast],[2,1,report.lines+1]]){
+ for(const [sheet,header,last] of [[1,8,report.summaryLast],[2,1,report.lines+1],...(report.photos?.length?[[3,1,report.photos.length+1]]:[])]){
   rewrite('/xl/worksheets/sheet'+sheet+'.xml',xml=>{
    let seen=0;
    const styled=xml.replace(/<c\b([^>]*\br="([A-Z]+)(\d+)"[^>]*)>/g,(tag,attrs,col,r)=>{
@@ -8601,7 +8736,26 @@ function serializeBrandClaim(report){
    return styled.replace(/<sheetViews>[\s\S]*?<\/sheetViews>/,'<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="'+header+'" topLeftCell="A'+(header+1)+'" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A'+(header+1)+'" sqref="A'+(header+1)+'"/></sheetView></sheetViews>');
   });
  }
+ if(report.photos?.length)embedBrandPhotos(zip,report.photos,rewrite,enc);
  return XLSX.CFB.write(zip,{fileType:'zip',type:'array',compression:true});
+}
+function embedBrandPhotos(zip,photos,rewrite,enc){
+ const relNS='http://schemas.openxmlformats.org/package/2006/relationships',docRel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ const add=(path,value)=>XLSX.CFB.utils.cfb_add(zip,path,typeof value==='string'?enc.encode(value):value);
+ const rels=items=>xml+'<Relationships xmlns="'+relNS+'">'+items.map(([id,type,target])=>'<Relationship Id="'+id+'" Type="'+docRel+'/'+type+'" Target="'+target+'"/>').join('')+'</Relationships>';
+ const drawings=[],links=[];
+ photos.forEach((p,i)=>{
+  const n=i+1,rel='rId'+n,scale=Math.min(1,290/p.width,214/p.height),cx=Math.round(p.width*scale*9525),cy=Math.round(p.height*scale*9525);
+  add('xl/media/evidence'+n+'.jpg',p.bytes);
+  links.push([rel,'image','../media/evidence'+n+'.jpg']);
+  drawings.push('<xdr:oneCellAnchor><xdr:from><xdr:col>3</xdr:col><xdr:colOff>76200</xdr:colOff><xdr:row>'+n+'</xdr:row><xdr:rowOff>76200</xdr:rowOff></xdr:from><xdr:ext cx="'+cx+'" cy="'+cy+'"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'+n+'" name="Evidence '+p.id+'"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="'+rel+'"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>');
+ });
+ add('xl/drawings/drawing1.xml',xml+'<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="'+docRel+'">'+drawings.join('')+'</xdr:wsDr>');
+ add('xl/drawings/_rels/drawing1.xml.rels',rels(links));
+ add('xl/worksheets/_rels/sheet3.xml.rels',rels([['rId1','drawing','../drawings/drawing1.xml']]));
+ rewrite('/xl/worksheets/sheet3.xml',part=>{if(!part.includes('</worksheet>'))throw Error('BRAND_EVIDENCE_SHEET');return part.replace('</worksheet>','<drawing xmlns:r="'+docRel+'" r:id="rId1"/></worksheet>');});
+ rewrite('/[Content_Types].xml',part=>{if(!part.includes('</Types>'))throw Error('BRAND_EVIDENCE_CONTENT_TYPES');return part.replace('</Types>',(/Extension="jpg"/i.test(part)?'':'<Default Extension="jpg" ContentType="image/jpeg"/>')+'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');});
 }
 function downloadBrandClaim(report){
  const blob=new Blob([serializeBrandClaim(report)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
