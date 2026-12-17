@@ -3558,8 +3558,9 @@ function getDatePanel(input){ return input && input._datePanel; }
 function positionDatePanel(input,panel){
   const rect=input.getBoundingClientRect(),margin=6,gap=8,vw=window.innerWidth,vh=window.innerHeight;
   if(!input.getClientRects().length){closeCustomDatePanel();return;}
-  panel.style.maxHeight='calc(100dvh - 16px)';
-  const pw=panel.offsetWidth||258,ph=panel.offsetHeight||300;
+  // Read the natural content height without removing the existing scroll constraint.
+  // Temporarily expanding the panel would reset scrollTop and move its Clear/Today buttons.
+  const pw=panel.offsetWidth||258,ph=(panel.scrollHeight+panel.offsetHeight-panel.clientHeight)||300;
   const left=Math.max(gap,Math.min(rect.left,vw-pw-gap));
   const below=Math.max(0,vh-rect.bottom-margin-gap),above=Math.max(0,rect.top-margin-gap);
   const useAbove=below<ph&&above>below;
@@ -3626,10 +3627,13 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&activeDateInput){const input=activeDateInput;closeCustomDatePanel();e.preventDefault();input.focus({preventScroll:true});}
 },true);
 // 打开期间跟随滚动/缩放重新定位(捕获阶段以感知任意滚动容器,如全屏表单 body)
-function repositionOpenDatePanel(){
+function repositionOpenDatePanel(event){
   if(!activeDateInput) return;
   const panel=getDatePanel(activeDateInput);
-  if(panel&&panel.classList.contains('open')) positionDatePanel(activeDateInput,panel);
+  if(!panel||!panel.classList.contains('open'))return;
+  // Scrolling inside a height-constrained calendar must not reposition the popup.
+  if(event?.target instanceof Node&&panel.contains(event.target))return;
+  positionDatePanel(activeDateInput,panel);
 }
 window.addEventListener('scroll',repositionOpenDatePanel,true);
 window.addEventListener('resize',repositionOpenDatePanel);
