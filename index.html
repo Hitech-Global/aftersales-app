@@ -3556,18 +3556,17 @@ function getDatePanel(input){ return input && input._datePanel; }
 // 日期弹窗用 fixed 定位并 portal 到 body,避免被 card/section/modal body/scroll 容器裁切。
 // 自动处理靠近底部时向上展开、靠近右侧时左对齐,避免超出屏幕。
 function positionDatePanel(input,panel){
-  const rect=input.getBoundingClientRect();
-  const pw=panel.offsetWidth||258;
-  const ph=panel.offsetHeight||300;
-  const margin=6, gap=8;
-  const vw=window.innerWidth, vh=window.innerHeight;
-  let left=rect.left;
-  if(left+pw>vw-gap) left=Math.max(gap, vw-pw-gap);
-  let top=rect.bottom+margin;
-  if(top+ph>vh-gap){
-    const above=rect.top-ph-margin;
-    top = above>=gap ? above : Math.max(gap, vh-ph-gap);
-  }
+  const rect=input.getBoundingClientRect(),margin=6,gap=8,vw=window.innerWidth,vh=window.innerHeight;
+  if(!input.getClientRects().length){closeCustomDatePanel();return;}
+  panel.style.maxHeight='calc(100dvh - 16px)';
+  const pw=panel.offsetWidth||258,ph=panel.offsetHeight||300;
+  const left=Math.max(gap,Math.min(rect.left,vw-pw-gap));
+  const below=Math.max(0,vh-rect.bottom-margin-gap),above=Math.max(0,rect.top-margin-gap);
+  const useAbove=below<ph&&above>below;
+  const available=useAbove?above:below;
+  panel.style.maxHeight=Math.max(80,available)+'px';
+  const height=panel.offsetHeight||Math.min(ph,available);
+  const top=Math.max(gap,Math.min(useAbove?rect.top-margin-height:rect.bottom+margin,vh-height-gap));
   panel.style.left=left+'px';
   panel.style.top=top+'px';
   panel.style.right='auto';
@@ -3603,8 +3602,10 @@ function enhanceDateInput(input){
   const panel=document.createElement('div');
   panel.className='custom-date-panel';
   const openPicker=()=>{if(activeDateInput!==input||!panel.classList.contains('open'))openCustomDatePanel(input);};
+  // Opening on focus during pointer-down can put a portal over the unfinished click.
+  // Use a completed click, with ArrowDown as the keyboard equivalent.
   input.addEventListener('click',openPicker);
-  input.addEventListener('focus',openPicker);
+  input.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();openPicker();panel.querySelector('[data-date-month]')?.focus({preventScroll:true});}});
   input.addEventListener('input',()=>{ input.dataset.value=''; });
   button.addEventListener('click',openPicker);
   wrapper.appendChild(button);
@@ -3622,8 +3623,8 @@ document.addEventListener('click',e=>{
   closeCustomDatePanel();
 },true);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape') closeCustomDatePanel();
-});
+  if(e.key==='Escape'&&activeDateInput){const input=activeDateInput;closeCustomDatePanel();e.preventDefault();input.focus({preventScroll:true});}
+},true);
 // 打开期间跟随滚动/缩放重新定位(捕获阶段以感知任意滚动容器,如全屏表单 body)
 function repositionOpenDatePanel(){
   if(!activeDateInput) return;
@@ -4945,7 +4946,7 @@ document.addEventListener('click',event=>{
  const action=event.target.closest('#lw-actions-menu button');if(action)closeListMenus();
 });
 document.addEventListener('keydown',event=>{
- if(event.key!=='Escape'||!document.getElementById('page-list')?.classList.contains('active')||document.querySelector('.ux-dialog-overlay:not(.hidden),.record-fs-overlay:not(.hidden),.modal-overlay:not(.hidden)'))return;
+ if(event.defaultPrevented||event.key!=='Escape'||!document.getElementById('page-list')?.classList.contains('active')||document.querySelector('.ux-dialog-overlay:not(.hidden),.record-fs-overlay:not(.hidden),.modal-overlay:not(.hidden)'))return;
  if(document.querySelector('#page-list .lw-menu[open]')){closeListMenus(true);event.preventDefault();}
  else if(document.getElementById('lw-advanced')?.contains(document.activeElement)){toggleListAdvanced(false,true);event.preventDefault();}
 });
