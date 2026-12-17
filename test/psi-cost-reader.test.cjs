@@ -45,6 +45,7 @@ test('aftersales reader talks to real PSI MCP server in isolated checkout',{skip
  const {createMcpRouter}=require(path.join(root,'integrations/mcp-router'));
  const {createServiceAuthenticator,hashToken}=require(path.join(root,'integrations/service-auth'));
  const {createStockCostService}=require(path.join(root,'integrations/stock-cost-service'));
+ const {createApplicableWacService}=require(path.join(root,'integrations/applicable-wac-service'));
  const {createCatalogService}=require(path.join(root,'integrations/catalog-service'));
  const {createSalesService}=require(path.join(root,'integrations/sales-service'));
  const id='credential_12345678',token='psi_v1.'+id+'.'+'a'.repeat(43);
@@ -52,10 +53,32 @@ test('aftersales reader talks to real PSI MCP server in isolated checkout',{skip
  const read=async(sql,params)=>sql.includes('FROM wac_history')?[{...row,id:row.wac_history_id,version_no:1}]:[];
  const app=express(),http=app.listen(0,'127.0.0.1');t.after(()=>new Promise(resolve=>http.close(resolve)));await once(http,'listening');
  const host='127.0.0.1:'+http.address().port;
- app.use('/mcp',createMcpRouter({express,authenticate:createServiceAuthenticator({lookup:async k=>k===id?record:null}),allowedHosts:[host],services:{catalog:createCatalogService({read}),stockCost:createStockCostService({read}),sales:createSalesService({read})}}));
+ app.use('/mcp',createMcpRouter({express,authenticate:createServiceAuthenticator({lookup:async k=>k===id?record:null}),allowedHosts:[host],services:{catalog:createCatalogService({read}),stockCost:createStockCostService({read}),applicableWac:createApplicableWacService({read}),sales:createSalesService({read})}}));
  const reader=createPsiCostReader({callTool:createPsiMcpCaller({endpoint:'http://'+host+'/mcp',token,allowLoopback:true})});
  const out=await reader.readCandidates(key);assert.equal(out.candidates[0].new_avg_cost,'123.2500');
+ const dated=await reader.readApplicable({...key,as_of_date:'2026-12-10'});assert.equal(dated.status,'matched');assert.equal(dated.cost.wac_history_id,'w1');assert.equal(dated.cost.new_avg_cost,'123.2500');
+ const missing=await reader.readApplicable({...key,as_of_date:'2026-11-01'});assert.equal(missing.status,'missing');assert.equal(missing.cost,null);
+ await assert.rejects(reader.readApplicable({...key,warehouse:'Medan',as_of_date:'2026-12-10'}),{code:'PSI_COST_QUERY_REJECTED'});
  await assert.rejects(reader.readCandidates({...key,warehouse:'Medan'}),{code:'PSI_COST_QUERY_REJECTED'});
  record={...record,active:false,revoked_at:Date.now()};
  await assert.rejects(reader.readCandidates(key),{code:'PSI_UNAVAILABLE'});
+});
+
+const datedKey={...key,as_of_date:'2026-12-10'};
+const matched={...datedKey,basis:'confirmed_exact_location_effective_period',status:'matched',reason:null,cost:{...row,effective_start_date:'2026-12-01',effective_end_date:'2026-12-10',effective_end_exclusive:null}};
+const datedResult=data=>({structuredContent:{data}});
+test('dated WAC reader preserves source and exact decimal and verifies period and request identity',async()=>{
+ const reader=createPsiCostReader({callTool:async req=>{assert.deepEqual(req,{name:'get_applicable_wac',arguments:datedKey});return datedResult(matched)}});
+ const r=await reader.readApplicable(datedKey);assert.equal(r.status,'matched');assert.equal(r.cost.new_avg_cost,'123.2500');assert.equal(r.cost.wac_history_id,'w1');assert.ok(Object.isFrozen(r.cost));assert.ok(!('total_loss' in r));
+ for(const changed of [{...matched,as_of_date:'2026-12-11'},{...matched,cost:{...matched.cost,warehouse:'Medan'}},{...matched,cost:{...matched.cost,effective_end_date:'2026-12-09'}},{...matched,cost:{...matched.cost,effective_start_date:'2026-12-11'}},{...matched,cost:{...matched.cost,local_currency:''}},{...matched,cost:{...matched.cost,new_avg_cost:0}},{...matched,cost:{...matched.cost,effective_end_date:null,effective_end_exclusive:'2026-12-10'}}]){
+  await assert.rejects(createPsiCostReader({callTool:async()=>datedResult(changed)}).readApplicable(datedKey),{code:'PSI_INVALID_RESPONSE'});
+ }
+ await assert.rejects(reader.readApplicable({...datedKey,as_of_date:'2026-02-30'}),{code:'PSI_INVALID_INPUT'});
+});
+test('dated WAC missing and review states never become zero or a guessed fallback',async()=>{
+ for(const [status,reason] of [['missing','NO_APPLICABLE_RECORD'],['review_required','OVERLAPPING_RECORDS'],['review_required','INCOMPLETE_COST']]){
+  const r=await createPsiCostReader({callTool:async()=>datedResult({...matched,status,reason,cost:null})}).readApplicable(datedKey);assert.equal(r.status,status);assert.equal(r.cost,null);
+ }
+ await assert.rejects(createPsiCostReader({callTool:async()=>datedResult({...matched,status:'missing',reason:'NO_APPLICABLE_RECORD'})}).readApplicable(datedKey),{code:'PSI_INVALID_RESPONSE'});
+ await assert.rejects(createPsiCostReader({callTool:async()=>{throw Error('internal secret')}}).readApplicable(datedKey),{code:'PSI_UNAVAILABLE',message:'PSI_UNAVAILABLE'});
 });
