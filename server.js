@@ -18,6 +18,7 @@ const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/cl
 const { query, getPool, initDatabase } = require('./db');
 
 const warrantyUpgrade = require('./warranty-upgrade');
+const historicalImport20261217 = require('./assets/historical-import-20261217');
 const financeApproval = require('./finance-approval');
 const boxStockin = require('./box-stockin');
 const factoryRepair = require('./factory-repair');
@@ -1298,10 +1299,16 @@ function validateReturnItems(items,submitting){
 function normalizeReturnSubmissionItems(items){
  return items.map(i=>{const type=APPROVAL_RETURN_REASON_TO_PROCESS_TYPE[i.return_reason]||'erp';return {...i,process_type:type,process_progress:'pending',process_status:APPROVAL_PROCESS_TYPE_TO_LEGACY_PENDING[type]||'待ERP入库'};});
 }
-async function returnSubmissionSnapshot(flowId){
+async function returnSubmissionSnapshot(flowId,context){
  if(!flowId)returnWorkflowError('RETURN_FLOW_INVALID');
- const f=(await query('SELECT id,name,nodes,flow_type,enabled FROM approval_flows WHERE id=$1',[flowId])).rows[0];
+ const f=(await query('SELECT id,name,nodes,flow_type,enabled,scope,cc_users FROM approval_flows WHERE id=$1',[flowId])).rows[0];
  if(!f||!f.enabled||(f.flow_type&&f.flow_type!=='return_approval'))returnWorkflowError('RETURN_FLOW_INVALID');
+ // A dedicated one-time historical flow cannot be used by new or unrelated records.
+ if(historicalImport20261217.scopedFlow(f)){
+  const req=context?.req,record=context?.record,perms=req?.currentUserPermissions||[];
+  if(req?.currentUserRole!=='role_admin'||!perms.includes('system_config')||!perms.includes('approval_level1')||!record||!returnDraft(record.status)||Object.keys(req.body||{}).some(k=>!['status','approval_flow_id','expected_record_revision'].includes(k)))returnWorkflowError('HISTORICAL_FLOW_FORBIDDEN',403);
+  try{historicalImport20261217.checkFlow(f,req.currentUserId,true);historicalImport20261217.checkRecord(record,req.currentUserId);}catch(e){returnWorkflowError(e.message,403);}
+ }
  const nodes=parseJsonValue(f.nodes,[]);
  if(!Array.isArray(nodes)||nodes.length>3)returnWorkflowError('RETURN_FLOW_INVALID');
  const snapshot={approval_flow_id:f.id,approval_flow_name:f.name,approver_level1_id:'',approver_level1_name:'',approver_level2_id:'',approver_level2_name:'',approver_level3_id:'',approver_level3_name:''};
@@ -1380,7 +1387,7 @@ app.put('/api/records/:id', requireApiPermission('record_edit'), async (req, res
       total_quantity=details.reduce((sum,i)=>sum+(Number(i.quantity)||0),0);
       if(!returnDraft(requested))items=normalizeReturnSubmissionItems(details);
       submitter_name=undefined;approval_level1_status=undefined;approval_level2_status=undefined;approval_history=[];
-      const snap=returnDraft(requested)?{status:requested,current_approval_level:0,approval_flow_name:'',approver_level1_id:'',approver_level1_name:'',approver_level2_id:'',approver_level2_name:'',approver_level3_id:'',approver_level3_name:''}:await returnSubmissionSnapshot(approval_flow_id===undefined?old.approval_flow_id:approval_flow_id);
+      const snap=returnDraft(requested)?{status:requested,current_approval_level:0,approval_flow_name:'',approver_level1_id:'',approver_level1_name:'',approver_level2_id:'',approver_level2_name:'',approver_level3_id:'',approver_level3_name:''}:await returnSubmissionSnapshot(approval_flow_id===undefined?old.approval_flow_id:approval_flow_id,{req,record:old});
       status=snap.status;current_approval_level=snap.current_approval_level;approval_flow_id=approval_flow_id===undefined?old.approval_flow_id||'':approval_flow_id;
       flowName=snap.approval_flow_name;flowLevel1Id=snap.approver_level1_id;flowLevel1Name=snap.approver_level1_name;flowLevel2Id=snap.approver_level2_id;flowLevel2Name=snap.approver_level2_name;flowLevel3Id=snap.approver_level3_id;flowLevel3Name=snap.approver_level3_name;
     }

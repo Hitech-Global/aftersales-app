@@ -7,6 +7,8 @@ const warrantyUpgrade=require('../warranty-upgrade');
 const financeApproval=require('../finance-approval');
 const boxStockin=require('../box-stockin');
 const factoryRepair=require('../factory-repair');
+const historicalImport20261217=require('../assets/historical-import-20261217');
+const james={id:'james-test',role:'role_admin',permissions:['record_view','record_edit','record_create','system_config','approval_level1']};
 const source=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8');
 const approved='审批通过',pending='待一级审批';
 const stocker={id:'stock',permissions:['record_view','resolution_stockin_confirm']};
@@ -35,7 +37,7 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   const pool={connect:async()=>({query,release(){}})};
   const permission=(...keys)=>(req,res,next)=>keys.some(k=>req.currentUserPermissions.includes(k))?next():res.status(403).json({error:'PERMISSION_DENIED'});
   const notices=[];
-  const context={app,query,getPool:()=>pool,warrantyUpgrade,financeApproval,boxStockin,factoryRepair,crypto,feishuConfigured:true,APP_BASE_URL:'https://example.invalid',getTenantAccessToken:async()=>({token:'fake'}),resolveApproversForNotify:async users=>users.map(u=>({...u,name:u.id})),getFeishuReceiver:u=>({type:'open_id',id:u.id}),sendFeishuInteractiveMessage:async data=>{notices.push(data);return {success:true};},loadCurrentUser:async id=>[op,fin,a1,a2,viewer,f1,f2,config].find(u=>u.id===id)||null,sanitizeCcUsers:async x=>x,requireApiPermission:permission,requireLogin:(req,res,next)=>next(),normalizeAftersalesCountry:v=>v==null||v===''?'ID':(['ID','MY','TH','SG'].includes(String(v).toUpperCase())?String(v).toUpperCase():null),console,resolveFlowApprovers:async()=>null,resolveFlowCcUsers:async()=>[],triggerCompletionCc:async()=>({sent:false,skipped:true}),sendApprovalNotify:async()=>({sent:true})};
+  const context={app,query,getPool:()=>pool,warrantyUpgrade,financeApproval,boxStockin,factoryRepair,historicalImport20261217,crypto,feishuConfigured:true,APP_BASE_URL:'https://example.invalid',getTenantAccessToken:async()=>({token:'fake'}),resolveApproversForNotify:async users=>users.map(u=>({...u,name:u.id})),getFeishuReceiver:u=>({type:'open_id',id:u.id}),sendFeishuInteractiveMessage:async data=>{notices.push(data);return {success:true};},loadCurrentUser:async id=>[op,fin,a1,a2,viewer,f1,f2,config,james].find(u=>u.id===id)||null,sanitizeCcUsers:async x=>x,requireApiPermission:permission,requireLogin:(req,res,next)=>next(),normalizeAftersalesCountry:v=>v==null||v===''?'ID':(['ID','MY','TH','SG'].includes(String(v).toUpperCase())?String(v).toUpperCase():null),console,resolveFlowApprovers:async()=>null,resolveFlowCcUsers:async()=>[],triggerCompletionCc:async()=>({sent:false,skipped:true}),sendApprovalNotify:async()=>({sent:true})};
   const i=source.indexOf('const RESOLUTION_TYPES = new Set'),end=source.indexOf('// ---- 商品 API ----',i);assert.ok(i>=0&&end>i);
   vm.runInNewContext(source.slice(source.indexOf("const BUSINESS_TIMEZONE = 'Asia/Jakarta'",0),i)+'\n'+source.slice(i,end)+'\n'+extract("app.get('/api/overview/sku-brands',")+'\n'+extract("app.get('/api/records',")+'\n'+extract("app.get('/api/records/cc',")+'\n'+extract("app.post('/api/approval-flows',")+'\n'+extract("app.put('/api/approval-flows/:id',"),context);
   async function call(method,route,user,body={},id='',query={}){
@@ -282,6 +284,28 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   const rows=await expect(ledger(fin,'ID'),200);assert.equal(rows.length,3);assert.equal(rows.reduce((sum,r)=>sum+r.resolution.upgrade.due_minor,0),687000);assert.equal(rows.reduce((sum,r)=>sum+(r.resolution.upgrade.payment?.amount_minor||0),0),687000);assert.equal((await expect(ledger(fin,'MY'),200)).length,0);
   await expect(call('delete','/api/records/:id',op,{},'CASE-A'),409,'UPGRADE_USE_DEDICATED_EXECUTION');await expect(call('delete','/api/records/:id',op,{},'ORDINARY'),200);
   assert.ok(notices.some(n=>n.context.status==='pending'&&n.context.level===1&&n.receiver.id==='f1'));assert.ok(notices.some(n=>n.context.status==='pending'&&n.context.level===2&&n.receiver.id==='f2'));assert.ok(notices.some(n=>n.context.status==='approved'&&n.receiver.id==='op'));assert.ok(notices.every(n=>!JSON.stringify(n.card).includes('BANK-001')));
+  // Only the real assigned actor may submit the exact historical draft, with no business-field edits.
+  const H=historicalImport20261217,historyFlow='history-dedicated',historyId=H.IDS[65],outsideId='RMA-20261217-0067';
+  const historyItem={platform:'Shopee',sku_code:'TEST-SKU',order_no:'TEST-ORDER',quantity:1,return_reason:'可二次销售',fault_description:'历史补录 | 国家=MY | Return ID=TEST1 | 来源: TEST'};
+  await db.query('INSERT INTO users(id,name,username) VALUES($1,$2,$3)',[james.id,'James_',james.id]);
+  await db.query('INSERT INTO approval_flows(id,name,scope,flow_type,enabled,nodes,cc_users) VALUES($1,$2,$3,$4,true,$5,$6)',[historyFlow,H.NAME,H.SCOPE,'return_approval',JSON.stringify([{approver_id:james.id,permission:'approval_level1'}]),'[]']);
+  for(const id of [historyId,outsideId])await db.query('INSERT INTO aftersales_records(id,status,country,submitter_id,submitter_name,total_quantity,items) VALUES($1,$2,$3,$4,$5,1,$6)',[id,'草稿','MY',james.id,'James_',JSON.stringify([historyItem])]);
+  const historyRevision=async id=>(await db.query("SELECT COALESCE(updated_at::text,'') AS rev FROM aftersales_records WHERE id=$1",[id])).rows[0].rev;
+  const submitHistorical=async(id,user,extra={})=>call('put','/api/records/:id',user,{status:'待一级审批',approval_flow_id:historyFlow,expected_record_revision:await historyRevision(id),...extra},id);
+  await expect(submitHistorical(historyId,op),403,'HISTORICAL_FLOW_FORBIDDEN');
+  await expect(submitHistorical(outsideId,james),403,'HISTORICAL_RECORD_SCOPE_INVALID');
+  await expect(submitHistorical(historyId,james,{country:'TH'}),403,'HISTORICAL_FLOW_FORBIDDEN');
+  await expect(call('post','/api/records',james,{status:'待一级审批',approval_flow_id:historyFlow,country:'MY',items:[historyItem]}),403,'HISTORICAL_FLOW_FORBIDDEN');
+  await db.query('UPDATE approval_flows SET enabled=false WHERE id=$1',[historyFlow]);
+  await expect(submitHistorical(historyId,james),400,'RETURN_FLOW_INVALID');
+  await db.query('UPDATE approval_flows SET enabled=true WHERE id=$1',[historyFlow]);
+  const hPending=await expect(submitHistorical(historyId,james),200);
+  assert.equal(H.recordState(hPending,{id:historyFlow},james.id),'pending');
+  await expect(call('post','/api/records/:id/approval',a1,{action:'approve',expected_level:1},historyId),403);
+  const hDone=await expect(call('post','/api/records/:id/approval',james,{action:'approve',expected_level:1,return_date:null},historyId),200);
+  assert.equal(H.recordState(hDone,{id:historyFlow},james.id),'approved');assert.equal(hDone.items[0].return_stockin_date,undefined);
+  assert.equal(hDone.items[0].order_no,historyItem.order_no);assert.equal((await read(outsideId)).status,'草稿');
+  await expect(call('post','/api/records/:id/approval',james,{action:'approve',expected_level:1},historyId),400);
   console.log('Actual PostgreSQL route assertions passed: submission, approvals, payment, outbound, ledger, duplicate reference, stale requests, guarded PUT/delete, legacy flows.');
  }finally{await db.close();}
 });

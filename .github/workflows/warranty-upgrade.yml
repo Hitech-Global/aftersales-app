@@ -17,6 +17,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node --check server.js && node --check warranty-upgrade.js && git diff --check
       - run: npm run test:warranty
+      - run: node --test scripts/historical-import-20261217.test.cjs
       - name: PostgreSQL-compatible route regression
         run: |
           npm install --prefix "$RUNNER_TEMP/aftersales-test-deps" --no-save --no-audit --no-fund @electric-sql/pglite@0.6.3

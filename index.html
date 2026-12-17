@@ -2296,6 +2296,8 @@ html[data-theme="dark"]{color-scheme:dark}
 </div>
 
 <script src="locales/i18n.js"></script>
+<script src="assets/historical-import-20261217.js"></script>
+<script src="assets/historical-import-20261217-ui.js"></script>
 <script>
 const FRONTEND_VERSION = '3.11.57';
 const optionalLibraries={
@@ -6794,7 +6796,7 @@ async function populateApproverSelects(current=()=>true){
     const users=userResp&&userResp.ok?(await userResp.json())||[]:[];
     if(!current())return;
     if(userResp&&userResp.ok)_allUsersCache=users;
-    const enabled = flows.filter(f => f.enabled && (!f.flow_type||f.flow_type==='return_approval'));
+    const enabled = flows.filter(f => f.enabled && !HistoricalImport20261217.scopedFlow(f) && (!f.flow_type||f.flow_type==='return_approval'));
     if (enabled.length === 0) {
       _approvalFlowsCache = [];
       _activeFlowId = '';
@@ -9731,6 +9733,7 @@ function _afRenderPage() {
     h += '</td></tr>';
   });
   h += '</tbody></table></div>';
+  h += historicalBatchPanel(_afFlows[_afCurrentIdx]);
 
   // 流程编辑器
   if (_afFlows.length > 0 && _afFlows[_afCurrentIdx]) {
