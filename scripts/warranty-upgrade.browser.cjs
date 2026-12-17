@@ -242,7 +242,7 @@ async function main(){
  await check("document.getElementById('ov-brand-filter').value==='redragon'&&document.getElementById('ov-country-filter').value==='ID'",'period keeps brand and country');
 
  const dateClick=async selector=>{
-  const p=await ev('(()=>{const el=document.querySelector('+JSON.stringify(selector)+');if(!el)throw Error("missing "+'+JSON.stringify(selector)+');el.scrollIntoView({block:"nearest"});const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()');
+  const p=await ev('(()=>{const el=document.querySelector('+JSON.stringify(selector)+');if(!el)throw Error("missing "+'+JSON.stringify(selector)+');el.scrollIntoView({block:"nearest"});const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);if(!hit||!(hit===el||el.contains(hit)))throw Error("click obstructed "+'+JSON.stringify(selector)+'+" by "+(hit?.outerHTML||"none").slice(0,250)+" at "+x+","+y);return {x,y}})()');
   await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',...p});
   await cdp('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...p});
   await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,...p});
@@ -338,10 +338,12 @@ async function main(){
  records.push(stageMix,stageDraft,stageReject,stageReturn);
  await ev("invalidateRecords();showPage('list');clearListFilter();switchListMode('item');document.getElementById('search-input').value='RMA-20261216-00076';renderList()");
  await wait("document.querySelectorAll('#table-area .item-checkbox').length===7",'mixed stage fixture loaded');
- await ev("toggleListAdvanced(true);setDateInputValue('list-start-date','2026-12-16');setDateInputValue('list-end-date','2026-12-16');renderList()");
+ // Dismiss transient notices left by the intentionally failed Excel asset test.
+ await ev("document.querySelectorAll('#toast-container .toast-close').forEach(b=>b.click());toggleListAdvanced(true);setDateInputValue('list-start-date','2026-12-16');setDateInputValue('list-end-date','2026-12-16');renderList()");
  await wait("document.querySelectorAll('#table-area .item-checkbox').length===7","list date scope initial");
  await ev("window.__dateListSeq=_renderListSeq");
  await dateClick('#list-start-date');
+ await check("activeDateInput?.id==='list-start-date'&&getDatePanel(activeDateInput).classList.contains('open')","list calendar opens by real click");
  await dateClick('.custom-date-panel.open [data-date-nav="-1"]');
  await check("activeDateInput?.id==='list-start-date'&&getDatePanel(activeDateInput).dataset.view==='2026-11-01'&&_renderListSeq===window.__dateListSeq","list previous month works without reloading");
  await dateClick('.custom-date-panel.open [data-date-value="2026-11-01"]');
