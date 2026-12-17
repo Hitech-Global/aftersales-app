@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.52"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.53"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -1255,6 +1255,54 @@ html[data-theme="dark"]{color-scheme:dark}
 [data-theme="dark"] #import-modal .ux-import-guide{background:rgba(52,120,246,.12)!important}
 @media(max-width:600px){.ux-dialog-overlay:not(.record-fs-overlay):not(#image-preview-overlay){padding:12px!important}.ux-dialog-panel{width:100%!important;max-height:calc(100dvh - 24px)!important}.ux-dialog-panel>.modal-body,.ux-dialog-panel>.ux-dialog-scroll{padding:16px!important}.ux-dialog-panel>.modal-footer{flex-wrap:wrap;padding:12px 16px}.record-fs-footer{padding:12px;gap:8px;flex-wrap:wrap}.record-fs-footer .btn{padding:0 14px}}
 
+#page-list .lw-workbench{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;min-width:0}
+#page-list .lw-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+#page-list .lw-search{position:relative;flex:1 1 240px;min-width:165px;max-width:480px}
+#page-list .lw-search svg{position:absolute;width:17px;height:17px;left:10px;top:9px;color:var(--text-tertiary);pointer-events:none}
+#page-list .lw-search input{height:34px;padding:6px 10px 6px 33px;background:var(--card-bg);color:var(--text-primary);font-size:13px;box-sizing:border-box}
+#page-list .lw-select{flex:0 1 130px;min-width:94px;max-width:180px}
+#page-list .lw-select select{height:34px;font-size:13px;padding:5px 9px;box-sizing:border-box;color:var(--text-primary)}
+#page-list .lw-control{font:inherit;font-size:13px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-height:34px;padding:5px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--text-secondary);cursor:pointer;white-space:nowrap;list-style:none}
+#page-list summary::-webkit-details-marker{display:none}
+#page-list .lw-control svg{width:17px;height:17px;flex:none}
+#page-list .lw-control .lw-chevron{width:13px;height:13px}
+#page-list .lw-control:hover,#page-list .lw-control[aria-expanded="true"],#page-list .lw-menu[open]>summary{color:var(--text-primary);border-color:var(--primary)}
+#page-list .lw-toolbar-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+#page-list #btn-new-record-table{min-height:34px;height:34px;font-size:13px;padding:6px 13px}
+#page-list .lw-menu{position:relative;min-width:0}
+#page-list .lw-popover{position:absolute;top:calc(100% + 6px);right:0;min-width:230px;width:max-content;max-width:min(330px,calc(100vw - 48px));max-height:min(65vh,510px);overflow:auto;z-index:25;background:var(--card-bg);color:var(--text-primary);border:1px solid var(--border);border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.16)}
+#page-list .lw-menu-action{display:flex;width:100%;align-items:center;justify-content:flex-start;background:transparent;border:0;border-radius:6px;padding:9px 10px;font:inherit;font-size:13px;color:var(--text-primary);cursor:pointer;text-align:left;white-space:normal}
+#page-list .lw-menu-action:hover{background:var(--bg)}
+#page-list .quick-filter-bar{margin:0;display:block}
+#page-list .lw-stage-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:6px}
+#page-list .lw-stage-strip>.qf-pill{padding:6px 10px;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--text-secondary);gap:6px;font-size:13px;min-height:32px}
+#page-list .lw-stage-strip>.qf-pill.active{background:var(--primary-light);color:var(--primary);border-color:transparent;font-weight:600}
+#page-list .lw-stage-strip>.qf-pill .qf-count{height:17px;min-width:16px;background:transparent;color:inherit;padding:0;font-size:12px;font-variant-numeric:tabular-nums}
+#page-list .lw-stage-strip>.qf-pill:hover{background:var(--card-bg);color:var(--text-primary)}
+#page-list .lw-stage-strip>.lw-menu{margin-left:auto}
+#page-list .lw-stage-menu .qf-pill{display:flex;width:100%;border:0;border-radius:6px;background:transparent;padding:7px 9px;color:var(--text-primary);justify-content:space-between;text-align:left}
+#page-list .lw-stage-menu .qf-pill.active{background:var(--primary-light);color:var(--primary);font-weight:600}
+#page-list .lw-stage-menu .qf-pill .qf-count{background:transparent;color:inherit}
+#page-list .lw-stage-menu .qf-pill:hover{background:var(--bg)}
+#page-list .lw-menu-heading{padding:7px 9px 3px;color:var(--text-tertiary);font-size:11px;font-weight:600}
+#page-list .lw-advanced{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--card-bg)}
+#page-list .lw-advanced .filter-group{width:auto;min-width:0}
+#page-list .lw-advanced .filter-select,#page-list .lw-advanced .date-input{height:34px;font-size:13px;color:var(--text-primary);box-sizing:border-box}
+#page-list .lw-filter-actions{display:flex;align-items:flex-end;justify-content:flex-end;gap:6px}
+#page-list .lw-counter{background:var(--primary-light);color:var(--primary);font-size:11px;font-weight:600;border-radius:6px;padding:1px 5px}
+#page-list .lw-chips{display:flex;gap:5px;flex-wrap:wrap}
+#page-list .lw-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:6px;padding:4px 7px;font:inherit;font-size:12px;color:var(--text-secondary);background:var(--card-bg);cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left}
+#page-list .lw-chip:hover{border-color:var(--primary);color:var(--text-primary)}
+#page-list .lw-summary-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:28px}
+#page-list .lw-summary{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;min-width:0}
+#page-list .lw-case-note{font-size:11px;color:var(--text-tertiary)}
+#page-list .view-mode-toggle button{padding:5px 10px}
+#page-list .data-table th,#page-list .data-table td{padding:9px 12px}
+#page-list .data-table td{border-bottom:1px solid var(--border-light)}
+#page-list .lw-workbench :is(button,summary):focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+#page-list .batch-bar{margin-bottom:0;border-radius:0;padding:8px 12px}
+@media(max-width:700px){#page-list .lw-search{flex-basis:100%;max-width:none}#page-list .lw-select{flex:1 1 90px}#page-list .lw-toolbar-actions{margin-left:0}#page-list .lw-toolbar,#page-list .lw-stage-strip{position:relative}#page-list .lw-stage-strip>.lw-menu{margin-left:0;position:static}#page-list .lw-toolbar .lw-menu{position:static}#page-list .lw-popover{right:0;left:auto;min-width:min(230px,100%);max-width:100%}}
+@media(prefers-reduced-motion:reduce){#page-list .qf-pill{transition:none}}
 </style>
 <!-- Theme: resolve effective theme BEFORE first paint to avoid FOUC. -->
 <script>
@@ -1349,7 +1397,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.52 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.53 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -1464,84 +1512,58 @@ html[data-theme="dark"]{color-scheme:dark}
 
         <!-- 售后列表 -->
         <div id="page-list" class="page">
-          <div class="page-header">
-            <div class="ph-left">
-              <h2 data-i18n="list.title"></h2>
-              <p class="ph-subtitle" data-i18n="list.subtitle"></p>
+          <div class="lw-workbench">
+            <div class="lw-toolbar">
+              <div class="lw-search">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5" stroke="currentColor" stroke-width="1.5"/><path d="m12.5 12.5 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <input type="text" class="search-input" id="search-input" aria-label="Search" data-i18n-aria-label="list.filter.keyword" data-i18n-placeholder="list.filter.keywordPlaceholder" oninput="scheduleSearch('list',event)" oncompositionend="scheduleSearch('list')" onkeydown="if(event.key==='Enter'&&!event.isComposing){clearTimeout(_listSearchTimer);listPage=1;renderList()}">
+              </div>
+              <div class="lw-select">
+
+                <select class="filter-select" id="country-filter" aria-label="country" data-i18n-aria-label="list.filter.country" onchange="renderList()"><option value="" data-i18n="list.filter.allCountries"></option><option value="ID" data-i18n="country.id"></option><option value="MY" data-i18n="country.my"></option><option value="TH" data-i18n="country.th"></option><option value="SG" data-i18n="country.sg"></option></select>
+              </div>
+              <div class="lw-select">
+
+                <select class="filter-select" id="brand-filter" aria-label="brand" data-i18n-aria-label="list.filter.brand" onchange="renderList()"><option value="" data-i18n="list.filter.allBrands"></option></select>
+              </div>
+              <button type="button" id="lw-filter-toggle" class="lw-control" aria-expanded="false" aria-controls="lw-advanced" onclick="toggleListAdvanced()"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M7 3v4m6 1v4m-6 1v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="list.workbench.filters"></span><span id="lw-filter-count" class="lw-counter hidden"></span><svg class="lw-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="lw-toolbar-actions" id="list-actions"><button class="btn btn-primary" id="btn-new-record-table" onclick="openRecordForm()" data-i18n="list.workbench.newCase"></button>
+                <details class="lw-menu" id="lw-actions-menu"><summary class="lw-control" data-i18n-aria-label="list.workbench.more" aria-label="More actions"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg></summary><div class="lw-popover lw-actions-popover"><button class="lw-menu-action" id="btn-import-records" onclick="openImportDialog()" data-i18n="list.btnBatchImport"></button><button class="lw-menu-action" id="btn-resolution-approval" onclick="enterResolutionBatchMode()" data-i18n="list.btnResolutionApproval"></button><button class="lw-menu-action" id="btn-export-list" onclick="exportAftersalesExcel()" data-i18n="list.btnExport"></button></div></details>
+              </div>
             </div>
-          </div>
-          <div class="quick-filter-bar" id="quick-filter-bar"></div>
-          <div class="filter-bar">
-            <div class="filter-row filter-row-1">
-              <div class="filter-group fg-short">
-                <label data-i18n="list.filter.brand"></label>
-                <select class="filter-select" id="brand-filter" onchange="renderList()"><option value="" data-i18n="list.filter.allBrands"></option></select>
-              </div>
-              <div class="filter-group fg-short">
-                <label data-i18n="list.filter.country"></label>
-                <select class="filter-select" id="country-filter" onchange="renderList()"><option value="" data-i18n="list.filter.allCountries"></option><option value="ID" data-i18n="country.id"></option><option value="MY" data-i18n="country.my"></option><option value="TH" data-i18n="country.th"></option><option value="SG" data-i18n="country.sg"></option></select>
-              </div>
-              <div class="filter-group fg-short">
+            <div class="quick-filter-bar" id="quick-filter-bar"></div>
+            <div id="lw-advanced" class="lw-advanced hidden" role="group" data-i18n-aria-label="list.workbench.filters" aria-label="Filters"><div class="filter-group fg-short">
                 <label data-i18n="list.filter.channel"></label>
                 <select class="filter-select" id="channel-filter" onchange="renderList()"><option value="" data-i18n="list.filter.allChannels"></option></select>
-              </div>
-              <div class="filter-group fg-wide">
+              </div><div class="filter-group fg-wide">
                 <label data-i18n="list.filter.approvalStatus"></label>
                 <select class="filter-select" id="status-filter" onchange="renderList()"><option value="" data-i18n="list.filter.allApprovalStatus"></option></select>
-              </div>
-              <div class="filter-group fg-wide">
+              </div><div class="filter-group fg-wide">
                 <label data-i18n="list.filter.returnReason"></label>
                 <select class="filter-select" id="return-reason-filter" onchange="renderList()"><option value="" data-i18n="list.filter.allReturnReasons"></option></select>
-              </div>
-              <div class="filter-group fg-wide">
+              </div><div class="filter-group fg-wide">
                 <label data-i18n="list.filter.processProgress"></label>
                 <select class="filter-select" id="process-progress-filter" onchange="renderList()"><option value="" data-i18n="list.filter.allProcessProgress"></option></select>
-              </div>
-              <div class="filter-group fg-short">
+              </div><div class="filter-group fg-short">
                 <label data-i18n="list.filter.risk"></label>
                 <select class="filter-select" id="list-risk-filter" onchange="renderList()">
                   <option value="" data-i18n="list.filter.riskAll"></option>
                   <option value="pending" data-i18n="list.filter.riskPending"></option>
                   <option value="overdue" data-i18n="list.filter.riskOverdue"></option>
                 </select>
-              </div>
-            </div>
-            <div class="filter-row filter-row-2">
-              <div class="filter-group date-filter">
+              </div><div class="filter-group date-filter">
                 <label data-i18n="list.filter.startDate"></label>
                 <input type="text" class="date-input" id="list-start-date" inputmode="numeric" onblur="normalizeDateInput(this);renderList()" onchange="normalizeDateInput(this);renderList()">
-              </div>
-              <div class="filter-group date-filter">
+              </div><div class="filter-group date-filter">
                 <label data-i18n="list.filter.endDate"></label>
                 <input type="text" class="date-input" id="list-end-date" inputmode="numeric" onblur="normalizeDateInput(this);renderList()" onchange="normalizeDateInput(this);renderList()">
-              </div>
-              <div class="filter-group filter-kw">
-                <label data-i18n="list.filter.keyword"></label>
-                <input type="text" class="search-input" id="search-input" data-i18n-placeholder="list.filter.keywordPlaceholder" oninput="scheduleSearch('list',event)" oncompositionend="scheduleSearch('list')" onkeydown="if(event.key==='Enter'&&!event.isComposing){clearTimeout(_listSearchTimer);listPage=1;renderList()}">
-              </div>
-              <div class="filter-actions">
-                <button class="btn btn-search" onclick="renderList()" data-i18n="list.btnSearch"></button>
-                <button class="btn btn-clear" onclick="clearListFilter()" data-i18n="list.btnClear"></button>
-              </div>
+              </div><div class="lw-filter-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="clearListFilter()" data-i18n="list.btnClear"></button><button type="button" class="btn btn-secondary btn-sm" onclick="toggleListAdvanced(false,true)" data-i18n="list.workbench.done"></button></div></div>
+            <div class="lw-chips hidden" id="lw-chips"></div>
+            <div class="lw-summary-row"><div class="lw-summary"><span id="list-scope-summary" class="qf-scope-note" aria-live="polite"></span><span id="lw-case-note" class="lw-case-note"></span></div>
+              <div class="view-mode-toggle" role="group" data-i18n-aria-label="list.workbench.viewMode" aria-label="View mode"><button id="mode-by-record" class="active" aria-pressed="true" onclick="switchListMode('record')" data-i18n="list.mode.byRecord"></button><button id="mode-by-item" aria-pressed="false" onclick="switchListMode('item')" data-i18n="list.mode.byItem"></button></div>
             </div>
           </div>
           <div class="table-section" id="list-table-section">
-            <div class="table-section-title">
-              <div class="table-section-title-left">
-                <span class="table-section-icon"><svg class="line-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span>
-                <span data-i18n="list.sectionTitle"></span>
-                <div class="view-mode-toggle" style="margin-left:12px">
-                  <button id="mode-by-record" class="active" onclick="switchListMode('record')" data-i18n="list.mode.byRecord"></button>
-                  <button id="mode-by-item" onclick="switchListMode('item')" data-i18n="list.mode.byItem"></button>
-                </div>
-              </div>
-              <div class="table-section-actions" id="list-actions">
-                <button class="btn btn-primary" id="btn-new-record-table" onclick="openRecordForm()" data-i18n="list.btnManual"></button>
-                <button class="btn btn-secondary-green" id="btn-import-records" onclick="openImportDialog()" data-i18n="list.btnBatchImport"></button>
-                <button class="btn btn-secondary-green" id="btn-resolution-approval" onclick="enterResolutionBatchMode()" data-i18n="list.btnResolutionApproval"></button>
-                <button class="btn btn-secondary" id="btn-export-list" onclick="exportAftersalesExcel()" data-i18n="list.btnExport"></button>
-              </div>
-            </div>
             <div class="batch-bar" id="batch-bar">
               <span class="batch-info"><span data-i18n="list.batch.selected" data-i18n-params='{"count":0}'></span></span>
               <button class="btn btn-primary btn-sm" onclick="openBatchProcessModal()" data-i18n="list.batch.btnUpdate"></button>
@@ -2142,7 +2164,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.52';
+const FRONTEND_VERSION = '3.11.53';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -2465,7 +2487,7 @@ function clearSessionData(){
   if(typeof _dictLabelCache!=='undefined')clearDictLabels();
   if(typeof _rrFilterOptions!=='undefined'){_rrFilterOptions=[];_rrFilterAliasMap={};}
   if(typeof _renderListSeq!=='undefined')_renderListSeq++;
-  if(typeof quickFilter!=='undefined'){quickFilter='todo';pendingListPreset=null;}
+  if(typeof quickFilter!=='undefined'){quickFilter='todo';pendingListPreset=null;closeListMenus();toggleListAdvanced(false);for(const id of ['search-input','status-filter','channel-filter','return-reason-filter','process-progress-filter','list-risk-filter','brand-filter','country-filter']){const e=document.getElementById(id);if(e)e.value='';}setDateInputValue('list-start-date','');setDateInputValue('list-end-date','');document.getElementById('lw-chips')?.replaceChildren();document.getElementById('lw-chips')?.classList.add('hidden');document.getElementById('lw-filter-count')?.classList.add('hidden');document.getElementById('list-scope-summary').textContent='';document.getElementById('lw-case-note').textContent='';document.getElementById('quick-filter-bar').textContent='';}
   if(typeof _renderApprovalSeq!=='undefined')_renderApprovalSeq++;
   if(typeof _renderDetailSeq!=='undefined')_renderDetailSeq++;
   if(typeof _renderOverviewSeq!=='undefined')_renderOverviewSeq++;
@@ -3945,13 +3967,14 @@ function showPage(page, recordId=null){
     if(fallback&&fallback!==page) return showPage(fallback);
     return;
   }
+  if(page!=='list'){closeListMenus();toggleListAdvanced(false);}
   setSidebarActive(page);
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   const titles={overview:t('page.title.overview'), list:t('page.title.list'), finance:t('upgrade.financeTitle'), detail:t('page.title.detail'), products:t('page.title.products'), approval:t('page.title.approval'), users:t('page.title.users'), roles:t('page.title.roles'), 'approval-flows':t('page.title.approvalFlows'), 'dictionaries':t('page.title.dictionaries'), 'customers':t('page.title.customers')};
   document.getElementById('topbar-title').textContent=titles[page]||page;
 
   if(page==='overview'){ document.getElementById('page-overview').classList.add('active'); initOverview(); }
-  else if(page==='list'){ document.getElementById('page-list').classList.add('active'); renderList(); }
+  else if(page==='list'){ document.getElementById('page-list').classList.add('active'); updateListActionMenu(); renderList(); }
   else if(page==='detail'){
     document.getElementById('page-detail').classList.add('active');
     currentDetailId=recordId; renderDetail(recordId);
@@ -3973,6 +3996,7 @@ function updatePermissionedUI(){
   if(btnImportRecs) btnImportRecs.style.display=hasPermission('record_import')?'inline-flex':'none';
   const btnExportRecs=document.getElementById('btn-export-list');
   if(btnExportRecs) btnExportRecs.style.display=hasPermission('record_export')?'inline-flex':'none';
+  updateListActionMenu();
   const btnNewProd=document.getElementById('btn-new-product');
   if(btnNewProd) btnNewProd.style.display=hasPermission('product_create')?'inline-flex':'none';
   const btnImportProd=document.getElementById('btn-import-products');
@@ -4435,6 +4459,7 @@ function matchQuickItem(r,it,key){
  if(!it)return key==='draft'&&['草稿','draft'].includes(r.status)||key==='rejected'&&['审批拒绝','rejected','已拒绝','已驳回'].includes(r.status)||key==='todo'&&canApproveRecord(r);
  const stage=listLineStage(r,it);
  if(key==='todo')return listTodoItem(r,it);
+ if(key==='unresolved')return listValidOpen(r,it);
  if(key==='overdue')return listValidOpen(r,it)&&isOverdueItem(it,r);
  if(LIST_SUB_KEYS.includes(key))return stage==='processing'&&listProcessingKind(it)===key;
  return stage===key;
@@ -4464,7 +4489,7 @@ function listScopedRows(records,brands,f){
 }
 function groupListRows(rows){const groups=new Map();for(const x of rows){let g=groups.get(x.r.id);if(!g){g={r:x.r,rows:[]};groups.set(x.r.id,g);}g.rows.push(x);}return [...groups.values()];}
 function computeQuickCounts(rows,mode=listMode){
- const keys=['all','todo',...LIST_MAIN_KEYS,...LIST_SUB_KEYS,'overdue','draft','rejected','unknownState'];
+ const keys=['all','todo','unresolved',...LIST_MAIN_KEYS,...LIST_SUB_KEYS,'overdue','draft','rejected','unknownState'];
  const sets=Object.fromEntries(keys.map(k=>[k,new Set()]));
  for(const x of rows){
    if(mode==='item'&&!x.it)continue;const id=mode==='item'?JSON.stringify([x.r.id,x.idx]):x.r.id;sets.all.add(id);
@@ -4472,25 +4497,65 @@ function computeQuickCounts(rows,mode=listMode){
    const stage=listLineStage(x.r,x.it);sets[stage]?.add(id);
    if(stage==='processing')sets[listProcessingKind(x.it)].add(id);
    if(listTodoItem(x.r,x.it))sets.todo.add(id);
-   if(listValidOpen(x.r,x.it)&&isOverdueItem(x.it,x.r))sets.overdue.add(id);
+   if(listValidOpen(x.r,x.it)){sets.unresolved.add(id);if(isOverdueItem(x.it,x.r))sets.overdue.add(id);}
  }
  return Object.fromEntries(keys.map(k=>[k,sets[k].size]));
 }
 function setQuickFilter(key){
  quickFilter=key==='all'?'':key;
+ closeListMenus();
  // Precise task queues use original item indices; users may still switch to case view.
  if(LIST_SUB_KEYS.includes(key)){switchListMode('item');return;}
  listPage=1;renderList();
 }
+function toggleListAdvanced(open,focus=false){
+ const panel=document.getElementById('lw-advanced'),btn=document.getElementById('lw-filter-toggle');
+ if(!panel||!btn)return;
+ const visible=typeof open==='boolean'?open:panel.classList.contains('hidden');
+ panel.classList.toggle('hidden',!visible);btn.setAttribute('aria-expanded',String(visible));
+ if(visible)closeListMenus();
+ if(focus)btn.focus();
+}
+function closeListMenus(focus=false){
+ for(const d of document.querySelectorAll('#page-list .lw-menu[open]')){d.open=false;if(focus)d.querySelector('summary')?.focus();}
+}
+function updateListActionMenu(){
+ const newCase=document.getElementById('btn-new-record-table');if(newCase)newCase.style.display=hasPermission('record_create')?'inline-flex':'none';
+ const ids=[['btn-import-records','record_import'],['btn-resolution-approval','record_edit'],['btn-export-list','record_export']];
+ for(const [id,perm] of ids){const e=document.getElementById(id);if(e)e.style.display=hasPermission(perm)?'flex':'none';}
+ const menu=document.getElementById('lw-actions-menu');if(menu){const allowed=ids.some(([,perm])=>hasPermission(perm));menu.classList.toggle('hidden',!allowed);if(!allowed)menu.open=false;}
+}
+function renderListFilterChips(){
+ const ids=['channel-filter','status-filter','return-reason-filter','process-progress-filter','list-risk-filter','list-start-date','list-end-date'];
+ const chips=document.getElementById('lw-chips'),counter=document.getElementById('lw-filter-count');
+ const entries=ids.flatMap(id=>{const el=document.getElementById(id);if(!el)return [];const isDate=id==='list-start-date'||id==='list-end-date';const value=isDate?getDateInputValue(id):el.value;if(!value)return [];const label=el.parentElement.querySelector('label')?.textContent||'';return [{id,label:label+': '+(isDate?el.value:el.selectedOptions[0]?.textContent||value)}];});
+ chips.replaceChildren();for(const e of entries){const btn=document.createElement('button');btn.type='button';btn.className='lw-chip';btn.textContent=e.label+' ×';btn.setAttribute('aria-label',t('list.workbench.remove',{filter:e.label}));btn.onclick=()=>{if(e.id==='list-start-date'||e.id==='list-end-date')setDateInputValue(e.id,'');else document.getElementById(e.id).value='';listPage=1;renderList();document.getElementById('lw-filter-toggle').focus();};chips.appendChild(btn);}
+ chips.classList.toggle('hidden',entries.length===0);counter.textContent=entries.length;counter.classList.toggle('hidden',entries.length===0);
+ const btn=document.getElementById('lw-filter-toggle');btn.setAttribute('aria-label',t('list.workbench.filters')+(entries.length?' ('+entries.length+')':''));
+}
 function renderQuickFilterBar(counts){
  const bar=document.getElementById('quick-filter-bar');if(!bar)return;
+ const previous=document.activeElement,focusStage=previous?.dataset?.stage,focusSummary=previous?.id==='lw-stage-summary';
+ const wasOpen=!!document.getElementById('lw-stage-menu')?.open;
  const keyLabel=k=>esc(t('list.stage.'+k));
  const pill=k=>{const cnt=counts[k]||0,active=(quickFilter||'all')===k;return '<button type="button" class="qf-pill '+(active?'active ':'')+(cnt===0?'muted':'')+'" aria-pressed="'+active+'" data-stage="'+k+'" onclick="setQuickFilter(\''+k+'\')"><span class="qf-label">'+keyLabel(k)+'</span><span class="qf-count">'+ovNum(cnt)+'</span></button>';};
- const main=['all','todo',...LIST_MAIN_KEYS];
- const sub=[...LIST_SUB_KEYS];
- const extra=['overdue','draft','rejected',...(counts.unknownState||quickFilter==='unknownState'?['unknownState']:[])];
- bar.innerHTML='<div class="qf-group"><div class="qf-group-title">'+keyLabel('stageTitle')+' · '+keyLabel(listMode==='item'?'countLines':'countCases')+'</div><div class="qf-row">'+main.map(pill).join('')+'</div></div><div class="qf-group"><div class="qf-group-title">'+keyLabel('processingTitle')+'</div><div class="qf-row">'+sub.map(pill).join('')+'</div></div><div class="qf-group"><div class="qf-group-title">'+keyLabel('otherTitle')+'</div><div class="qf-row">'+extra.map(pill).join('')+'</div></div><div class="qf-scope-note" id="list-scope-summary"></div>';
+ const main=['todo','all','unresolved','completed'],sub=[...LIST_SUB_KEYS],extra=['overdue','draft','rejected',...(counts.unknownState||quickFilter==='unknownState'?['unknownState']:[])];
+ const current=quickFilter||'all',isOther=!main.includes(current);
+ const header=k=>'<div class="lw-menu-heading">'+keyLabel(k)+'</div>';
+ const chevron='<svg class="lw-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ bar.innerHTML='<div class="lw-stage-strip" role="group" aria-label="'+escAttr(t('list.stage.stageTitle')+' · '+t('list.stage.'+(listMode==='item'?'countLines':'countCases')))+'">'+main.map(pill).join('')+'<details class="lw-menu lw-stage-menu" id="lw-stage-menu" '+(wasOpen?'open':'')+'><summary class="lw-control" id="lw-stage-summary">'+(isOther?keyLabel(current)+' · '+ovNum(counts[current]||0):esc(t('list.workbench.stages')))+chevron+'</summary><div class="lw-popover">'+header('stageTitle')+LIST_MAIN_KEYS.filter(k=>k!=='completed').map(pill).join('')+header('processingTitle')+sub.map(pill).join('')+header('otherTitle')+extra.map(pill).join('')+'</div></details></div>';
+ if(focusStage){const next=bar.querySelector('[data-stage="'+focusStage+'"]');if(next&&next.offsetParent!==null)next.focus({preventScroll:true});else document.getElementById('lw-stage-summary')?.focus({preventScroll:true});}else if(focusSummary)document.getElementById('lw-stage-summary')?.focus({preventScroll:true});
 }
+document.addEventListener('click',event=>{
+ const page=document.getElementById('page-list');if(!page?.classList.contains('active'))return;
+ for(const d of page.querySelectorAll('.lw-menu[open]'))if(!d.contains(event.target))d.open=false;
+ const action=event.target.closest('#lw-actions-menu button');if(action)closeListMenus();
+});
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||!document.getElementById('page-list')?.classList.contains('active')||document.querySelector('.ux-dialog-overlay:not(.hidden),.record-fs-overlay:not(.hidden),.modal-overlay:not(.hidden)'))return;
+ if(document.querySelector('#page-list .lw-menu[open]')){closeListMenus(true);event.preventDefault();}
+ else if(document.getElementById('lw-advanced')?.contains(document.activeElement)){toggleListAdvanced(false,true);event.preventDefault();}
+});
 function getNextActionForItem(record,item){
  const stage=listLineStage(record,item);
  if(stage==='pendingApproval')return {key:canApproveRecord(record)?'approval':'process',label:t('list.stage.pendingApproval')};
@@ -4574,6 +4639,8 @@ function switchListMode(mode){
   listMode=mode;
   document.getElementById('mode-by-record').classList.toggle('active',mode==='record');
   document.getElementById('mode-by-item').classList.toggle('active',mode==='item');
+  document.getElementById('mode-by-record').setAttribute('aria-pressed',String(mode==='record'));
+  document.getElementById('mode-by-item').setAttribute('aria-pressed',String(mode==='item'));
   document.getElementById('batch-bar').classList.remove('show');
   listPage=1;
   renderList();
@@ -4587,7 +4654,7 @@ async function renderList(){
   const active=()=>currentRender('list',seq,_renderListSeq,owner);
   pageReadLoading(area);let records,reasonOptions,brands;
   try{[records,reasonOptions,brands]=await Promise.all([getRecords(true),loadReturnReasonOptions(),overviewBrands(),ensureShopCustomerDict(),ensureDictLabelCache('platform')]);}
-  catch(e){if(active()){readError(area,'renderList()');document.getElementById('quick-filter-bar').textContent='';document.getElementById('list-pagination').textContent='';updateBatchBar();}return;}
+  catch(e){if(active()){readError(area,'renderList()');document.getElementById('quick-filter-bar').textContent='';document.getElementById('list-scope-summary').textContent='';document.getElementById('lw-case-note').textContent='';document.getElementById('list-pagination').textContent='';updateBatchBar();}return;}
   if(!active())return;
   updateBrandFilter(records,brands);updateCountryFilter();updateStatusFilter();updateChannelFilter(records);updateReturnReasonFilter(reasonOptions);updateProcessProgressFilter();
   if(pendingListPreset){
@@ -4608,7 +4675,9 @@ async function renderList(){
   const selected=base.filter(x=>matchQuickItem(x.r,x.it,quickFilter)).sort((a,b)=>new Date(b.r.created_at)-new Date(a.r.created_at));
   const lines=selected.filter(x=>x.it),groups=groupListRows(listMode==='item'?lines:selected);
   const qty=lines.reduce((n,x)=>n+listQty(x.it),0),invalid=lines.filter(x=>!listQty(x.it)).length;
-  document.getElementById('list-scope-summary').textContent=t('list.stage.scope',{cases:ovNum(groups.length),lines:ovNum(lines.length),pcs:ovNum(qty)})+(invalid?' · '+t('list.stage.invalidQty',{count:ovNum(invalid)}):'')+(listMode==='record'?' · '+t('list.stage.caseNote'):'');
+  document.getElementById('list-scope-summary').textContent=t('list.stage.scope',{cases:ovNum(groups.length),lines:ovNum(lines.length),pcs:ovNum(qty)})+(invalid?' · '+t('list.stage.invalidQty',{count:ovNum(invalid)}):'');
+  const note=document.getElementById('lw-case-note');note.textContent=listMode==='record'&&quickFilter?t('list.workbench.matchedOnly'):'';note.title=t('list.stage.caseNote');
+  updateListActionMenu();renderListFilterChips();
   const total=listMode==='item'?lines.length:groups.length;
   listPage=Math.max(1,Math.min(listPage,Math.max(1,Math.ceil(total/listPageSize))));
   const start=(listPage-1)*listPageSize;
@@ -4801,6 +4870,7 @@ function onItemCheckboxChange(){
 }
 
 function enterResolutionBatchMode(){
+  if(!requirePermission('record_edit'))return;
   // 按明细模式下，按钮应直接处理当前勾选项；不能再次 switchListMode
   // 触发重渲染，否则会把用户刚刚勾选的明细清掉。
   if(listMode==='item'){
@@ -5312,6 +5382,7 @@ function renderListPagination(total){
 }
 
 function clearListFilter(){
+  closeListMenus();
   document.getElementById('search-input').value='';
   document.getElementById('status-filter').value='';
   document.getElementById('channel-filter').value='';
@@ -9022,6 +9093,7 @@ function applyStaticI18n() {
     if (el.tagName === 'TITLE') document.title = value;
     else el.textContent = value;
   });
+  document.querySelectorAll('#page-list [data-i18n-aria-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.i18nAriaLabel)));
   // 翻译 data-i18n-placeholder
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     const key = el.getAttribute('data-i18n-placeholder');

@@ -231,7 +231,18 @@
     "dataAsOf": "Data per"
   },
   "list": {
+    "workbench": {
+      "newCase": "Kasus baru",
+      "filters": "Filter",
+      "more": "Tindakan lainnya",
+      "done": "Selesai",
+      "viewMode": "Mode tampilan",
+      "stages": "Tahap",
+      "remove": "Hapus filter: {filter}",
+      "matchedOnly": "Hanya item yang cocok"
+    },
     "stage": {
+      "unresolved": "Belum selesai",
       "stageTitle": "Tahap proses",
       "countLines": "Baris item",
       "countCases": "Kasus",

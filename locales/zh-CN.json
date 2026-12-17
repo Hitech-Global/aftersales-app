@@ -231,7 +231,18 @@
     "dataAsOf": "数据更新时间"
   },
   "list": {
+    "workbench": {
+      "newCase": "新建售后",
+      "filters": "筛选",
+      "more": "更多操作",
+      "done": "完成",
+      "viewMode": "视图模式",
+      "stages": "业务阶段",
+      "remove": "移除筛选：{filter}",
+      "matchedOnly": "仅显示匹配明细"
+    },
     "stage": {
+      "unresolved": "未完成",
       "stageTitle": "业务阶段",
       "countLines": "按明细行数",
       "countCases": "按售后单数",
