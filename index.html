@@ -8495,7 +8495,7 @@ function renderBrandClaimPanel(state,rows){
  if(!info.valid)return lang+messages+'<p class="ex-context">'+esc(t(k+'eligibility'))+'</p>';
  const first=state.previewPage*20,last=Math.min(first+20,rows.length);
  const items=rows.slice(first,last).map((x,i)=>{const index=first+i,value=brandClaimDescription(state,x),ref=String(x.r.id)+' / '+(x.idx+1);
-  return '<div class="ex-review-item"><strong>'+esc(String(x.it.sku_code))+' · '+ovNum(listQty(x.it))+' PCS</strong><small>'+esc(ref+' · '+normalizeAftersalesCountry(x.r.country)+' · '+(String(x.it.sn_code??'').trim()||t(k+'missingSNLabel')))+'</small><label class="sr-only" for="brand-claim-desc-'+index+'">'+esc(t(k+'description'))+'</label><textarea id="brand-claim-desc-'+index+'" rows="3" oninput="editBrandClaimDescription('+index+',this.value)">'+esc(value)+'</textarea><div class="ex-preview-fault" id="brand-claim-preview-fault-'+index+'">'+esc(t('overview.insights.labels.'+overviewTopic(value,x.it.return_reason)))+'</div></div>';
+  return '<div class="ex-review-item"><strong>'+esc(String(x.it.sku_code))+' · '+ovNum(listQty(x.it))+' PCS</strong><small>'+esc(ref+' · '+normalizeAftersalesCountry(x.r.country)+' · '+(String(x.it.sn_code??'').trim()||t(k+'missingSNLabel')))+'</small><label class="sr-only" for="brand-claim-desc-'+index+'">'+esc(t(k+'description'))+'</label><textarea id="brand-claim-desc-'+index+'" rows="3" maxlength="32767" oninput="editBrandClaimDescription('+index+',this.value)">'+esc(value)+'</textarea><div class="ex-preview-fault" id="brand-claim-preview-fault-'+index+'">'+esc(t('overview.insights.labels.'+overviewTopic(value,x.it.return_reason)))+'</div></div>';
  }).join('');
  const review='<details class="ex-review" id="brand-claim-review" '+(state.previewOpen?'open':'')+' ontoggle="if(_aftersalesExportState&&this.isConnected)_aftersalesExportState.previewOpen=this.open"><summary>'+esc(t(k+'reviewTitle'))+' · '+ovNum(rows.length)+'</summary><p class="ex-context">'+esc(t(k+'reviewNote'))+'</p>'+items+'<div class="ex-preview-page"><button type="button" class="btn btn-secondary btn-sm" onclick="brandClaimPreviewPage(-1)" '+(first===0?'disabled':'')+'>'+esc(t(k+'previous'))+'</button><span>'+ovNum(first+1)+'–'+ovNum(last)+' / '+ovNum(rows.length)+'</span><button type="button" class="btn btn-secondary btn-sm" onclick="brandClaimPreviewPage(1)" '+(last===rows.length?'disabled':'')+'>'+esc(t(k+'next'))+'</button></div></details>';
  return lang+'<p class="ex-context">'+esc(t(k+'recipient')+': '+info.brand)+'</p>'+(info.missingSN?warning('missingSN',info.missingSN):'')+(info.nonFault?warning('nonFault',info.nonFault):'')+review+'<label class="ex-consent"><input type="checkbox" id="brand-claim-reviewed" '+(state.reviewed?'checked':'')+' onchange="setBrandClaimReviewed(this.checked)"><span>'+esc(t(k+'consent'))+'</span></label><p class="ex-context">'+esc(t(k+'noEvidence'))+'</p>';
@@ -8594,8 +8594,8 @@ function serializeBrandClaim(report){
     if(sheet===1){style=row===1?5:row===header?1:row===last?7:row<header?6:2;}
     else style=row===header?(response?3:1):response?4:2;
     seen++;
-    const clean=attrs.replace(/\s+s="[^"]*"/g,'');
-    return '<c'+clean+' s="'+style+'">';
+    const selfClosing=/\/\s*$/.test(attrs),clean=attrs.replace(/\s+s="[^"]*"/g,'').replace(/\/\s*$/,'');
+    return '<c'+clean+' s="'+style+'"'+(selfClosing?'/>':'>');
    });
    if(!seen||!/<sheetViews>[\s\S]*?<\/sheetViews>/.test(styled))throw Error('BRAND_REPORT_STYLE');
    return styled.replace(/<sheetViews>[\s\S]*?<\/sheetViews>/,'<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="'+header+'" topLeftCell="A'+(header+1)+'" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A'+(header+1)+'" sqref="A'+(header+1)+'"/></sheetView></sheetViews>');
