@@ -280,6 +280,14 @@ async function main(){
  await cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await check("!activeDateInput","Escape closes calendar");
+ await check("strictFilterDate('2026-02-30')===null&&strictFilterDate('2026-13-01')===null&&strictFilterDate('2024-02-29')==='2024-02-29'&&strictFilterDate('02/29/2026','en-US')===null&&strictFilterDate('29/02/2024','id-ID')==='2024-02-29'&&strictFilterDate('2026-12-16junk')===null","strict date input rejects rollover in three locales");
+ await ev("setDateInputValue('ov-start-date','2026-12-16');setDateInputValue('ov-end-date','2026-12-17');renderOverview()");
+ await wait("!!_ovData&&_ovData.total===12","valid overview range before invalid edit");
+ await ev("window.__dateOverviewSeq=_renderOverviewSeq;const e=document.getElementById('ov-start-date');e.value='02/30/2026';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))");
+ await check("getDateInputValue('ov-start-date')==='2026-12-16'&&document.getElementById('ov-start-date').value==='12/16/2026'&&_renderOverviewSeq===window.__dateOverviewSeq&&_ovData.total===12","invalid typed date restores valid overview scope");
+ await ev("const e=document.getElementById('ov-start-date');e.value='12/18/2026';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))");
+ await check("getDateInputValue('ov-start-date')==='2026-12-16'&&_renderOverviewSeq===window.__dateOverviewSeq&&_ovData.total===12","reversed range rejected without clearing overview");
+ await ev("document.querySelectorAll('#toast-container .toast-close').forEach(b=>b.click())");
  await ev("setOverviewPeriod(0)");
  await wait("!!_ovData&&_ovData.total===12","restore date scope");
 
@@ -341,6 +349,12 @@ async function main(){
  // Dismiss transient notices left by the intentionally failed Excel asset test.
  await ev("document.querySelectorAll('#toast-container .toast-close').forEach(b=>b.click());toggleListAdvanced(true);setDateInputValue('list-start-date','2026-12-16');setDateInputValue('list-end-date','2026-12-16');renderList()");
  await wait("document.querySelectorAll('#table-area .item-checkbox').length===7","list date scope initial");
+ await check("Array.from(document.querySelectorAll('#lw-chips .lw-chip')).some(b=>b.textContent.includes(document.getElementById('list-start-date').closest('.filter-group').querySelector('label').textContent+': '))&&Array.from(document.querySelectorAll('#lw-chips .lw-chip')).every(b=>!b.textContent.startsWith(':'))","date chips retain their field labels");
+ await ev("window.__dateListBefore=_renderListSeq;const e=document.getElementById('list-end-date');e.value='12/15/2026';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))");
+ await check("getDateInputValue('list-end-date')==='2026-12-16'&&_renderListSeq===window.__dateListBefore&&document.querySelectorAll('#table-area .item-checkbox').length===7","invalid list range retains matching rows");
+ await ev("document.querySelectorAll('#toast-container .toast-close').forEach(b=>b.click());openCustomDatePanel(document.getElementById('list-start-date'));toggleListAdvanced(false)");
+ await check("!activeDateInput&&!document.querySelector('.custom-date-panel.open')","collapsing filters closes calendar portal");
+ await ev("toggleListAdvanced(true)");
  await ev("window.__dateListSeq=_renderListSeq");
  await dateClick('#list-start-date');
  await check("activeDateInput?.id==='list-start-date'&&getDatePanel(activeDateInput).classList.contains('open')","list calendar opens by real click");
@@ -496,7 +510,18 @@ async function main(){
  await check("getComputedStyle(document.getElementById('upgrade-fields')).display!=='none' && document.getElementById('upgrade-preview').textContent.includes('343500')",'new form auto-calculates top-up');
  await ev("submitBatchProcess()");
  await wait("document.getElementById('batch-process-modal').classList.contains('hidden')",'submit resolution');
- await ev("showPage('approval');document.getElementById('appr-type').value='all'; approveResolutionItem('RMA-20261216-0003',0)");
+ await ev("document.querySelectorAll('#toast-container .toast-close').forEach(b=>b.click());showPage('approval');document.getElementById('appr-type').value='all';setDateInputValue('appr-start-date','2026-12-01');setDateInputValue('appr-end-date','2026-12-31');renderApproval()");
+ await wait("!!document.querySelector('#approval-table-area tbody tr')","approval date fixture ready");
+ await ev("window.__apprDateSeq=_renderApprovalSeq;window.__apprDateRows=document.querySelectorAll('#approval-table-area tbody tr').length");
+ await dateClick('#appr-start-date');
+ await dateClick('.custom-date-panel.open [data-date-nav="-1"]');
+ await check("activeDateInput?.id==='appr-start-date'&&getDatePanel(activeDateInput).dataset.view==='2026-11-01'&&_renderApprovalSeq===window.__apprDateSeq","approval month navigation without data refresh");
+ await dateClick('.custom-date-panel.open [data-date-value="2026-11-01"]');
+ await wait("getDateInputValue('appr-start-date')==='2026-11-01'&&document.querySelectorAll('#approval-table-area tbody tr').length===window.__apprDateRows","approval start date retains matching tasks");
+ await dateClick('#appr-end-date');
+ await dateClick('.custom-date-panel.open [data-date-clear]');
+ await wait("!getDateInputValue('appr-end-date')&&!!document.querySelector('#approval-table-area tbody tr')","approval clear date retains tasks");
+ await ev("setDateInputValue('appr-start-date','');renderApproval();approveResolutionItem('RMA-20261216-0003',0)");
  await wait("!document.getElementById('upgrade-action-modal').classList.contains('hidden')",'upgrade review modal');
  await check("document.getElementById('upgrade-action-summary').textContent.includes('G821')&&getComputedStyle(document.getElementById('upgrade-action-reject')).display!=='none'",'review shows SKU and decision buttons');
  await ev("submitUpgradeAction('approve')");
