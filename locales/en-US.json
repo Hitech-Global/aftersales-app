@@ -1693,6 +1693,9 @@
     "retry": "Retry"
   },
   "businessGuard": {
+    "RETURN_STATE_INVALID": "Invalid return approval state. Reopen the record.",
+    "RETURN_ITEMS_INVALID": "Check return items and quantities. Processing results cannot be entered early.",
+    "RETURN_FLOW_INVALID": "Return approval flow is disabled or an approver lacks permission. Contact an administrator.",
     "RECORD_STALE": "This record was changed or submitted. Reopen the latest record.",
     "RECORD_NOT_FOUND": "Record not found. No replacement record was created.",
     "RECORD_INVALID_DRAFT_STATE": "Invalid draft state.",

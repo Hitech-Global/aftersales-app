@@ -19,8 +19,12 @@ function extract(anchor){const i=source.indexOf(anchor),end=source.indexOf('\n})
 test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass and duplicate checks',async()=>{
  const db=new PGlite();await db.waitReady;
  try{
-  await db.exec(`CREATE TABLE aftersales_records(id varchar(64) PRIMARY KEY,status text,country text,brand text,aftersales_date date,items jsonb,updated_at timestamp DEFAULT now(),created_at timestamp DEFAULT now(),cc_users jsonb DEFAULT '[]',submitter_id text,approval_flow_id text,current_approval_level integer DEFAULT 0,approval_history jsonb DEFAULT '[]');
+  await db.exec(`CREATE TABLE aftersales_records(id varchar(64) PRIMARY KEY,status text,country text,brand text,aftersales_date date,items jsonb,updated_at timestamp DEFAULT now(),created_at timestamp DEFAULT now(),cc_users jsonb DEFAULT '[]',submitter_id text,approval_flow_id text,current_approval_level integer DEFAULT 0,approval_history jsonb DEFAULT '[]',submitter_name text,model text,category text,platforms text,total_quantity integer,approver_level1_id text,approver_level1_name text,approver_level2_id text,approver_level2_name text,approver_level3_id text,approver_level3_name text,approval_flow_name text,approval_level1_status text,approval_level2_status text,tracking_number text,cc_notify_on_completion boolean);
+  CREATE TABLE users(id text PRIMARY KEY, name text, username text);
+  INSERT INTO users VALUES('a1','Reviewer One','a1'),('a2','Reviewer Two','a2');
+  CREATE TABLE attachments(id text PRIMARY KEY,record_id text);
   CREATE TABLE approval_flows(id text PRIMARY KEY,name text,flow_type text,enabled boolean,created_at timestamp DEFAULT now(),updated_at timestamp DEFAULT now(),nodes jsonb,cc_users jsonb DEFAULT '[]',scope text);
+  INSERT INTO approval_flows(id,name,flow_type,enabled,nodes) VALUES('return-flow','Return flow','return_approval',true,'[{"approver_id":"a1"},{"approver_id":"a2"}]'),('disabled-return','Disabled','return_approval',false,'[{"approver_id":"a1"}]'),('invalid-return','Invalid','return_approval',true,'[{"approver_id":"viewer"}]');
   CREATE TABLE products(sku_code text PRIMARY KEY,status text);
   CREATE TABLE dictionaries(id text PRIMARY KEY,category text,code text,label_en text,label_zh text,label_id text,enabled boolean);
   INSERT INTO dictionaries VALUES('wh-id','damaged_warehouse_ID','TEST-ID-01','Isolated damaged warehouse ID','','',true),('wh-my','damaged_warehouse_MY','TEST-MY-01','Isolated damaged warehouse MY','','',true),('wh-off','damaged_warehouse_ID','TEST-OFF','Disabled warehouse','','',false);
@@ -31,9 +35,9 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   const pool={connect:async()=>({query,release(){}})};
   const permission=(...keys)=>(req,res,next)=>keys.some(k=>req.currentUserPermissions.includes(k))?next():res.status(403).json({error:'PERMISSION_DENIED'});
   const notices=[];
-  const context={app,query,getPool:()=>pool,warrantyUpgrade,financeApproval,boxStockin,factoryRepair,crypto,feishuConfigured:true,APP_BASE_URL:'https://example.invalid',getTenantAccessToken:async()=>({token:'fake'}),resolveApproversForNotify:async users=>users.map(u=>({...u,name:u.id})),getFeishuReceiver:u=>({type:'open_id',id:u.id}),sendFeishuInteractiveMessage:async data=>{notices.push(data);return {success:true};},loadCurrentUser:async id=>[op,fin,a1,a2,viewer,f1,f2,config].find(u=>u.id===id)||null,sanitizeCcUsers:async x=>x,requireApiPermission:permission,requireLogin:(req,res,next)=>next(),normalizeAftersalesCountry:v=>v==null||v===''?'ID':(['ID','MY','TH','SG'].includes(String(v).toUpperCase())?String(v).toUpperCase():null),console,resolveFlowApprovers:async()=>null,resolveFlowCcUsers:async()=>[],createRecordTx:async()=>{throw Error('unexpected createRecordTx call')}};
+  const context={app,query,getPool:()=>pool,warrantyUpgrade,financeApproval,boxStockin,factoryRepair,crypto,feishuConfigured:true,APP_BASE_URL:'https://example.invalid',getTenantAccessToken:async()=>({token:'fake'}),resolveApproversForNotify:async users=>users.map(u=>({...u,name:u.id})),getFeishuReceiver:u=>({type:'open_id',id:u.id}),sendFeishuInteractiveMessage:async data=>{notices.push(data);return {success:true};},loadCurrentUser:async id=>[op,fin,a1,a2,viewer,f1,f2,config].find(u=>u.id===id)||null,sanitizeCcUsers:async x=>x,requireApiPermission:permission,requireLogin:(req,res,next)=>next(),normalizeAftersalesCountry:v=>v==null||v===''?'ID':(['ID','MY','TH','SG'].includes(String(v).toUpperCase())?String(v).toUpperCase():null),console,resolveFlowApprovers:async()=>null,resolveFlowCcUsers:async()=>[],triggerCompletionCc:async()=>({sent:false,skipped:true}),sendApprovalNotify:async()=>({sent:true})};
   const i=source.indexOf('const RESOLUTION_TYPES = new Set'),end=source.indexOf('// ---- 商品 API ----',i);assert.ok(i>=0&&end>i);
-  vm.runInNewContext(source.slice(i,end)+'\n'+extract("app.put('/api/records/:id'")+'\n'+extract("app.post('/api/records',")+'\n'+extract("app.get('/api/records',")+'\n'+extract("app.get('/api/records/cc',")+'\n'+extract("app.post('/api/approval-flows',")+'\n'+extract("app.put('/api/approval-flows/:id',"),context);
+  vm.runInNewContext(source.slice(source.indexOf("const BUSINESS_TIMEZONE = 'Asia/Jakarta'",0),i)+'\n'+source.slice(i,end)+'\n'+extract("app.get('/api/records',")+'\n'+extract("app.get('/api/records/cc',")+'\n'+extract("app.post('/api/approval-flows',")+'\n'+extract("app.put('/api/approval-flows/:id',"),context);
   async function call(method,route,user,body={},id='',query={}){
    const handlers=routes.get(method+':'+route);assert.ok(handlers,route);
    const req={body,params:{id},query,currentUserId:user.id,currentUserRole:user.role||'test',currentUserPermissions:user.permissions,currentUser:{name:user.id}};
@@ -56,9 +60,38 @@ test('actual route handlers and SQL: upgrade, finance, legacy regression, bypass
   assert.notEqual(saved.record_revision,token);assert.equal(saved.items[0].quantity,3);
   await expect(editDraft('SAVE-DRAFT-A',{items:[{...original,quantity:9}],expected_record_revision:token}),409,'RECORD_STALE');
   await expect(editDraft('SAVE-DRAFT-A',{status:'审批通过',expected_record_revision:saved.record_revision}),400,'RECORD_INVALID_DRAFT_STATE');
-  await expect(editDraft('SAVE-DRAFT-A',{status:'待一级审批',current_approval_level:1,expected_record_revision:saved.record_revision}),200);
+  const validReturn={...original,platform:'Shopee',return_reason:'硬件故障',fault_description:'isolated fault',quantity:3};
+  await expect(editDraft('SAVE-DRAFT-A',{status:'待一级审批',current_approval_level:1,expected_record_revision:saved.record_revision,items:[validReturn],approval_flow_id:'return-flow'}),200);
   await expect(editDraft('SAVE-DRAFT-A',{status:'草稿',expected_record_revision:saved.record_revision}),409,'RECORD_STALE');
   assert.equal((await read('SAVE-DRAFT-A')).status,'待一级审批');assert.deepEqual(await read('SAVE-DRAFT-B'),bBefore);
+  // Ordinary return submission must derive identity, flow, starting level and pending state.
+  const create=body=>call('post','/api/records',op,{country:'ID',aftersales_date:'2026-12-17',...body});
+  const creation={items:[validReturn],status:'待三级审批',approval_flow_id:'return-flow',submitter_id:'spoof',submitter_name:'spoof',current_approval_level:3,approver_level1_id:'viewer',total_quantity:99};
+  await expect(create({...creation,status:'审批通过'}),400,'RETURN_STATE_INVALID');
+  await expect(create({...creation,approval_history:[{action:'approve'}]}),400,'RETURN_STATE_INVALID');
+  await expect(create({...creation,items:[{...validReturn,process_progress:'completed'}]}),400,'RETURN_STATE_INVALID');
+  await expect(create({...creation,items:[{...validReturn,quantity:0}]}),400,'RETURN_ITEMS_INVALID');
+  for(const flow of ['','disabled-return','invalid-return','flow'])await expect(create({...creation,approval_flow_id:flow}),400,'RETURN_FLOW_INVALID');
+  const created=await expect(create({...creation,items:[{...validReturn,process_type:'erp',process_status:'待ERP入库'}]}),200);
+  const createdId=created.id;
+  assert.equal(created.submitter_id,'op');assert.equal(created.submitter_name,'op');assert.equal(created.status,'待一级审批');assert.equal(created.current_approval_level,1);assert.equal(created.approver_level1_id,'a1');assert.equal(created.approver_level2_id,'a2');assert.equal(created.total_quantity,3);assert.equal(created.items[0].process_type,'rma');
+  await expect(editDraft(createdId,{status:'审批通过'}),409);
+  await expect(editDraft(createdId,{approver_level1_id:'op'}),409);
+  await expect(editDraft(createdId,{items:[{...validReturn,quantity:9}]}),409);
+  await expect(editDraft(createdId,{approval_history:[{action:'approve'}]}),409);
+  await db.query("UPDATE approval_flows SET enabled=false,nodes=$1 WHERE id='return-flow'",[JSON.stringify([{approver_id:'viewer'}])]);
+  const decideReturn=(user,level)=>call('post','/api/records/:id/approval',user,{action:'approve',expected_level:level},createdId);
+  await expect(decideReturn(op,1),403);await expect(decideReturn(a1,'1'),400);
+  await expect(decideReturn(a1,1),200);assert.equal((await read(createdId)).status,'待二级审批');assert.equal((await read(createdId)).approver_level2_id,'a2');
+  await expect(decideReturn(a1,1),403);await expect(decideReturn(a2,2),200);
+  assert.equal((await read(createdId)).status,'审批通过');assert.equal((await read(createdId)).items[0].process_progress,'pending');
+  await expect(editDraft(createdId,{items:[{...validReturn,process_progress:'completed'}]}),409);
+  await expect(editDraft(createdId,{items:[{...validReturn,resolution:{type:'customer_replacement',status:'approved'}}]}),409);
+  const draft=await expect(create({...creation,status:'草稿',approval_flow_id:'disabled-return'}),200);
+  assert.equal(draft.current_approval_level,0);assert.equal(draft.approver_level1_id,'');assert.equal(draft.cc_notify_on_completion,false);
+  const draftToken=(await expect(readList(),200)).find(r=>r.id===draft.id).record_revision;
+  await expect(editDraft(draft.id,{status:'待一级审批',approval_flow_id:'disabled-return',expected_record_revision:draftToken}),400,'RETURN_FLOW_INVALID');
+  assert.equal((await read(draft.id)).status,'草稿');
   const enToken=(await expect(readList(),200)).find(r=>r.id==='SAVE-DRAFT-B').record_revision;
   await expect(editDraft('SAVE-DRAFT-B',{status:'草稿',expected_record_revision:enToken}),200);
   await expect(editDraft('ABSENT-SAVE',{expected_record_revision:'bad',status:'草稿'}),404,'RECORD_NOT_FOUND');

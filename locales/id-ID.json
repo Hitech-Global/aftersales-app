@@ -1692,6 +1692,9 @@
     "retry": "Muat ulang"
   },
   "businessGuard": {
+    "RETURN_STATE_INVALID": "Status persetujuan retur tidak valid. Buka kembali catatan.",
+    "RETURN_ITEMS_INVALID": "Periksa item dan jumlah retur. Hasil proses tidak boleh diisi lebih awal.",
+    "RETURN_FLOW_INVALID": "Alur persetujuan retur tidak aktif atau penyetuju tidak memiliki izin. Hubungi administrator.",
     "RECORD_STALE": "Catatan telah diubah atau diajukan. Buka kembali catatan terbaru.",
     "RECORD_NOT_FOUND": "Catatan tidak ditemukan. Catatan pengganti tidak dibuat.",
     "RECORD_INVALID_DRAFT_STATE": "Status draf tidak valid.",
