@@ -283,6 +283,21 @@
   },
   "list": {
     "brandExport": {
+      "claimScope": {
+        "title": "Cakupan klaim merek",
+        "defect": "Kerusakan produk",
+        "defectNote": "Gangguan fungsi dan kerusakan hardware",
+        "packaging": "Penggantian kemasan",
+        "packagingNote": "Kemasan rusak",
+        "accessory": "Penggantian aksesori",
+        "accessoryNote": "Aksesori hilang",
+        "resell": "Dapat dijual ulang",
+        "resellNote": "Biasanya ditangani internal; sertakan hanya jika diperlukan",
+        "other": "Retur lainnya",
+        "otherNote": "Kerusakan oleh pelanggan, scrap, alasan lain atau tidak dikenal; tinjau manual",
+        "excluded": "Tidak disertakan: {count} PCS",
+        "note": "Rekomendasi berdasarkan alasan retur yang tersimpan, bukan tanggung jawab yang telah disetujui. Perubahan cakupan memerlukan tinjauan ulang bukti dan data. Ekspor tidak menandai klaim sebagai terkirim."
+      },
       "evidence": {
         "title": "Bukti foto (opsional)",
         "load": "Muat foto",
@@ -326,6 +341,7 @@
       "consent": "Saya telah meninjau cakupan, SN dan materi untuk pihak luar serta memastikan semuanya sesuai untuk merek ini.",
       "noEvidence": "Lampiran belum termasuk. Sertakan bukti yang telah ditinjau secara terpisah jika diperlukan.",
       "report": {
+        "claimPurpose": "Tujuan klaim",
         "photo": "Foto",
         "evidenceSheet": "Bukti Foto",
         "photoDisclaimer": "Keluhan bukan kerusakan terkonfirmasi atau klaim yang diterima. Hanya foto terpilih yang dikonversi disertakan; lampiran lain tidak disertakan. Kolom biru untuk tindak lanjut.",
