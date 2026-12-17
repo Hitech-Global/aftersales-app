@@ -283,6 +283,23 @@
   },
   "list": {
     "brandExport": {
+      "evidence": {
+        "title": "Bukti foto (opsional)",
+        "load": "Muat foto",
+        "reload": "Muat ulang",
+        "loading": "Memuat…",
+        "note": "Hanya foto JPEG, PNG dan WebP yang terkait dengan item ini. Tinjau dan pilih setiap foto yang sesuai untuk pihak luar. Diekspor sebagai JPEG statis, sisi terpanjang maksimal 2400 piksel, tanpa metadata berkas asli; lampiran asli tidak berubah. Maksimal 30 foto dan 24 MB setelah konversi.",
+        "unsupported": "{count} lampiran format lain atau terlalu besar tidak disertakan; tangani video dan berkas lain secara terpisah.",
+        "scopeLimit": "Pemuatan foto memerlukan revisi catatan terkini dan maksimal 1.000 baris item per kelompok. Segarkan daftar atau persempit cakupan.",
+        "loadFailed": "Daftar foto gagal dimuat. Coba lagi; lampiran yang tidak dipilih tidak diekspor.",
+        "photoFailed": "Foto gagal dibaca atau dikonversi. Foto belum disertakan.",
+        "selectionLimit": "Batas jumlah atau ukuran foto tercapai. Batalkan pilihan foto lain terlebih dahulu.",
+        "selected": "{count} dipilih · {size} MB",
+        "preview": "Pratinjau",
+        "fullSize": "Buka foto lengkap untuk pihak luar",
+        "include": "Konfirmasi foto sesuai untuk dibagikan dan sematkan",
+        "empty": "Tidak ada foto yang dapat disematkan dalam cakupan ini."
+      },
       "title": "Ekspor purnajual",
       "internal": "Catatan internal",
       "internalNote": "Alur kerja dan data internal",
@@ -307,6 +324,9 @@
       "consent": "Saya telah meninjau cakupan, nomor seri dan deskripsi, serta mengonfirmasi bahwa data ini sesuai untuk dibagikan kepada merek tersebut.",
       "noEvidence": "Lampiran belum termasuk. Sertakan bukti yang telah ditinjau secara terpisah jika diperlukan.",
       "report": {
+        "photo": "Foto",
+        "evidenceSheet": "Bukti Foto",
+        "photoDisclaimer": "Keluhan bukan kerusakan terkonfirmasi atau klaim yang diterima. Hanya foto terpilih yang dikonversi disertakan; lampiran lain tidak disertakan. Kolom biru untuk tindak lanjut.",
         "title": "Laporan Klaim Garansi",
         "summarySheet": "Ringkasan Klaim",
         "detailSheet": "Rincian Klaim",

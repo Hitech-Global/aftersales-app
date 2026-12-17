@@ -283,6 +283,23 @@
   },
   "list": {
     "brandExport": {
+      "evidence": {
+        "title": "Photo evidence (optional)",
+        "load": "Load photos",
+        "reload": "Reload",
+        "loading": "Loading…",
+        "note": "JPEG, PNG and WebP photos linked to these item lines only. Preview and select each photo suitable for external sharing. Exported as static JPEG, longest edge up to 2400 px, with original file metadata removed; source attachments are unchanged. Maximum 30 photos and 24 MB after conversion.",
+        "unsupported": "{count} other or oversized attachments are not included; handle videos and other files separately.",
+        "scopeLimit": "Photo loading requires current record revisions and at most 1,000 item lines per batch. Refresh the list or narrow the scope.",
+        "loadFailed": "Could not load the photo list. Retry; unselected attachments will not be exported.",
+        "photoFailed": "Could not read or convert this photo. It has not been included.",
+        "selectionLimit": "The photo count or size limit has been reached. Deselect other photos first.",
+        "selected": "{count} selected · {size} MB",
+        "preview": "Preview",
+        "fullSize": "Open full outgoing photo",
+        "include": "Confirm this photo is suitable to share and embed it",
+        "empty": "No embeddable photos in this scope."
+      },
       "title": "Export after-sales",
       "internal": "Internal records",
       "internalNote": "Workflow and internal management data",
@@ -307,6 +324,9 @@
       "consent": "I have reviewed the scope, serial numbers and outgoing descriptions, and confirm they are appropriate to share with this brand.",
       "noEvidence": "Attachments are not included in this version. Add reviewed evidence separately before sending if required.",
       "report": {
+        "photo": "Photo",
+        "evidenceSheet": "Photo Evidence",
+        "photoDisclaimer": "Reported symptoms are not verified defects or accepted claims. Only selected, converted photos are included; other attachments are excluded. Blue columns are for follow-up.",
         "title": "Warranty Claim Report",
         "summarySheet": "Claim Summary",
         "detailSheet": "Claim Details",
