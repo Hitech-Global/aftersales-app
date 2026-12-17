@@ -231,7 +231,18 @@
     "dataAsOf": "Data as of"
   },
   "list": {
+    "workbench": {
+      "newCase": "New case",
+      "filters": "Filters",
+      "more": "More actions",
+      "done": "Done",
+      "viewMode": "View mode",
+      "stages": "Stages",
+      "remove": "Remove filter: {filter}",
+      "matchedOnly": "Matched items only"
+    },
     "stage": {
+      "unresolved": "Unresolved",
       "stageTitle": "Workflow stages",
       "countLines": "Item lines",
       "countCases": "Cases",
