@@ -231,6 +231,17 @@
     "dataAsOf": "Data as of"
   },
   "list": {
+    "preview": {
+      "title": "Quick preview",
+      "close": "Close preview",
+      "previous": "Previous",
+      "next": "Next",
+      "full": "Open full details",
+      "open": "Preview case {id}",
+      "caseQuantity": "Total case quantity",
+      "items": "Return items",
+      "scope": "Full case · {count} lines (including items outside the current filter)"
+    },
     "columns": {
       "title": "Columns",
       "selection": "Item selection",

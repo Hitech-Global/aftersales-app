@@ -231,6 +231,17 @@
     "dataAsOf": "数据更新时间"
   },
   "list": {
+    "preview": {
+      "title": "快速预览",
+      "close": "关闭预览",
+      "previous": "上一条",
+      "next": "下一条",
+      "full": "打开完整详情",
+      "open": "预览售后单 {id}",
+      "caseQuantity": "整单商品数量",
+      "items": "售后明细",
+      "scope": "整张售后单 · {count} 条明细（包含筛选范围之外的明细）"
+    },
     "columns": {
       "title": "字段",
       "selection": "选择明细",

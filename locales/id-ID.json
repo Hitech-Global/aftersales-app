@@ -231,6 +231,17 @@
     "dataAsOf": "Data per"
   },
   "list": {
+    "preview": {
+      "title": "Pratinjau cepat",
+      "close": "Tutup pratinjau",
+      "previous": "Sebelumnya",
+      "next": "Berikutnya",
+      "full": "Buka detail lengkap",
+      "open": "Pratinjau kasus {id}",
+      "caseQuantity": "Jumlah produk seluruh kasus",
+      "items": "Item retur",
+      "scope": "Seluruh kasus · {count} baris (termasuk item di luar filter)"
+    },
     "columns": {
       "title": "Kolom",
       "selection": "Pilih item",
