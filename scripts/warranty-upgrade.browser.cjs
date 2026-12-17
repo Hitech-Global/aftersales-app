@@ -25,6 +25,7 @@ const records=[record(1,newResolution('approved')),record(2),record(3,newResolut
 const warehouse={id:'test-wh',category:'damaged_warehouse_ID',code:'TEST-WH-1',label_en:'Isolated damaged packaging warehouse',enabled:true};
 const boxRecord=record(4);boxRecord.items[0]={...original,return_reason:'彩盒损坏',quantity:2};records.push(boxRecord);
 const repairRecord=record(5);repairRecord.items[0]={...original};records.push(repairRecord);
+const evidencePNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAAAS0lEQVR4nO3PQQ3AIADAQEAMGpGIrIngcVnSU9DOfe74s6UDXjWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgff+cAbYHGandAAAAAElFTkSuQmCC','base64');
 const requests=[],getPaths=[];let recordReads=0,recordReadFailure=false,recordReadDelay=0,chartReads=0,excelReads=0,failExcel=false,holdChart=false,holdFlows=false,holdBulk=false,bulkCount=0,saveCount=0,failSaveAt=0,uncertainSaveAt=0;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script\s+src="https?:\/\/[^"]+"[^>]*><\/script>/gi,'').replace(/<link[^>]+href="https?:\/\/[^"]+"[^>]*>/gi,'');
 const server=http.createServer(async(req,res)=>{
@@ -56,6 +57,8 @@ const server=http.createServer(async(req,res)=>{
  let body='';for await(const c of req)body+=c;let data={};try{data=JSON.parse(body||'{}');}catch(e){}
  requests.push({p,data});
  try{
+  if(p==='/api/brand-evidence/manifest'){assert.deepEqual(data.refs.map(r=>r.itemIndex),[0,4]);assert(data.refs.every(r=>r.recordId==='RMA-20261216-00076'&&r.revision==='2026-12-17 12:00:00'));return json({photos:[{id:'att_1',recordId:data.refs[0].recordId,itemIndex:0,name:'private-filename.png',size:evidencePNG.length},{id:'att_2',recordId:data.refs[1].recordId,itemIndex:4,name:'not-selected.png',size:evidencePNG.length}],unsupported:1});}
+  if(p==='/api/brand-evidence/photo'){assert.equal(data.id,'att_1');assert.equal(data.ref.itemIndex,0);res.writeHead(200,{'Content-Type':'image/png'});return res.end(evidencePNG);}
   if(p==='/api/records'&&req.method==='POST'){saveCount++;if(saveCount===failSaveAt)return json({error:'invalid mock row'},400);if(saveCount===uncertainSaveAt)return json({error:'ambiguous mock failure'},503);const saved={...data,id:'RMA-20261217-0'+String(saveCount).padStart(3,'0'),record_revision:'2026-12-17 01:00:00.'+saveCount};records.push(saved);return json(saved);}
   if(req.method==='PUT'&&/^\/api\/records\/[^/]+$/.test(p)){const row=records.find(r=>r.id===p.split('/').at(-1));if(!row)return json({error:'RECORD_NOT_FOUND'},404);if(row.record_revision!==data.expected_record_revision)return json({error:'RECORD_STALE'},409);Object.assign(row,data,{record_revision:'2026-12-17 01:00:01'});return json(row);}
   if(p==='/api/products/bulk-import'){bulkCount++;while(holdBulk)await delay(20);return json({created:1,updated:0,deleted:0,failed:0,errors:[]});}
@@ -279,7 +282,7 @@ async function main(){
  assert.equal(excelReads,2,'one failed attempt and one retry only');
  await check("(async()=>{const original=XLSX.writeFile;let captured;XLSX.writeFile=(wb,name)=>{captured={wb,name}};try{await downloadProductTemplate();const bytes=XLSX.write(captured.wb,{bookType:'xlsx',type:'array'});const reopened=XLSX.read(bytes,{type:'array'});return captured.name.endsWith('.xlsx')&&XLSX.utils.sheet_to_json(reopened.Sheets[reopened.SheetNames[0]],{header:1})[1][0]==='IPHONE15-PRO-128';}finally{XLSX.writeFile=original;}})()",'actual Excel template write and read round-trip');
  // State classification and export must share exactly the same scoped item set.
- const stageMix=record(76);stageMix.items=[
+ const stageMix=record(76);stageMix.record_revision='2026-12-17 12:00:00';stageMix.items=[
   {...original,quantity:2,sn_code:'00001234',order_no:'0000009876',tracking_number:'000098765',model:'Demo M1',fault_description:'=1+1'},
   {...original,quantity:3,resolution:newResolution('pending')},
   {...original,quantity:4,resolution:newResolution('approved')},
@@ -331,6 +334,26 @@ async function main(){
  await check("(async()=>{const state=_aftersalesExportState,loc=window.__i18n.getLocale(),bundle=await window.__i18n.loadBundle('zh-CN'),report=buildBrandClaimWorkbook(state.all,state,bundle);return report.wb.SheetNames[0]==='售后汇总'&&report.wb.SheetNames[1]==='售后明细'&&window.__i18n.getLocale()===loc&&report.total===8;})()","Chinese report independent of current UI language");
  await ev("setBrandClaimLanguage('id-ID')");
  await check("(async()=>{const s=_aftersalesExportState,b=await window.__i18n.loadBundle('id-ID');return buildBrandClaimWorkbook(s.all,s,b).wb.SheetNames[1]==='Rincian Klaim';})()","Indonesian report language");
+ await ev("closeAftersalesExport()");
+ await ev("openAftersalesExport()");
+ await wait("!!_aftersalesExportState","photo evidence dialog ready");
+ await ev("setAftersalesExportKind('brand');loadBrandEvidence()");
+ await wait("_aftersalesExportState.evidence?.loaded&&!_aftersalesExportState.evidence.busy","exact manifest loaded");
+ await check("selectedBrandPhotos(_aftersalesExportState).length===0&&_aftersalesExportState.evidence.unsupported===1&&!document.querySelector('#brand-evidence-check-0')","no photos selected without preview");
+ await ev("previewBrandEvidence(0)");
+ await wait("!!_aftersalesExportState.evidence?.items[0].photo&&!_aftersalesExportState.evidence.busy","real photo decoded and sanitized");
+ await check("_aftersalesExportState.evidence.items[0].photo.width===64&&_aftersalesExportState.evidence.items[0].photo.height===40&&_aftersalesExportState.evidence.items[0].photo.bytes[0]===255","converted JPEG actual dimensions");
+ await ev("document.getElementById('brand-evidence-check-0').click();document.getElementById('brand-claim-reviewed').click()");
+ await check("selectedBrandPhotos(_aftersalesExportState).length===1&&_aftersalesExportState.reviewed&&!document.getElementById('aftersales-export-confirm').disabled","explicit photo review and consent");
+ await check("(async()=>{const original=downloadBrandClaim;let captured;downloadBrandClaim=r=>captured={...r,bytes:serializeBrandClaim(r)};try{await confirmAftersalesExport();if(!captured)throw Error('photo workbook missing');const w=XLSX.read(captured.bytes,{type:'array'}),[a,b,c]=w.SheetNames.map(n=>XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,defval:''})),zip=XLSX.CFB.read(new Uint8Array(captured.bytes),{type:'array'}),entry=p=>XLSX.CFB.find(zip,p),xml=p=>new TextDecoder().decode(entry(p).content),drawing=xml('/xl/drawings/drawing1.xml'),rels=xml('/xl/drawings/_rels/drawing1.xml.rels'),sheet=xml('/xl/worksheets/sheet3.xml'),types=xml('/[Content_Types].xml'),media=entry('/xl/media/evidence1.jpg').content;return w.SheetNames.join(',')==='Claim Summary,Claim Details,Photo Evidence'&&b[1][9]==='E001'&&b[2][9]===''&&b[1][6]+b[2][6]===8&&a.at(-1)[4]===8&&c.length===2&&c[1][0]==='E001'&&c[1][1]===b[1][0]&&c[1][2]===b[1][3]&&drawing.includes('<xdr:row>1</xdr:row>')&&rels.includes('../media/evidence1.jpg')&&sheet.includes('<drawing ')&&types.includes('/xl/drawings/drawing1.xml')&&media[0]===255&&media[1]===216&&media.length===captured.photos[0].bytes.length&&!entry('/xl/media/evidence2.jpg')&&['/xl/drawings/drawing1.xml','/xl/drawings/_rels/drawing1.xml.rels','/xl/worksheets/sheet3.xml','/[Content_Types].xml'].every(p=>!new DOMParser().parseFromString(xml(p),'application/xml').querySelector('parsererror'))&&!JSON.stringify([a,b,c]).includes('private-filename');}finally{downloadBrandClaim=original;}})()","real XLSX embeds only reviewed photo and exact claim reference, valid drawing parts");
+ await ev("openAftersalesExport()");
+ await wait("!!_aftersalesExportState","scope reset evidence dialog");
+ await ev("setAftersalesExportKind('brand');loadBrandEvidence()");
+ await wait("_aftersalesExportState.evidence?.loaded","second manifest loaded");
+ await ev("previewBrandEvidence(0)");
+ await wait("!!_aftersalesExportState.evidence?.items[0].photo","second preview ready");
+ await ev("toggleBrandEvidence(0,true);setAftersalesExportKind('internal')");
+ await check("_aftersalesExportState.evidence===null&&!_aftersalesExportState.reviewed","scope or kind changes discard photo selection");
  await ev("closeAftersalesExport()");
  await ev("setQuickFilter('boxStockin')");
  await wait("document.querySelectorAll('#table-area .item-checkbox').length===2",'stock-in subqueue includes box and repair stock-in');
