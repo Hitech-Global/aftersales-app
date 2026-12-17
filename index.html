@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.62"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.63"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -1588,7 +1588,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.62 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.63 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -1637,11 +1637,11 @@ html[data-theme="dark"]{color-scheme:dark}
               <div class="ov-filter-group"><label data-i18n="overview.workbench.period"></label><div class="ov-periods" role="group" data-i18n-aria-label="overview.workbench.period"><button type="button" data-ov-days="0" aria-pressed="true" onclick="setOverviewPeriod(0)" data-i18n="overview.pcs.allTime"></button><button type="button" data-ov-days="7" aria-pressed="false" onclick="setOverviewPeriod(7)" data-i18n="overview.workbench.days7"></button><button type="button" data-ov-days="14" aria-pressed="false" onclick="setOverviewPeriod(14)" data-i18n="overview.workbench.days14"></button><button type="button" data-ov-days="30" aria-pressed="false" onclick="setOverviewPeriod(30)" data-i18n="overview.workbench.days30"></button></div></div>
               <div class="ov-filter-group">
                 <label data-i18n="overview.filter.startDate"></label>
-                <input type="text" class="date-input" id="ov-start-date" inputmode="numeric" onchange="normalizeDateInput(this);renderOverview()">
+                <input type="text" class="date-input" id="ov-start-date" inputmode="numeric" onchange="commitFilterDate(this)">
               </div>
               <div class="ov-filter-group">
                 <label data-i18n="overview.filter.endDate"></label>
-                <input type="text" class="date-input" id="ov-end-date" inputmode="numeric" onchange="normalizeDateInput(this);renderOverview()">
+                <input type="text" class="date-input" id="ov-end-date" inputmode="numeric" onchange="commitFilterDate(this)">
               </div>
               <div class="ov-filter-group">
                 <label data-i18n="overview.filter.brand"></label>
@@ -1756,10 +1756,10 @@ html[data-theme="dark"]{color-scheme:dark}
                 </select>
               </div><div class="filter-group date-filter">
                 <label data-i18n="list.filter.startDate"></label>
-                <input type="text" class="date-input" id="list-start-date" inputmode="numeric" onchange="normalizeDateInput(this);renderList()">
+                <input type="text" class="date-input" id="list-start-date" inputmode="numeric" onchange="commitFilterDate(this)">
               </div><div class="filter-group date-filter">
                 <label data-i18n="list.filter.endDate"></label>
-                <input type="text" class="date-input" id="list-end-date" inputmode="numeric" onchange="normalizeDateInput(this);renderList()">
+                <input type="text" class="date-input" id="list-end-date" inputmode="numeric" onchange="commitFilterDate(this)">
               </div><div class="lw-filter-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="clearListFilter()" data-i18n="list.btnClear"></button><button type="button" class="btn btn-secondary btn-sm" onclick="toggleListAdvanced(false,true)" data-i18n="list.workbench.done"></button></div></div>
             <div class="lw-chips hidden" id="lw-chips"></div>
             <div class="lw-summary-row"><div class="lw-summary"><span id="list-scope-summary" class="qf-scope-note" aria-live="polite"></span><span id="lw-case-note" class="lw-case-note"></span></div>
@@ -1915,11 +1915,11 @@ html[data-theme="dark"]{color-scheme:dark}
               </div>
               <div class="filter-group">
                 <label data-i18n="approval.filter.startDate"></label>
-                <input type="text" class="date-input" id="appr-start-date" inputmode="numeric" onchange="normalizeDateInput(this);renderApproval()">
+                <input type="text" class="date-input" id="appr-start-date" inputmode="numeric" onchange="commitFilterDate(this)">
               </div>
               <div class="filter-group">
                 <label data-i18n="approval.filter.endDate"></label>
-                <input type="text" class="date-input" id="appr-end-date" inputmode="numeric" onchange="normalizeDateInput(this);renderApproval()">
+                <input type="text" class="date-input" id="appr-end-date" inputmode="numeric" onchange="commitFilterDate(this)">
               </div>
               <div class="filter-actions">
                 <button class="btn btn-clear" onclick="clearApprovalFilter()" data-i18n="approval.btnClear"></button>
@@ -2377,7 +2377,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.62';
+const FRONTEND_VERSION = '3.11.63';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -2695,6 +2695,7 @@ function patchCachedRecordItem(id,index,item){
   invalidateRecords();
 }
 function clearSessionData(){
+  closeCustomDatePanel();
   _sessionCacheEpoch++;invalidateRecords();_usersCache=null;_rolesCache=null;_productsCache=null;_salesCache=null;_ccRecordsCache=[];_dbAvailable=null;
   Object.keys(_resourceTimes).forEach(k=>_resourceTimes[k]=0);
   if(typeof _dictLabelCache!=='undefined')clearDictLabels();
@@ -3439,10 +3440,38 @@ function normalizeDateInput(input){
   input.value=storage?formatDateInputDisplay(storage):'';
   return storage;
 }
+// Validate typed filter dates without changing stored record date parsing.
+function filterDateParts(input){return /^(ov|list|appr)-(start|end)-date$/.exec(input?.id||'');}
+function strictFilterDate(raw,locale=getDateLocale()){
+ const value=String(raw??'').trim();if(!value)return '';
+ let y,m,d,match=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
+ if(match){[,y,m,d]=match.map(Number);}
+ else{match=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value);if(!match)return null;const a=Number(match[1]),b=Number(match[2]);y=Number(match[3]);m=locale==='en-US'?a:b;d=locale==='en-US'?b:a;}
+ if(y<1000||y>9999||m<1||m>12||d<1||d>31)return null;
+ const date=new Date(y,m-1,d);
+ return date.getFullYear()===y&&date.getMonth()===m-1&&date.getDate()===d?formatDateLocal(date):null;
+}
+function commitFilterDate(input){
+ const parts=filterDateParts(input);if(!parts)return;
+ const [,page,side]=parts,previous=input.dataset.value||'',next=strictFilterDate(input.value);
+ const other=document.getElementById(page+'-'+(side==='start'?'end':'start')+'-date')?.dataset.value||'';
+ const invalid=next===null?'date.invalidInput':next&&other&&(side==='start'?next>other:next<other)?'date.invalidRange':'';
+ if(invalid){input.value=previous?formatDateInputDisplay(previous):'';closeCustomDatePanel();showFlash(t(invalid),'warning');return false;}
+ input.dataset.value=next;input.value=next?formatDateInputDisplay(next):'';
+ closeCustomDatePanel();
+ if(next===previous)return true;
+ if(page==='ov')renderOverview();else if(page==='list'){listPage=1;renderList();}else{apprPage=1;renderApproval();}
+ return true;
+}
+function commitCustomDate(input,storage){
+ if(!filterDateParts(input))input.dataset.value=storage;
+ input.value=storage?formatDateInputDisplay(storage):'';
+ closeCustomDatePanel();input.dispatchEvent(new Event('change',{bubbles:true}));
+}
 function getDateInputValue(id){
   const input=document.getElementById(id);
   if(!input) return '';
-  return input.dataset.value || normalizeDateInput(input);
+  return filterDateParts(input)?(input.dataset.value||''):input.dataset.value || normalizeDateInput(input);
 }
 function setDateInputValue(id,value){
   const input=document.getElementById(id);
@@ -3530,26 +3559,16 @@ function renderCustomDatePanel(input){
   panel.querySelector('[data-date-year]').onchange=e=>setView(new Date(Number(e.target.value),month,1),'[data-date-year]');
   panel.querySelectorAll('[data-date-value]').forEach(btn=>{
     btn.onclick=()=>{
-      input.dataset.value=btn.dataset.dateValue;
-      input.value=formatDateInputDisplay(btn.dataset.dateValue);
-      closeCustomDatePanel();
-      input.dispatchEvent(new Event('change',{bubbles:true}));
+      commitCustomDate(input,btn.dataset.dateValue);
     };
   });
   const clearBtn=panel.querySelector('[data-date-clear]');
   if(clearBtn) clearBtn.onclick=()=>{
-    input.dataset.value='';
-    input.value='';
-    closeCustomDatePanel();
-    input.dispatchEvent(new Event('change',{bubbles:true}));
+    commitCustomDate(input,'');
   };
   const todayBtn=panel.querySelector('[data-date-today]');
   if(todayBtn) todayBtn.onclick=()=>{
-    const storage=formatDateLocal(new Date());
-    input.dataset.value=storage;
-    input.value=formatDateInputDisplay(storage);
-    closeCustomDatePanel();
-    input.dispatchEvent(new Event('change',{bubbles:true}));
+    commitCustomDate(input,formatDateLocal(new Date()));
   };
 }
 function getDatePanel(input){ return input && input._datePanel; }
@@ -3607,7 +3626,7 @@ function enhanceDateInput(input){
   // Use a completed click, with ArrowDown as the keyboard equivalent.
   input.addEventListener('click',openPicker);
   input.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();openPicker();panel.querySelector('[data-date-month]')?.focus({preventScroll:true});}});
-  input.addEventListener('input',()=>{ input.dataset.value=''; });
+  input.addEventListener('input',()=>{if(!filterDateParts(input))input.dataset.value='';});
   button.addEventListener('click',openPicker);
   wrapper.appendChild(button);
   // 弹窗 portal 到 body,脱离任何 overflow:hidden / scroll 容器,避免被裁切
@@ -4841,6 +4860,7 @@ function toggleListAdvanced(open,focus=false){
  const visible=typeof open==='boolean'?open:panel.classList.contains('hidden');
  panel.classList.toggle('hidden',!visible);btn.setAttribute('aria-expanded',String(visible));
  if(visible)closeListMenus();
+ else if(activeDateInput&&panel.contains(activeDateInput))closeCustomDatePanel();
  if(focus)btn.focus();
 }
 function closeListMenus(focus=false){
@@ -4926,7 +4946,7 @@ function updateListActionMenu(){
 function renderListFilterChips(){
  const ids=['channel-filter','status-filter','return-reason-filter','process-progress-filter','list-risk-filter','list-start-date','list-end-date'];
  const chips=document.getElementById('lw-chips'),counter=document.getElementById('lw-filter-count');
- const entries=ids.flatMap(id=>{const el=document.getElementById(id);if(!el)return [];const isDate=id==='list-start-date'||id==='list-end-date';const value=isDate?getDateInputValue(id):el.value;if(!value)return [];const label=el.parentElement.querySelector('label')?.textContent||'';return [{id,label:label+': '+(isDate?el.value:el.selectedOptions[0]?.textContent||value)}];});
+ const entries=ids.flatMap(id=>{const el=document.getElementById(id);if(!el)return [];const isDate=id==='list-start-date'||id==='list-end-date';const value=isDate?getDateInputValue(id):el.value;if(!value)return [];const label=el.closest('.filter-group')?.querySelector('label')?.textContent||'';return [{id,label:label+': '+(isDate?el.value:el.selectedOptions[0]?.textContent||value)}];});
  chips.replaceChildren();for(const e of entries){const btn=document.createElement('button');btn.type='button';btn.className='lw-chip';btn.textContent=e.label+' ×';btn.setAttribute('aria-label',t('list.workbench.remove',{filter:e.label}));btn.onclick=()=>{if(e.id==='list-start-date'||e.id==='list-end-date')setDateInputValue(e.id,'');else document.getElementById(e.id).value='';listPage=1;renderList();document.getElementById('lw-filter-toggle').focus();};chips.appendChild(btn);}
  chips.classList.toggle('hidden',entries.length===0);counter.textContent=entries.length;counter.classList.toggle('hidden',entries.length===0);
  const btn=document.getElementById('lw-filter-toggle');btn.setAttribute('aria-label',t('list.workbench.filters')+(entries.length?' ('+entries.length+')':''));
