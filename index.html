@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.48"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.49"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -1348,7 +1348,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.48 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.49 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -2139,7 +2139,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.48';
+const FRONTEND_VERSION = '3.11.49';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -5238,7 +5238,7 @@ async function openUpgradeAction(recordId,itemIndex,action,financeId){
   const u=resolution.upgrade;
   const f=action==='finance_view'?[...(u.finance_approval_history||[]),u.finance_approval].find(x=>x&&x.id===financeId):u.finance_approval;
   if(action==='finance_view'&&!f)return;
-  upgradeContext={recordId,itemIndex,action,level:resolution.current_approval_level,resolutionId:resolution.resolution_id,paymentReference:u.payment?.reference,paymentConfirmedAt:u.payment?.confirmed_at,financeId:f?.id,financeLevel:f?.current_level};
+  upgradeContext={recordId,itemIndex,action,level:resolution.current_approval_level,resolutionId:resolution.resolution_id,paymentReference:u.payment?.reference,paymentConfirmedAt:u.payment?.confirmed_at??null,financeId:f?.id??null,financeLevel:f?.current_level};
   const m=document.getElementById('upgrade-action-modal');
   document.getElementById('upgrade-action-title').textContent=t(action==='approve'?'upgrade.review':action==='finance_withdraw'?'upgrade.financeWithdraw':action==='finance_decide'||action==='finance_view'?'upgrade.financeReview':action==='collect'?'upgrade.submitPayment':action==='reverse_payment'?'upgrade.reversePayment':'upgrade.confirmOutbound');
   document.getElementById('upgrade-action-summary').innerHTML=renderUpgradeSummary(item)+'<div>'+esc(t('upgrade.originalPrice')+': '+upgradeMoney(u.original_unit_minor,u))+' · '+esc(t('upgrade.replacementPrice')+': '+upgradeMoney(u.replacement_unit_minor,u))+' × '+u.quantity+'</div><div>'+esc(t('upgrade.customerConfirmation')+': '+u.customer_confirmation)+'</div><div>'+esc(t('upgrade.originalDisposition')+': '+t(u.approved_original_disposition==='waived'?'upgrade.waiverRequested':'upgrade.returnRequired'))+'</div>';
@@ -5268,11 +5268,16 @@ async function submitUpgradeAction(decision='approve'){
   if(c.action==='finance_view')return;
   if((c.action==='collect'||c.action==='reverse_payment')&&!v('upgrade-finance-flow')){showFlash(t('upgrade.errors.UPGRADE_FINANCE_FLOW_REQUIRED'),'warning');return;}
   if((withdrawing||financial&&decision==='reject')&&!v('upgrade-action-comment').trim()){showFlash(t('upgrade.errors.UPGRADE_FINANCE_COMMENT'),'warning');return;}
-  const payload=financial||withdrawing?{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,action:c.action,expected_finance_id:c.financeId,expected_level:c.financeLevel,decision,comment:v('upgrade-action-comment')}:approving?{item_indexes:[c.itemIndex],action:decision,expected_level:c.level,expected_resolution_id:c.resolutionId,comment:v('upgrade-action-comment')}:{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,action:c.action,finance_flow_id:v('upgrade-finance-flow'),amount:v('upgrade-action-amount'),reference:v('upgrade-action-ref'),received_date:v('upgrade-action-date'),outbound_date:v('upgrade-action-date'),outbound_reference:v('upgrade-action-ref'),original_disposition:v('upgrade-action-disposition'),original_reference:v('upgrade-action-original'),reason:v('upgrade-action-reverse-reason'),expected_payment_reference:c.paymentReference,expected_payment_confirmed_at:c.paymentConfirmedAt};
+  const payload=financial||withdrawing?{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,action:c.action,expected_finance_id:c.financeId,expected_level:c.financeLevel,decision,comment:v('upgrade-action-comment')}:approving?{item_indexes:[c.itemIndex],action:decision,expected_level:c.level,expected_resolution_id:c.resolutionId,comment:v('upgrade-action-comment')}:{item_index:c.itemIndex,expected_resolution_id:c.resolutionId,action:c.action,expected_finance_id:c.financeId,finance_flow_id:v('upgrade-finance-flow'),amount:v('upgrade-action-amount'),reference:v('upgrade-action-ref'),received_date:v('upgrade-action-date'),outbound_date:v('upgrade-action-date'),outbound_reference:v('upgrade-action-ref'),original_disposition:v('upgrade-action-disposition'),original_reference:v('upgrade-action-original'),reason:v('upgrade-action-reverse-reason'),expected_payment_reference:c.paymentReference,expected_payment_confirmed_at:c.paymentConfirmedAt};
   upgradeBusy=true;const buttons=document.querySelectorAll('#upgrade-action-modal button');buttons.forEach(b=>b.disabled=true);
   try{
     const resp=await fetch('/api/records/'+encodeURIComponent(c.recordId)+(approving?'/resolution-approval':'/upgrade-execution'),{method:'POST',headers:getAuthHeaders(),body:JSON.stringify(payload)});
-    const data=await resp.json().catch(()=>({}));if(!resp.ok)throw Error(upgradeError(data.error)||t('upgrade.failed'));
+    const data=await resp.json().catch(()=>({}));
+    if(resp.status===409&&data.error==='UPGRADE_FINANCE_STALE'){
+      invalidateRecords();upgradeBusy=false;closeUpgradeAction();showFlash(upgradeError(data.error),'warning');
+      if(document.getElementById('page-finance').classList.contains('active'))renderUpgradeFinance();else if(document.getElementById('page-approval').classList.contains('active'))renderApproval();else if(document.getElementById('page-detail').classList.contains('active'))renderDetail(c.recordId);else renderList();return;
+    }
+    if(!resp.ok)throw Error(upgradeError(data.error)||t('upgrade.failed'));
     if(data.item&&data.resolution){
       patchCachedRecordItem(c.recordId,c.itemIndex,data.item);
       if(upgradeFinanceOwner===getCurrentUser()?.id){const row=upgradeFinanceRows.find(r=>String(r.record_id)===String(c.recordId)&&Number(r.item_index)===c.itemIndex);if(row)row.resolution=data.resolution;}

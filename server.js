@@ -2057,10 +2057,10 @@ async function reserveFinanceReference(client,u,reference,recordId,index){
   const dup=await client.query(`SELECT 1 FROM aftersales_records r CROSS JOIN LATERAL
     jsonb_array_elements(CASE WHEN jsonb_typeof(r.items)='array' THEN r.items ELSE '[]'::jsonb END) WITH ORDINALITY AS i(v,n)
     WHERE r.country=$1 AND NOT (r.id=$3 AND i.n=$4+1) AND
-    (lower(i.v->'resolution'->'upgrade'->'payment'->>'reference')=lower($2)
+    (lower(btrim(i.v->'resolution'->'upgrade'->'payment'->>'reference'))=lower($2)
      OR (i.v->'resolution'->'upgrade'->'finance_approval'->>'status'='pending'
      AND i.v->'resolution'->'upgrade'->'finance_approval'->>'type'='collect'
-     AND lower(i.v->'resolution'->'upgrade'->'finance_approval'->'request'->>'reference')=lower($2))) LIMIT 1`,[u.country,reference,recordId,index]);
+     AND lower(btrim(i.v->'resolution'->'upgrade'->'finance_approval'->'request'->>'reference'))=lower($2))) LIMIT 1`,[u.country,reference,recordId,index]);
   if(dup.rows.length)warrantyUpgrade.fail('UPGRADE_DUPLICATE_PAYMENT',409);
 }
 async function notifyFinanceApproval(recordId,f){
@@ -2116,6 +2116,8 @@ app.post('/api/records/:id/upgrade-execution', requireApiPermission('record_view
     if(action==='collect'||action==='reverse_payment'){
       if(!actor.edit&&!actor.finance)warrantyUpgrade.fail('UPGRADE_FORBIDDEN',403);
       if(action==='reverse_payment'&&!actor.finance)warrantyUpgrade.fail('UPGRADE_FORBIDDEN',403);
+      if(financeApproval.pending(u))warrantyUpgrade.fail('UPGRADE_INVALID_STATE',409);
+      financeApproval.checkActionVersion(u,req.body);
       const flowId=String(req.body.finance_flow_id||'').trim();
       if(!flowId)warrantyUpgrade.fail('UPGRADE_FINANCE_FLOW_REQUIRED');
       const flow=(await client.query("SELECT * FROM approval_flows WHERE id=$1 AND flow_type='finance_approval' AND enabled=true",[flowId])).rows[0];
@@ -2130,6 +2132,8 @@ app.post('/api/records/:id/upgrade-execution', requireApiPermission('record_view
       if(financeTask.status==='approved'&&financeTask.type==='collect')await reserveFinanceReference(client,u,u.payment.reference,req.params.id,index);
     }else{
       if(financeApproval.pending(u))warrantyUpgrade.fail('UPGRADE_FINANCE_PENDING',409);
+      if(!actor.edit)warrantyUpgrade.fail('UPGRADE_FORBIDDEN',403);
+      financeApproval.checkActionVersion(u,req.body);
       warrantyUpgrade.advanceUpgrade(item,action,req.body,actor,now);
     }
     await client.query('UPDATE aftersales_records SET items=$1,updated_at=NOW() WHERE id=$2',[JSON.stringify(items),req.params.id]);
