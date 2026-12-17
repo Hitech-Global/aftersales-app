@@ -1663,6 +1663,8 @@
     "close": "关闭"
   },
   "date": {
+    "invalidInput": "请输入符合日期格式的有效日期，已保留原筛选条件。",
+    "invalidRange": "开始日期不能晚于结束日期，已保留原筛选条件。",
     "openPicker": "选择日期"
   },
   "customers": {

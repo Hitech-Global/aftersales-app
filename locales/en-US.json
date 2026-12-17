@@ -1664,6 +1664,8 @@
     "close": "Close"
   },
   "date": {
+    "invalidInput": "Enter a valid date using the displayed date format. The previous filter was kept.",
+    "invalidRange": "The start date must be on or before the end date. The previous filter was kept.",
     "openPicker": "Select date"
   },
   "customers": {
