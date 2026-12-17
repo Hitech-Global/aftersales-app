@@ -1560,6 +1560,7 @@
     "errors": {
       "UPGRADE_FINANCE_FLOW_REQUIRED": "Configure and enable a finance approval flow, then select it",
       "UPGRADE_FINANCE_FLOW_INVALID": "Use 1–3 distinct active approvers with finance confirmation, record view and the required level permission; applicants cannot be approvers",
+      "UPGRADE_FINANCE_STALE": "The finance request or receipt has changed. Reopen the latest record before continuing.",
       "UPGRADE_FINANCE_PENDING": "Finance approval is pending; dispatch confirmation is blocked",
       "UPGRADE_FINANCE_COMMENT": "Rejection requires a reason; comments are limited to 500 characters",
       "UPGRADE_REQUIRED_FIELD": "Required field missing or too long",

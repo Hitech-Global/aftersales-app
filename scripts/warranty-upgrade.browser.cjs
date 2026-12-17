@@ -73,6 +73,7 @@ const server=http.createServer(async(req,res)=>{
     if(match[2]==='repair-execution'){repair.advance(i,data,{...activeUser,stockin:true,edit:true},now());return json({success:true,item:i});}
     if(match[2]==='box-stockin'){box.complete(i,data,{...activeUser,stockin:true},now());return json({success:true,item:i});}
     const actor={...activeUser,finance:true,edit:true};
+    if(['collect','reverse_payment','complete'].includes(data.action))finance.checkActionVersion(i.resolution.upgrade,data);
     if(data.action==='collect'||data.action==='reverse_payment'){
       assert.equal(data.finance_flow_id,financeFlow.id);
       const approvers=finance.snapshotNodes(financeFlow.nodes,[{...reviewer1,finance:true},{...reviewer2,finance:true}],actor.id);
