@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.50"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.51"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -246,7 +246,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text"
 .page-header .ph-subtitle{margin:0;font-size:13px;color:var(--text-tertiary);font-weight:400}
 
 /* 状态快捷筛选栏 */
-.quick-filter-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.quick-filter-bar{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-bottom:16px}.qf-group{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.qf-group-title{font-size:12px;font-weight:600;color:var(--text-secondary);min-width:110px}.qf-row{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:200px}.qf-scope-note{font-size:12px;color:var(--text-secondary);font-variant-numeric:tabular-nums}.qf-pill:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .qf-pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .18s;font-family:inherit}
 .qf-pill:hover{border-color:var(--primary);color:var(--text)}
 .qf-pill .qf-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--bg);font-size:12px;font-weight:600;color:var(--text-muted)}
@@ -926,7 +926,7 @@ select option{background:var(--card-bg);color:var(--text)}
 
 /* After-sales Health */
 .ov-health-card{padding:20px 22px;display:flex;gap:22px;align-items:stretch}
-.ov-pcs-health{display:block}.ov-pcs-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.ov-pcs-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ov-pcs-grid button,.ov-pcs-flow button{color:var(--text);text-align:left;cursor:pointer;font:inherit;border:1px solid var(--border);background:var(--bg);border-radius:12px;padding:18px;min-width:0}.ov-pcs-grid button:hover,.ov-pcs-flow button:hover{border-color:var(--primary)}.ov-pcs-value{font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.ov-pcs-unit{font-size:12px;font-weight:400;color:var(--text-secondary);margin-left:4px}.ov-pcs-label{color:var(--text-secondary);font-size:12px;margin-bottom:8px}.ov-pcs-sub{font-size:12px;color:var(--text-muted);margin-top:6px}.ov-pcs-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;overflow:visible;padding:0}.ov-pcs-flow button{padding:13px}.ov-exclusions{margin-top:12px;font-size:12px;color:var(--text-secondary);line-height:1.7}.ov-drill-controls{display:flex;align-items:center;gap:12px;justify-content:flex-end;margin-top:12px}.ov-pcs-grid button:focus-visible,.ov-pcs-flow button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}@media(max-width:900px){.ov-pcs-grid,.ov-pcs-flow{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.ov-pcs-grid button{padding:12px}.ov-pcs-value{font-size:23px}}
+.ov-pcs-health{display:block}.ov-pcs-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.ov-pcs-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.ov-pcs-grid button,.ov-pcs-flow button{color:var(--text);text-align:left;cursor:pointer;font:inherit;border:1px solid var(--border);background:var(--bg);border-radius:12px;padding:18px;min-width:0}.ov-pcs-grid button:hover,.ov-pcs-flow button:hover{border-color:var(--primary)}.ov-pcs-value{font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.ov-pcs-unit{font-size:12px;font-weight:400;color:var(--text-secondary);margin-left:4px}.ov-pcs-label{color:var(--text-secondary);font-size:12px;margin-bottom:8px}.ov-pcs-sub{font-size:12px;color:var(--text-muted);margin-top:6px}.ov-pcs-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;overflow:visible;padding:0}.ov-pcs-flow button{padding:13px}.ov-exclusions{margin-top:12px;font-size:12px;color:var(--text-secondary);line-height:1.7}.ov-drill-controls{display:flex;align-items:center;gap:12px;justify-content:flex-end;margin-top:12px}.ov-pcs-grid button:focus-visible,.ov-pcs-flow button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}@media(max-width:900px){.ov-pcs-grid,.ov-pcs-flow{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.ov-pcs-grid button{padding:12px}.ov-pcs-value{font-size:23px}}
 .ov-health-status{flex:0 0 190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;border-radius:14px;background:var(--bg)}
 .ov-health-status .hs-icon{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center}
 .ov-health-status .hs-icon svg{width:26px;height:26px;stroke-width:1.8}
@@ -1349,7 +1349,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.50 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.51 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -2142,7 +2142,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.50';
+const FRONTEND_VERSION = '3.11.51';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -2465,6 +2465,7 @@ function clearSessionData(){
   if(typeof _dictLabelCache!=='undefined')clearDictLabels();
   if(typeof _rrFilterOptions!=='undefined'){_rrFilterOptions=[];_rrFilterAliasMap={};}
   if(typeof _renderListSeq!=='undefined')_renderListSeq++;
+  if(typeof quickFilter!=='undefined'){quickFilter='todo';pendingListPreset=null;}
   if(typeof _renderApprovalSeq!=='undefined')_renderApprovalSeq++;
   if(typeof _renderDetailSeq!=='undefined')_renderDetailSeq++;
   if(typeof _renderOverviewSeq!=='undefined')_renderOverviewSeq++;
@@ -4021,7 +4022,7 @@ function isOverdueItem(item, record, days=7){
 }
 
 // Overview-only analytics: one original line has one mutually exclusive state and a real PCS quantity.
-const OV_STAGE_KEYS=['returnApproval','pending','processing','completed'];
+const OV_STAGE_KEYS=['returnApproval','pending','resolutionApproval','processing','completed'];
 function overviewBrandKey(x){return String(x||'').trim().toLowerCase();}
 function overviewBrandMap(rows){
  const out=new Map();
@@ -4036,7 +4037,8 @@ function overviewStage(record,item){
  if(status!=='审批通过'&&status!=='approved')return 'unknownState';
  if(itemProcessProgress(item)==='completed')return 'completed';
  const r=item.resolution;
- if(r?.status==='pending')return 'pending';
+ if(r?.status==='pending')return 'resolutionApproval';
+ if(r?.status==='rejected')return 'pending';
  if(r?.status==='approved'||itemProcessProgress(item)==='processing')return 'processing';
  return 'pending';
 }
@@ -4061,7 +4063,7 @@ function overviewCompute(records,brands,filter){
  }
  const sum=rows=>rows.reduce((n,x)=>n+x.qty,0);
  const stages=OV_STAGE_KEYS.map(key=>({key,count:sum(scoped.filter(x=>x.stage===key))}));
- const total=sum(scoped),completed=stages[3].count,open=total-completed;
+ const total=sum(scoped),completed=stages.find(x=>x.key==='completed').count,open=total-completed;
  const openRows=scoped.filter(x=>x.stage!=='completed');
  const overdue=openRows.filter(x=>isOverdueItem(x.item,x.record));
  const countBy=(rows,fn)=>{const counts=new Map();for(const x of rows){const k=fn(x);if(k)counts.set(k,(counts.get(k)||0)+x.qty);}return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));};
@@ -4112,7 +4114,7 @@ async function renderOverview(){
  document.getElementById('ov-scope-label').textContent=[filter.country||t('overview.filter.allCountries'),m.brandOptions.get(filter.brand)||filter.brand||t('overview.filter.allBrands'),filter.startD||filter.endD?(filter.startD||'…')+' — '+(filter.endD||'…'):t(k+'allTime')].join(' · ');
  const card=(key,n,sub,colour='')=>'<button type="button" onclick="showOverviewDrill(\''+key+'\')"><div class="ov-pcs-label">'+label(key)+'</div><div class="ov-pcs-value" style="'+(colour?'color:'+colour:'')+'">'+ovNum(n)+'<span class="ov-pcs-unit">PCS</span></div><div class="ov-pcs-sub">'+esc(sub)+'</div></button>';
  health.innerHTML='<div class="ov-pcs-head"><strong>'+label('summary')+'</strong><span class="ov-pcs-sub">'+label('basis')+'</span></div><div class="ov-pcs-grid">'+card('total',m.total,ovNum(m.caseCount)+' '+t(k+'cases'))+card('completed',m.completed,t('overview.health.completionRate')+' '+pct(m.completed),'#36A269')+card('open',m.open,pct(m.open))+card('overdue',m.sumOverdue,t(k+'overdueNote'),'var(--danger)')+'</div>';
- const colors=['#D99A35','#5B9BD5','#9679BF','#36A269'];
+ const colors=['#D99A35','#5B9BD5','#B78B3B','#9679BF','#36A269'];
  const defs=m.stages.map((x,i)=>({label:t(k+x.key),color:colors[i],count:x.count}));
  flow.innerHTML=m.stages.map((x,i)=>card(x.key,x.count,pct(x.count),colors[i])).join('');
  const exc=document.getElementById('ov-exclusions');exc.textContent=t(k+'exclusions',{draft:ovNum(m.excluded.draft),rejected:ovNum(m.excluded.rejected),unknownState:ovNum(m.excluded.unknownState),unknownBrand:ovNum(m.excluded.unknownBrand),invalid:ovNum(m.excluded.invalid)})+(filter.brand?' · '+t(k+'brandWarning'):'');
@@ -4296,14 +4298,12 @@ function jumpFromOverview(type){
 }
 
 // ==================== LIST PAGE ====================
-async function updateBrandFilter(records){
-  if(!records)records=await getRecords();
-  const brands=[...new Set(records.map(r=>r.brand).filter(Boolean))].sort();
-  const current=document.getElementById('brand-filter').value;
-  let html=`<option value="">${t('list.filter.allBrands')}</option>`;
-  brands.forEach(b=>html+=`<option value="${esc(b)}">${esc(b)}</option>`);
-  document.getElementById('brand-filter').innerHTML=html;
-  document.getElementById('brand-filter').value=current;
+function updateBrandFilter(records,brands){
+ const names=new Map();for(const r of records)for(const it of r.items||[]){const b=brands.get(overviewBrandKey(it.sku_code));if(b)names.set(b.key,b.brand);}
+ const sel=document.getElementById('brand-filter'),cur=overviewBrandKey(sel.value);
+ sel.innerHTML='<option value="">'+esc(t('list.filter.allBrands'))+'</option>'+[...names].sort((a,b)=>a[1].localeCompare(b[1])).map(([key,name])=>'<option value="'+escAttr(key)+'">'+esc(name)+'</option>').join('');
+ if(cur&&!names.has(cur))sel.insertAdjacentHTML('beforeend','<option value="'+escAttr(cur)+'">'+esc(cur)+'</option>');
+ sel.value=cur;
 }
 function updateCountryFilter(){
   const sel=document.getElementById('country-filter');
@@ -4403,101 +4403,121 @@ function pageReadLoading(area){if(area&&!area.textContent.trim())area.innerHTML=
 let quickFilter='todo'; // 默认进入待办工作台；all=全部
 
 // ===== 列表页快捷筛选与风险/截断辅助 =====
-function isFullyCompleted(r){
-  const items=r.items||[];
-  if(items.length===0) return false;
-  const apprOk = ['审批通过','已完成'].includes(r.status) || tApprovalStatus(r.status||'')==='completed';
-  const procOk = items.every(it=>itemProcessProgress(it)==='completed');
-  return apprOk && procOk;
+// List and overview share the same stage classifier. Subqueues are exclusive within processing.
+const LIST_MAIN_KEYS=['pendingApproval','pendingProcessing','resolutionApproval','processing','completed'];
+const LIST_SUB_KEYS=['financePending','replacementPending','repairOpen','boxStockin','otherProcessing'];
+function listProcessingKind(item){
+ const r=getItemResolution(item),u=r?.upgrade;
+ if(isUpgradeType(r?.type)&&u){
+   if(financePending(u)||upgradeNeedsPayment(u))return 'financePending';
+   return 'replacementPending';
+ }
+ const repairStage=repairNext(item);
+ if(isAwaitingBoxStockin(item)||repairStage==='stockin')return 'boxStockin';
+ if(repairStage)return 'repairOpen';
+ return 'otherProcessing';
 }
-function matchQuickFilter(r, key){
-  if(!key || key==='all') return true;
-  const items=r.items||[];
-  switch(key){
-    case 'todo': return isTodoRecord(r);
-    case 'pendingApproval': return isPendingApproval(r);
-    case 'pendingProcessing': return items.some(it=>isPendingProcessItem(it));
-    case 'pendingRma': return items.some(it=>isPendingRmaItem(it));
-    case 'boxStockin': return r.status==='审批通过'&&items.some(it=>isAwaitingBoxStockin(it));
-    case 'repairOpen': return r.status==='审批通过'&&items.some(it=>repairNext(it));
-    case 'overdue': return items.some(it=>isOverdueItem(it,r));
-    case 'completed': return isFullyCompleted(r);
-  }
-  return true;
+function listLineStage(record,item){
+ const main=overviewStage(record,item);
+ return main==='returnApproval'?'pendingApproval':main==='pending'?'pendingProcessing':main;
 }
-function isTodoRecord(r){
-  const user=getCurrentUser();
-  if(canApproveRecord(r)) return true;
-  return (r.items||[]).some(it=>{
-    if(canApproveResolution(it)||canApproveFinance(it)||canWithdrawFinance(it)) return true;
-    if(r.status==='审批通过'&&isPendingProcessItem(it)&&canSubmitResolution(it)&&hasPermission('record_edit')) return true;
-    if(upgradeAction(it)||canConfirmBox(it)||canExecuteRepair(it)) return true;
-    if(resolutionExecutionAction(it)&&hasPermission('record_edit')) return true;
-    return false;
-  });
+function listValidOpen(r,it){return ['pendingApproval','pendingProcessing','resolutionApproval','processing'].includes(listLineStage(r,it));}
+function listTodoItem(r,it){
+ const stage=listLineStage(r,it);
+ if(stage==='pendingApproval')return canApproveRecord(r);
+ if(stage==='pendingProcessing')return r.status==='审批通过'&&canSubmitResolution(it)&&hasPermission('record_edit');
+ if(stage==='resolutionApproval')return canApproveResolution(it);
+ if(stage==='processing')return !!(r.status==='审批通过'&&canSubmitResolution(it)&&hasPermission('record_edit')||canApproveFinance(it)||canWithdrawFinance(it)||upgradeAction(it)||canConfirmBox(it)||canExecuteRepair(it)||resolutionExecutionAction(it)&&hasPermission('record_edit'));
+ return false;
 }
-function computeQuickCounts(list){
-  const c={all:list.length,todo:0,pendingApproval:0,pendingProcessing:0,pendingRma:0,boxStockin:0,repairOpen:0,overdue:0,completed:0};
-  for(const r of list){
-    const items=r.items||[];
-    if(isTodoRecord(r)) c.todo++;
-    if(isPendingApproval(r)) c.pendingApproval++;
-    if(items.some(it=>isPendingProcessItem(it))) c.pendingProcessing++;
-    if(items.some(it=>isPendingRmaItem(it))) c.pendingRma++;
-    if(r.status==='审批通过'&&items.some(it=>isAwaitingBoxStockin(it)))c.boxStockin++;
-    if(r.status==='审批通过'&&items.some(it=>repairNext(it)))c.repairOpen++;
-    if(items.some(it=>isOverdueItem(it,r))) c.overdue++;
-    if(isFullyCompleted(r)) c.completed++;
-  }
-  return c;
+function matchQuickItem(r,it,key){
+ if(!key||key==='all')return true;
+ if(!it)return key==='draft'&&['草稿','draft'].includes(r.status)||key==='rejected'&&['审批拒绝','rejected','已拒绝','已驳回'].includes(r.status)||key==='todo'&&canApproveRecord(r);
+ const stage=listLineStage(r,it);
+ if(key==='todo')return listTodoItem(r,it);
+ if(key==='overdue')return listValidOpen(r,it)&&isOverdueItem(it,r);
+ if(LIST_SUB_KEYS.includes(key))return stage==='processing'&&listProcessingKind(it)===key;
+ return stage===key;
+}
+function matchQuickFilter(r,key){return (r.items?.length?r.items:[null]).some(it=>matchQuickItem(r,it,key));}
+function listQty(it){const n=typeof it?.quantity==='number'||typeof it?.quantity==='string'&&/^\d+$/.test(it.quantity.trim())?Number(it.quantity):NaN;return Number.isSafeInteger(n)&&n>0?n:0;}
+function listFilterState(){const v=id=>document.getElementById(id)?.value||'';return {search:v('search-input').trim().toLowerCase(),status:v('status-filter'),brand:overviewBrandKey(v('brand-filter')),country:normalizeAftersalesCountry(v('country-filter')),channel:v('channel-filter'),reason:v('return-reason-filter'),progress:v('process-progress-filter'),risk:v('list-risk-filter'),startD:getDateInputValue('list-start-date'),endD:getDateInputValue('list-end-date')};}
+function listScopedRows(records,brands,f){
+ const rows=[];
+ const matches=(value)=>String(value||'').toLowerCase().includes(f.search);
+ for(const r of records){
+   const date=recordDateKey(r);
+   if(f.status&&r.status!==f.status||f.country&&normalizeAftersalesCountry(r.country)!==f.country||f.startD&&(!date||date<f.startD)||f.endD&&(!date||date>f.endD))continue;
+   const recordSearch=!f.search||[r.id,r.brand,r.model,r.submitter_name].some(matches);
+   const items=Array.isArray(r.items)?r.items:[];
+   if(!items.length&&!f.brand&&!f.channel&&!f.reason&&!f.progress&&!f.risk&&recordSearch)rows.push({r,it:null,idx:-1,brand:''});
+   for(const [idx,it] of items.entries()){
+     if(!it||typeof it!=='object')continue;
+     const brand=brands.get(overviewBrandKey(it.sku_code));
+     if(f.brand&&brand?.key!==f.brand||f.channel&&it.platform!==f.channel||f.reason&&normalizeReturnReasonToCode(it.return_reason)!==f.reason||f.progress&&itemProcessProgress(it)!==f.progress)continue;
+     if(f.risk==='pending'&&!listValidOpen(r,it)||f.risk==='overdue'&&!(listValidOpen(r,it)&&isOverdueItem(it,r)))continue;
+     if(!recordSearch&&![it.platform,it.shop_customer,it.sku_code,it.order_no,it.fault_description,it.return_reason,it.model,it.sn_code,it.tracking_number].some(matches))continue;
+     rows.push({r,it,idx,brand:brand?.brand||''});
+   }
+ }
+ return rows;
+}
+function groupListRows(rows){const groups=new Map();for(const x of rows){let g=groups.get(x.r.id);if(!g){g={r:x.r,rows:[]};groups.set(x.r.id,g);}g.rows.push(x);}return [...groups.values()];}
+function computeQuickCounts(rows,mode=listMode){
+ const keys=['all','todo',...LIST_MAIN_KEYS,...LIST_SUB_KEYS,'overdue','draft','rejected','unknownState'];
+ const sets=Object.fromEntries(keys.map(k=>[k,new Set()]));
+ for(const x of rows){
+   if(mode==='item'&&!x.it)continue;const id=mode==='item'?JSON.stringify([x.r.id,x.idx]):x.r.id;sets.all.add(id);
+   if(!x.it){for(const k of ['draft','rejected','todo'])if(matchQuickItem(x.r,x.it,k))sets[k].add(id);continue;}
+   const stage=listLineStage(x.r,x.it);sets[stage]?.add(id);
+   if(stage==='processing')sets[listProcessingKind(x.it)].add(id);
+   if(listTodoItem(x.r,x.it))sets.todo.add(id);
+   if(listValidOpen(x.r,x.it)&&isOverdueItem(x.it,x.r))sets.overdue.add(id);
+ }
+ return Object.fromEntries(keys.map(k=>[k,sets[k].size]));
 }
 function setQuickFilter(key){
-  if(key==='pendingApproval'){ showPage('approval'); return; }
-  quickFilter = (key==='all')?'':key;
-  if(key==='boxStockin'||key==='repairOpen'){switchListMode('item');return;}
-  listPage=1; renderList();
+ quickFilter=key==='all'?'':key;
+ // Precise task queues use original item indices; users may still switch to case view.
+ if(LIST_SUB_KEYS.includes(key)){switchListMode('item');return;}
+ listPage=1;renderList();
 }
 function renderQuickFilterBar(counts){
-  const bar=document.getElementById('quick-filter-bar');
-  if(!bar) return;
-  const defs=[
-    {key:'all',label:t('list.quickFilter.all'),alert:false},
-    {key:'todo',label:t('list.quickFilter.todo'),alert:true},
-    {key:'pendingApproval',label:t('list.quickFilter.pendingApproval'),alert:true},
-    {key:'pendingProcessing',label:t('list.quickFilter.pendingProcessing'),alert:true},
-    {key:'pendingRma',label:t('list.quickFilter.pendingRma'),alert:true},
-    {key:'boxStockin',label:t('boxStockin.awaitStockinShort'),alert:true},
-    {key:'repairOpen',label:t('repair.openQueue'),alert:true},
-    {key:'overdue',label:t('list.quickFilter.overdue'),alert:true},
-    {key:'completed',label:t('list.quickFilter.completed'),alert:false}
-  ];
-  bar.innerHTML=defs.map(d=>{
-    const cnt=counts[d.key]||0;
-    const active=(quickFilter||'all')===d.key;
-    const muted=cnt===0?'muted':'';
-    const alert=d.alert?'alert':'';
-    const target=d.key==='pendingApproval'?'approval':'list';
-    return `<button class="qf-pill ${active?'active':''} ${muted} ${alert}" title="${escAttr(target==='approval'?t('list.quickFilter.pendingApprovalHint'):'')}" onclick="setQuickFilter('${d.key}')"><span class="qf-label">${esc(d.label)}</span><span class="qf-count">${cnt}</span></button>`;
-  }).join('');
+ const bar=document.getElementById('quick-filter-bar');if(!bar)return;
+ const keyLabel=k=>esc(t('list.stage.'+k));
+ const pill=k=>{const cnt=counts[k]||0,active=(quickFilter||'all')===k;return '<button type="button" class="qf-pill '+(active?'active ':'')+(cnt===0?'muted':'')+'" aria-pressed="'+active+'" data-stage="'+k+'" onclick="setQuickFilter(\''+k+'\')"><span class="qf-label">'+keyLabel(k)+'</span><span class="qf-count">'+ovNum(cnt)+'</span></button>';};
+ const main=['all','todo',...LIST_MAIN_KEYS];
+ const sub=[...LIST_SUB_KEYS];
+ const extra=['overdue','draft','rejected',...(counts.unknownState||quickFilter==='unknownState'?['unknownState']:[])];
+ bar.innerHTML='<div class="qf-group"><div class="qf-group-title">'+keyLabel('stageTitle')+' · '+keyLabel(listMode==='item'?'countLines':'countCases')+'</div><div class="qf-row">'+main.map(pill).join('')+'</div></div><div class="qf-group"><div class="qf-group-title">'+keyLabel('processingTitle')+'</div><div class="qf-row">'+sub.map(pill).join('')+'</div></div><div class="qf-group"><div class="qf-group-title">'+keyLabel('otherTitle')+'</div><div class="qf-row">'+extra.map(pill).join('')+'</div></div><div class="qf-scope-note" id="list-scope-summary"></div>';
 }
 function getNextActionForItem(record,item){
-  if(canApproveRecord(record)||canApproveResolution(item)||canApproveFinance(item)) return {key:'approval',label:t('list.nextAction.goApproval')};
-  if(record?.status==='审批通过'&&isPendingProcessItem(item)&&canSubmitResolution(item)&&hasPermission('record_edit')) return {key:'resolution',label:t('list.nextAction.submitResolution')};
-  const ur=getItemResolution(item);
-  if(repairNext(item))return {key:'process',label:repairStageLabel(repairNext(item))};
-  if(isBoxType(ur?.type)&&ur.status==='approved'&&ur.execution_status!=='completed')return {key:'process',label:t('boxStockin.awaitStockin')};
-  if(isUpgradeType(ur?.type)&&ur.status==='approved'&&ur.execution_status!=='completed') return {key:'process',label:t(financeStateKey(ur.upgrade))};
-  if(resolutionExecutionAction(item)&&hasPermission('record_edit')) return {key:'process',label:t('list.nextAction.executeProcess')};
-  if(isPendingRmaItem(item)) return {key:'rma',label:t('list.nextAction.pendingRma')};
-  if(isPendingProcessItem(item)) return {key:'process',label:t('list.nextAction.pendingProcess')};
-  return {key:'done',label:t('list.nextAction.completed')};
+ const stage=listLineStage(record,item);
+ if(stage==='pendingApproval')return {key:canApproveRecord(record)?'approval':'process',label:t('list.stage.pendingApproval')};
+ if(stage==='resolutionApproval')return {key:canApproveResolution(item)?'approval':'process',label:t('list.stage.resolutionApproval')};
+ if(stage==='pendingProcessing')return {key:'resolution',label:t('list.nextAction.submitResolution')};
+ if(stage==='processing'){
+   if(canApproveFinance(item))return {key:'approval',label:t('upgrade.financeReview')};
+   if(canSubmitResolution(item)&&record.status==='审批通过')return {key:'resolution',label:t('list.nextAction.submitResolution')};
+   const sub=listProcessingKind(item),repairStage=repairNext(item);
+   if(repairStage)return {key:'process',label:repairStageLabel(repairStage)};
+   if(sub==='boxStockin')return {key:'process',label:t('boxStockin.awaitStockin')};
+   if(sub==='financePending'||sub==='replacementPending')return {key:'process',label:t(financeStateKey(getItemResolution(item).upgrade))};
+   return {key:'process',label:t('list.nextAction.executeProcess')};
+ }
+ return {key:'done',label:t('list.stage.'+stage)};
 }
-function getNextActionForRecord(record){
-  const items=record?.items||[];
-  const priority=['approval','resolution','process','rma','done'];
-  const actions=items.map(item=>getNextActionForItem(record,item));
-  if(canApproveRecord(record)) return {key:'approval',label:t('list.nextAction.goApproval')};
-  return priority.map(key=>actions.find(a=>a.key===key)).find(Boolean)||{key:'done',label:t('list.nextAction.completed')};
+function getNextActionForRecord(record,items=record?.items||[]){
+ const actions=items.map(it=>getNextActionForItem(record,it)),priority=['approval','resolution','process','done'];
+ return priority.map(k=>actions.find(a=>a.key===k)).find(Boolean)||{key:'done',label:'—'};
+}
+function listStageBadge(r,it){
+ const stage=listLineStage(r,it),sub=stage==='processing'?listProcessingKind(it):stage;
+ return '<span class="ps-badge ps-resolution">'+esc(t('list.stage.'+sub))+'</span>';
+}
+function listCaseStageSummary(r,items){
+ const counts=new Map();for(const it of items){const stage=listLineStage(r,it),key=stage==='processing'?listProcessingKind(it):stage;counts.set(key,(counts.get(key)||0)+listQty(it));}
+ return [...counts].map(([key,qty])=>'<span class="ps-badge ps-resolution">'+esc(t('list.stage.'+key))+' · '+ovNum(qty)+' PCS</span>').join(' ')||'—';
 }
 function renderNextAction(action){
   return `<span class="next-action-chip next-action-${escAttr(action.key)}">${esc(action.label)}</span>`;
@@ -4523,7 +4543,7 @@ function formatOrderList(items, max){
 // 无风险 → No Risk；有风险 → 取最严重的一种（按 severity 排序）。
 // 阈值与 Overview 关注项一致：超期(≥7d) / 待审批>24h / 待处理>3d / RMA未创建>7d。
 function computeTopRisk(items, r){
-  const arr=items||[];
+  const arr=(items||[]).filter(it=>listValidOpen(r,it));
   const now=Date.now();
   const risks=[];
   // 记录级：待审批 > 24h
@@ -4532,22 +4552,14 @@ function computeTopRisk(items, r){
     if(s && (now-s)/86400000>1) risks.push('pendingApproval');
   }
   for(const it of arr){
-    // RMA 未创建 > 7d：退货原因映射为 rma，但当前 process_type 仍非 rma 且未完成。
-    // 作为独立风险类别，优先于通用「超期」判断，避免被吞掉。
-    const isRmaNc = !isBoxType(getItemResolution(it)?.type)&&itemProcessProgress(it)!=='completed' && RETURN_REASON_TO_PROCESS_TYPE[it.return_reason]==='rma' && itemProcessType(it)!=='rma';
-    if(isRmaNc){
-      const s=parseDateValue(itemAgeStartDate(it,r));
-      if(s && (now-s)/86400000>7) risks.push('rmaNotCreated');
-      continue;
-    }
     if(isOverdueItem(it,r)){ risks.push('overdue'); continue; } // 超期(≥7d)
-    if(isPendingProcessItem(it)){
+    if(listValidOpen(r,it)){
       const s=parseDateValue(itemAgeStartDate(it,r));
       if(s && (now-s)/86400000>=3) risks.push('pendingProcessing');
     }
   }
   if(risks.length===0) return 'none';
-  const order=['overdue','rmaNotCreated','pendingApproval','pendingProcessing'];
+  const order=['overdue','pendingApproval','pendingProcessing'];
   risks.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
   return risks[0];
 }
@@ -4573,13 +4585,13 @@ async function renderList(){
   clearTimeout(_listSearchTimer);
   const seq=++_renderListSeq,owner=getCurrentUser()?.id,area=document.getElementById('table-area');
   const active=()=>currentRender('list',seq,_renderListSeq,owner);
-  pageReadLoading(area);let records,reasonOptions;
-  try{[records,reasonOptions]=await Promise.all([getRecords(true),loadReturnReasonOptions(),ensureShopCustomerDict(),ensureDictLabelCache('platform')]);}
-  catch(e){if(active()){readError(area,'renderList()');document.getElementById('list-pagination').textContent='';updateBatchBar();}return;}
+  pageReadLoading(area);let records,reasonOptions,brands;
+  try{[records,reasonOptions,brands]=await Promise.all([getRecords(true),loadReturnReasonOptions(),overviewBrands(),ensureShopCustomerDict(),ensureDictLabelCache('platform')]);}
+  catch(e){if(active()){readError(area,'renderList()');document.getElementById('quick-filter-bar').textContent='';document.getElementById('list-pagination').textContent='';updateBatchBar();}return;}
   if(!active())return;
-  updateBrandFilter(records);updateCountryFilter();updateStatusFilter();updateChannelFilter(records);updateReturnReasonFilter(reasonOptions);updateProcessProgressFilter();
+  updateBrandFilter(records,brands);updateCountryFilter();updateStatusFilter();updateChannelFilter(records);updateReturnReasonFilter(reasonOptions);updateProcessProgressFilter();
   if(pendingListPreset){
-    document.getElementById('brand-filter').value=pendingListPreset.brand||'';
+    document.getElementById('brand-filter').value=overviewBrandKey(pendingListPreset.brand);
     document.getElementById('country-filter').value=pendingListPreset.country||'';
     document.getElementById('channel-filter').value=pendingListPreset.channel||'';
     document.getElementById('return-reason-filter').value=pendingListPreset.returnReason||'';
@@ -4591,63 +4603,16 @@ async function renderList(){
     pendingListPreset=null;
   }
   if(!active())return;
-  const search=(document.getElementById('search-input').value||'').trim().toLowerCase();
-  const status=document.getElementById('status-filter').value;
-  const brand=document.getElementById('brand-filter').value;
-  const country=normalizeAftersalesCountry(document.getElementById('country-filter').value);
-  const channel=document.getElementById('channel-filter').value;
-  const returnReason=document.getElementById('return-reason-filter').value;
-  const progressFilter=document.getElementById('process-progress-filter')?.value || '';
-  const riskFilter=document.getElementById('list-risk-filter').value;
-  const startD=getDateInputValue('list-start-date');
-  const endD=getDateInputValue('list-end-date');
-  const user=getCurrentUser();
-
-  let filtered=records;
-  if(status) filtered=filtered.filter(r=>r.status===status);
-  if(brand) filtered=filtered.filter(r=>r.brand===brand);
-  if(country) filtered=filtered.filter(r=>normalizeAftersalesCountry(r.country)===country);
-  if(channel) filtered=filtered.filter(r=>(r.items||[]).some(it=>it.platform===channel));
-  if(returnReason) filtered=filtered.filter(r=>(r.items||[]).some(it=>normalizeReturnReasonToCode(it.return_reason)===returnReason));
-  if(progressFilter) filtered=filtered.filter(r=>(r.items||[]).some(it=>itemProcessProgress(it)===progressFilter));
-  if(riskFilter==='pending') filtered=filtered.filter(r=>(r.items||[]).some(it=>isPendingProcessItem(it)));
-  if(riskFilter==='overdue') filtered=filtered.filter(r=>(r.items||[]).some(it=>isOverdueItem(it,r)));
-  if(startD||endD){
-    filtered=filtered.filter(r=>{
-      const d=(r.aftersales_date||r.created_at||'').substring(0,10);
-      if(startD&&d<startD) return false;
-      if(endD&&d>endD) return false;
-      return true;
-    });
-  }
-  if(search) filtered=filtered.filter(r=>{
-    const items=r.items||[];
-    const itemSearch=items.some(it=>
-      (it.platform||'').toLowerCase().includes(search)||
-      (it.shop_customer||'').toLowerCase().includes(search)||
-      (it.sku_code||'').toLowerCase().includes(search)||
-      (it.order_no||'').toLowerCase().includes(search)||
-      (it.fault_description||'').toLowerCase().includes(search)||
-      (it.return_reason||'').toLowerCase().includes(search)
-    );
-    return itemSearch||
-      (r.brand||'').toLowerCase().includes(search)||
-      (r.model||'').toLowerCase().includes(search)||
-      (r.submitter_name||'').toLowerCase().includes(search)||
-      (String(r.id||'')).toLowerCase().includes(search);
-  });
-  // 状态快捷筛选：先基于其他筛选项统计各状态数量，再应用快捷筛选
-  renderQuickFilterBar(computeQuickCounts(filtered));
-  if(quickFilter) filtered=filtered.filter(r=>matchQuickFilter(r, quickFilter));
-
-  filtered.sort((a,b)=>new Date(b.created_at)-(new Date(a.created_at)));
-
-  const itemMatches=(r,it)=>(quickFilter!=='repairOpen'||!!repairNext(it))&&(quickFilter!=='boxStockin'||isAwaitingBoxStockin(it))&&(!progressFilter||itemProcessProgress(it)===progressFilter)&&(!returnReason||normalizeReturnReasonToCode(it.return_reason)===returnReason)&&(!channel||it.platform===channel)&&(!riskFilter||riskFilter!=='pending'&&riskFilter!=='overdue'||(riskFilter==='pending'?isPendingProcessItem(it):isOverdueItem(it,r)));
-  const itemRows=listMode==='item'?filtered.flatMap(r=>(r.items||[]).map((it,idx)=>({r,it,idx})).filter(x=>itemMatches(r,x.it))):null;
-  const total=itemRows?itemRows.length:filtered.length;
+  const base=listScopedRows(records,brands,listFilterState());
+  renderQuickFilterBar(computeQuickCounts(base));
+  const selected=base.filter(x=>matchQuickItem(x.r,x.it,quickFilter)).sort((a,b)=>new Date(b.r.created_at)-new Date(a.r.created_at));
+  const lines=selected.filter(x=>x.it),groups=groupListRows(listMode==='item'?lines:selected);
+  const qty=lines.reduce((n,x)=>n+listQty(x.it),0),invalid=lines.filter(x=>!listQty(x.it)).length;
+  document.getElementById('list-scope-summary').textContent=t('list.stage.scope',{cases:ovNum(groups.length),lines:ovNum(lines.length),pcs:ovNum(qty)})+(invalid?' · '+t('list.stage.invalidQty',{count:ovNum(invalid)}):'')+(listMode==='record'?' · '+t('list.stage.caseNote'):'');
+  const total=listMode==='item'?lines.length:groups.length;
   listPage=Math.max(1,Math.min(listPage,Math.max(1,Math.ceil(total/listPageSize))));
   const start=(listPage-1)*listPageSize;
-  const pageRecords=itemRows?itemRows.slice(start,start+listPageSize):filtered.slice(start,start+listPageSize);
+  const pageRecords=(listMode==='item'?lines:groups).slice(start,start+listPageSize);
   const scrollX=area.querySelector('.table-container')?.scrollLeft||0;
 
   if(pageRecords.length===0){
@@ -4689,7 +4654,7 @@ async function renderList(){
           <td class="col-checkbox"><input type="checkbox" class="item-checkbox" data-record-id="${escAttr(String(r.id))}" data-item-index="${idx}" onchange="onItemCheckboxChange()"></td>
           <td class="cell-id">${r.id}</td>
           <td><span class="status-badge">${esc(tApprovalStatus(r.status || r.approval_status || r.approvalStatus)) || t('approvalStatusDisplay.pending')}</span></td>
-          <td>${renderProcessProgressBadge(itemProcessProgress(it))}${renderResolutionBadge(it)}${renderUpgradeSummary(it)}${renderBoxSummary(it)}${renderRepairSummary(it)}</td>
+          <td>${listStageBadge(r,it)}${renderUpgradeSummary(it)}${renderBoxSummary(it)}${renderRepairSummary(it)}</td>
           <td>${renderRiskBadge([it], r)}</td>
           <td>${renderNextAction(getNextActionForItem(r,it))}</td>
           <td class="cell-date">${formatDate(r.aftersales_date)}</td>
@@ -4701,7 +4666,7 @@ async function renderList(){
           <td>${esc(it.sn_code||'-')}</td>
           <td class="cell-order">${esc(it.order_no||'-')}</td>
           <td class="cell-order">${esc(it.tracking_number||'-')}</td>
-          <td>${it.quantity||0}</td>
+          <td>${listQty(it)||'—'}</td>
           <td class="cell-desc" title="${esc(it.fault_description||'')}">${esc(it.fault_description||'-')}</td>
           <td>${esc(r.submitter_name||'-')}</td>
           <td class="cell-actions">${moreMenuHtml('more-'+escAttr(String(r.id))+'-'+idx, [
@@ -4742,8 +4707,8 @@ async function renderList(){
       <th>${t('list.col.submitter')}</th>
       <th class="col-actions-head">${t('list.col.actions')}</th>
     </tr></thead><tbody>`;
-    pageRecords.forEach(r=>{
-      const items=r.items||[];
+    pageRecords.forEach(({r,rows})=>{
+      const items=rows.map(x=>x.it).filter(Boolean);
       const platforms=[...new Set(items.map(it=>getPlatformLabel(it.platform)).filter(Boolean))];
       const shopCustomers=[...new Set(items.map(it=>getShopCustomerLabel(it.shop_customer)).filter(Boolean))];
       const returnReasons=[...new Set(items.map(it=>it.return_reason).filter(Boolean))].map(rr=>displayReturnReason(rr)).join(', ');
@@ -4752,12 +4717,12 @@ async function renderList(){
       const fullSkus=skus.join(', ');
       const fullOrders=orders.join(', ');
       const faultDescs=items.map(it=>(it.fault_description||'').substring(0,30)).join('; ');
-      const totalQty=r.total_quantity||items.reduce((s,it)=>s+(it.quantity||0),0);
-      const psCell=getRecordProcessSummary(items);
+      const totalQty=items.reduce((s,it)=>s+listQty(it),0);
+      const psCell=listCaseStageSummary(r,items);
       const canEdit = hasPermission('record_edit') && r.status==='草稿';
       const canApprove = canApproveRecord(r);
-      const canProcess = r.status==='审批通过' && items.some(it=>isPendingProcessItem(it)&&canSubmitResolution(it)) && hasPermission('record_edit');
-      const nextAction=getNextActionForRecord(r);
+      const canProcess = r.status==='审批通过' && items.length===(r.items||[]).length && items.some(it=>isPendingProcessItem(it)&&canSubmitResolution(it)) && hasPermission('record_edit');
+      const nextAction=getNextActionForRecord(r,items);
       html+=`<tr class="row-clickable" onmousedown="onRowMouseDown(event)" onclick="onRowOpenDetail(event,'${escAttr(String(r.id))}')">
         <td class="cell-id">${r.id}</td>
         <td><span class="status-badge">${esc(tApprovalStatus(r.status || r.approval_status || r.approvalStatus)) || t('approvalStatusDisplay.pending')}</span></td>
@@ -7956,50 +7921,12 @@ async function exportProducts(){
 async function exportAftersalesExcel(){
   if(!requirePermission('record_export')) return;
   if(!await ensureExcel()||!requirePermission('record_export'))return;
-  const records = await getRecords();
-
-  // 获取筛选条件
-  const search = (document.getElementById('search-input').value||'').toLowerCase();
-  const brandF = document.getElementById('brand-filter').value;
-  const countryF = normalizeAftersalesCountry(document.getElementById('country-filter').value);
-  const statusF = document.getElementById('status-filter').value;
-  const processStatusF = (document.getElementById('process-status-filter')||{}).value || '';
-  const processProgressF = document.getElementById('process-progress-filter')?.value || '';
-  const startDate = getDateInputValue('list-start-date');
-  const endDate = getDateInputValue('list-end-date');
-
-  // 应用筛选
-  let filtered = records;
-  if(brandF) filtered = filtered.filter(r => r.brand === brandF);
-  if(countryF) filtered = filtered.filter(r => normalizeAftersalesCountry(r.country) === countryF);
-  if(statusF) filtered = filtered.filter(r => r.status === statusF);
-  if(startDate) filtered = filtered.filter(r => r.aftersales_date >= startDate);
-  if(endDate) filtered = filtered.filter(r => r.aftersales_date <= endDate);
-  if(search) filtered = filtered.filter(r => {
-    const items = r.items || [];
-    return String(r.id||'').toLowerCase().includes(search) ||
-      (r.brand||'').toLowerCase().includes(search) ||
-      (r.submitter_name||'').toLowerCase().includes(search) ||
-      items.some(it => (it.order_no||'').toLowerCase().includes(search) || (it.sku_code||'').toLowerCase().includes(search) || (it.model||'').toLowerCase().includes(search) || (it.shop_customer||'').toLowerCase().includes(search));
-  });
-
-  // 按处理状态筛选（明细级别）
-  if(processStatusF){
-    filtered = filtered.filter(r => {
-      const items = r.items || [];
-      return items.some(it => itemProcessType(it) === processStatusF);
-    });
-  }
-  if(processProgressF){
-    filtered = filtered.filter(r => (r.items || []).some(it => itemProcessProgress(it) === processProgressF));
-  }
-
-  // The dedicated stock-in queue must export only visible pending stock-in lines.
-  if(quickFilter==='boxStockin')filtered=filtered.filter(r=>matchQuickFilter(r,'boxStockin')).map(r=>({...r,items:(r.items||[]).filter(it=>isAwaitingBoxStockin(it)&&(!processProgressF||itemProcessProgress(it)===processProgressF))})).filter(r=>r.items.length);
-  // 判断当前视图模式：按售后单 or 按明细
-  if(quickFilter==='repairOpen')filtered=filtered.filter(r=>matchQuickFilter(r,'repairOpen')).map(r=>({...r,items:(r.items||[]).filter(it=>repairNext(it)&&(!processProgressF||itemProcessProgress(it)===processProgressF))})).filter(r=>r.items.length);
-  const isDetailView = listMode === 'item'||quickFilter==='boxStockin'||quickFilter==='repairOpen';
-
+  let records,brands;try{[records,brands]=await Promise.all([getRecords(true),overviewBrands()]);}catch(e){showFlash(t('ux.loadFailed'),'danger');return;}
+  if(!hasPermission('record_export'))return;
+  const selected=listScopedRows(records,brands,listFilterState()).filter(x=>matchQuickItem(x.r,x.it,quickFilter)).sort((a,b)=>new Date(b.r.created_at)-new Date(a.r.created_at));
+  const isDetailView=listMode==='item';
+  const groups=groupListRows(isDetailView?selected.filter(x=>x.it):selected);
+  const filtered=groups.map(g=>({...g.r,items:g.rows.filter(x=>x.it).map(x=>({...x.it,_listExportBrand:x.brand})),total_quantity:g.rows.reduce((n,x)=>n+listQty(x.it),0)}));
   const headers = [
     '售后单号','售后日期','国家','平台','店铺/客户','品牌','SKU','SN Code','型号','数量','订单号',
     '问题类型','问题说明','审批状态','处理类型','处理进度','ERP入库日期','提交人','创建时间','更新时间'
@@ -8019,17 +7946,17 @@ async function exportAftersalesExcel(){
           getAftersalesCountryDisplay(r.country),
           (it.platform || platforms[0] || ''),
           (it.shop_customer || ''),
-          r.brand || '',
+          it._listExportBrand || '',
           it.sku_code || '',
           it.sn_code || '',
           it.model || '',
-          it.quantity || 1,
+          listQty(it),
           it.order_no || '',
           it.return_reason || '',
           it.fault_description || '',
           r.status || '',
           tProcessType(itemProcessType(it)),
-          tProcessProgress(itemProcessProgress(it)),
+          t('list.stage.'+(listLineStage(r,it)==='processing'?listProcessingKind(it):listLineStage(r,it))),
           it.return_stockin_date || '',
           r.submitter_name || '',
           formatDateTime(r.created_at),
@@ -8042,14 +7969,14 @@ async function exportAftersalesExcel(){
     filtered.forEach(r => {
       const items = r.items || [];
       const platforms = Array.isArray(r.platforms) ? r.platforms : (typeof r.platforms === 'string' ? [r.platforms] : []);
-      const totalQty = r.total_quantity || items.reduce((s,it) => s + (it.quantity||0), 0);
+      const totalQty = r.total_quantity;
       rows.push([
         r.id,
         formatDate(r.aftersales_date),
         getAftersalesCountryDisplay(r.country),
         platforms.join('、'),
         items.map(it => it.shop_customer||'').filter(Boolean).join('、'),
-        r.brand || '',
+        [...new Set(items.map(it=>it._listExportBrand).filter(Boolean))].join('、'),
         items.map(it => it.sku_code||'').join('、'),
         items.map(it => it.model||'').filter(Boolean).join('、') || items[0]?.model || '',
         totalQty,
@@ -8058,7 +7985,7 @@ async function exportAftersalesExcel(){
         items.map(it => it.fault_description||'').filter(Boolean).join('；') || items[0]?.fault_description || '',
         r.status || '',
         [...new Set(items.map(it => tProcessType(itemProcessType(it))).filter(Boolean))].join('、'),
-        [...new Set(items.map(it => tProcessProgress(itemProcessProgress(it))).filter(Boolean))].join('、'),
+        [...new Set(items.map(it=>t('list.stage.'+(listLineStage(r,it)==='processing'?listProcessingKind(it):listLineStage(r,it)))))].join('、'),
         [...new Set(items.map(it => it.return_stockin_date||'').filter(Boolean))].join('、'),
         r.submitter_name || '',
         formatDateTime(r.created_at),
@@ -8077,9 +8004,9 @@ async function exportAftersalesExcel(){
   ws['!cols'] = headers.map(() => ({ wch: 18 }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, isDetailView ? '售后明细' : '售后记录');
-  const boxRows=filtered.filter(r=>!quickFilter||matchQuickFilter(r,quickFilter)).flatMap(r=>(r.items||[]).filter(it=>isBoxType(getItemResolution(it)?.type)&&(!processProgressF||itemProcessProgress(it)===processProgressF)&&(!processStatusF||itemProcessType(it)===processStatusF)&&(quickFilter!=='boxStockin'||isAwaitingBoxStockin(it))).map(it=>{const b=it.resolution.box_stockin,rec=b?.receipt;return [r.id,r.country,b?.sku||it.sku_code,b?.warehouse_name||'',b?.warehouse_code||'',b?.quantity||0,t(boxState(it)),rec?.reference||'',rec?.line_reference||'',rec?.stockin_date||'',rec?.confirmed_by_name||rec?.confirmed_by||''];}));
+  const boxRows=filtered.flatMap(r=>(r.items||[]).filter(it=>isBoxType(getItemResolution(it)?.type)&&getItemResolution(it)?.box_stockin).map(it=>{const b=it.resolution.box_stockin,rec=b?.receipt;return [r.id,r.country,b?.sku||it.sku_code,b?.warehouse_name||'',b?.warehouse_code||'',b?.quantity||0,t(boxState(it)),rec?.reference||'',rec?.line_reference||'',rec?.stockin_date||'',rec?.confirmed_by_name||rec?.confirmed_by||''];}));
   if(boxRows.length){const bws=XLSX.utils.aoa_to_sheet([[t('list.col.id'),t('upgrade.country'),t('list.col.sku'),t('boxStockin.warehouse'),t('boxStockin.warehouseCodeRequired'),t('list.col.qty'),t('approval.col.status'),t('boxStockin.reference'),t('boxStockin.lineReference'),t('boxStockin.date'),t('boxStockin.confirmedBy')],...boxRows]);bws['!cols']=[{wch:24},{wch:8},{wch:20},{wch:28},{wch:20},{wch:12},{wch:26},{wch:24},{wch:18},{wch:16},{wch:24}];XLSX.utils.book_append_sheet(wb,bws,t('boxStockin.sheetName'));}
-  const repairRows=filtered.filter(r=>!quickFilter||matchQuickFilter(r,quickFilter)).flatMap(r=>(r.items||[]).filter(it=>managedRepair(it)&&(!processProgressF||itemProcessProgress(it)===processProgressF)&&(!processStatusF||itemProcessType(it)===processStatusF)&&(quickFilter!=='repairOpen'||repairNext(it))).map(it=>{const b=it.resolution.repair,last=b.events.at(-1);return [r.id,b.country,b.sku,b.quantity,b.factory,tResolutionType(it.resolution.type),it.resolution.status==='pending'?t('repair.pendingApproval'):it.resolution.status==='rejected'?t('repair.rejected'):repairStageLabel(b.stage),last?.reference||'',last?.date||'',last?.operator_name||'',b.receipt?.warehouse||'',b.receipt?.reference||'',b.receipt?.line_reference||''];}));
+  const repairRows=filtered.flatMap(r=>(r.items||[]).filter(it=>managedRepair(it)).map(it=>{const b=it.resolution.repair,last=b.events.at(-1);return [r.id,b.country,b.sku,b.quantity,b.factory,tResolutionType(it.resolution.type),it.resolution.status==='pending'?t('repair.pendingApproval'):it.resolution.status==='rejected'?t('repair.rejected'):repairStageLabel(b.stage),last?.reference||'',last?.date||'',last?.operator_name||'',b.receipt?.warehouse||'',b.receipt?.reference||'',b.receipt?.line_reference||''];}));
   if(repairRows.length){const ws=XLSX.utils.aoa_to_sheet([[t('list.col.id'),t('upgrade.country'),t('list.col.sku'),t('list.col.qty'),t('repair.factory'),t('batchProcess.label.resolutionType'),t('approval.col.status'),t('repair.lastReference'),t('repair.actualDate'),t('repair.lastOperator'),t('repair.warehouse'),t('repair.finalReference'),t('boxStockin.lineReference')],...repairRows]);ws['!cols']=[{wch:24},{wch:8},{wch:20},{wch:10},{wch:25},{wch:32},{wch:32},{wch:24},{wch:15},{wch:24},{wch:22},{wch:24},{wch:18}];XLSX.utils.book_append_sheet(wb,ws,t('repair.sheetName'));}
   const filename = `aftersales_export_${new Date().toISOString().slice(0,10).replace(/-/g,'')}.xlsx`;
   XLSX.writeFile(wb, filename);

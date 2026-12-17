@@ -157,6 +157,35 @@ async function main(){
  await check("Promise.all([ensureExcel(),ensureExcel(),ensureExcel()]).then(a=>a.every(Boolean)&&XLSX.version==='0.20.3')",'actual Excel library retries and coalesces');
  assert.equal(excelReads,2,'one failed attempt and one retry only');
  await check("(async()=>{const original=XLSX.writeFile;let captured;XLSX.writeFile=(wb,name)=>{captured={wb,name}};try{await downloadProductTemplate();const bytes=XLSX.write(captured.wb,{bookType:'xlsx',type:'array'});const reopened=XLSX.read(bytes,{type:'array'});return captured.name.endsWith('.xlsx')&&XLSX.utils.sheet_to_json(reopened.Sheets[reopened.SheetNames[0]],{header:1})[1][0]==='IPHONE15-PRO-128';}finally{XLSX.writeFile=original;}})()",'actual Excel template write and read round-trip');
+ // State classification and export must share exactly the same scoped item set.
+ const stageMix=record(76);stageMix.items=[
+  {...original,quantity:2},
+  {...original,quantity:3,resolution:newResolution('pending')},
+  {...original,quantity:4,resolution:newResolution('approved')},
+  {...original,quantity:5,process_progress:'completed'},
+  {...original,quantity:6,resolution:{type:'customer_replacement',status:'rejected',execution_status:'not_started'}},
+  {...original,quantity:7,resolution:{type:box.TYPE,status:'approved',execution_status:'not_started',box_stockin:box.build({...original,return_reason:'彩盒损坏',quantity:7},'ID',warehouse,{warehouse_id:warehouse.id,quality_confirmed:true,quality_note:'Inspection'})}},
+  {...original,quantity:8,resolution:{type:'factory_repair_return_warehouse',status:'approved',execution_status:'in_progress',repair:{stage:'stockin',events:[],sku:'G831',quantity:8,country:'ID',factory:'test'}}}
+ ];
+ const stageDraft={...record(77),status:'草稿'},stageReject={...record(78),status:'审批拒绝'},stageReturn={...record(79),status:'待一级审批',current_approval_level:1,approver_level1_id:admin.id};
+ records.push(stageMix,stageDraft,stageReject,stageReturn);
+ await ev("invalidateRecords();showPage('list');clearListFilter();switchListMode('item');document.getElementById('search-input').value='RMA-20261216-00076';renderList()");
+ await wait("document.querySelectorAll('#table-area .item-checkbox').length===7",'mixed stage fixture loaded');
+ await check("document.querySelector('[data-stage=pendingProcessing] .qf-count').textContent==='2'&&document.querySelector('[data-stage=resolutionApproval] .qf-count').textContent==='1'&&document.querySelector('[data-stage=processing] .qf-count').textContent==='3'&&document.querySelector('[data-stage=completed] .qf-count').textContent==='1'&&document.querySelector('[data-stage=financePending] .qf-count').textContent==='1'&&document.querySelector('[data-stage=boxStockin] .qf-count').textContent==='2'",'mutually exclusive main stages and exact processing subqueues');
+ await ev("setQuickFilter('pendingProcessing')");
+ await wait("document.querySelectorAll('#table-area .item-checkbox').length===2",'pending only matching items');
+ await check("Array.from(document.querySelectorAll('#table-area .item-checkbox')).map(x=>Number(x.dataset.itemIndex)).join(',')==='0,4'&&document.getElementById('list-scope-summary').textContent.includes('8 PCS')",'rejected resolution returns to pending; exact indices and quantities');
+ await check("(async()=>{const original=XLSX.writeFile;let captured;XLSX.writeFile=(wb)=>captured=wb;try{await exportAftersalesExcel();const rows=XLSX.utils.sheet_to_json(captured.Sheets[captured.SheetNames[0]],{header:1});return rows.length===3&&rows.slice(1).reduce((n,r)=>n+r[9],0)===8;}finally{XLSX.writeFile=original;}})()",'export uses same selected item scope');
+ await ev("switchListMode('record')");
+ await wait("document.querySelectorAll('#table-area tbody tr').length===1&&!document.querySelector('#table-area .item-checkbox')",'matched case mode');
+ await check("document.querySelector('[data-stage=pendingProcessing] .qf-count').textContent==='1'&&document.getElementById('list-scope-summary').textContent.includes('8 PCS')",'case mode counts unique cases and retains filtered PCS');
+ await ev("setQuickFilter('boxStockin')");
+ await wait("document.querySelectorAll('#table-area .item-checkbox').length===2",'stock-in subqueue includes box and repair stock-in');
+ await check("Array.from(document.querySelectorAll('#table-area .item-checkbox')).map(x=>Number(x.dataset.itemIndex)).join(',')==='5,6'",'stock-in queue preserves original indices');
+ await ev("document.getElementById('search-input').value='RMA-20261216-00079';setQuickFilter('pendingApproval')");
+ await wait("document.querySelectorAll('#table-area .item-checkbox').length===1&&document.getElementById('table-area').textContent.includes('RMA-20261216-00079')",'pending return approval stays in list');
+ await check("document.getElementById('page-list').classList.contains('active')&&document.querySelector('[data-stage=pendingProcessing] .qf-count').textContent==='0'",'pending return approval not counted as processing');
+ records.splice(records.length-4,4);await ev("invalidateRecords();clearListFilter();switchListMode('record')");
  await ev("showPage('approval-flows')");
  await wait("!!document.querySelector('button[onclick=\"createFinanceApprovalFlow(this)\"]')",'new finance flow button');
  await ev("document.querySelector('button[onclick=\"createFinanceApprovalFlow(this)\"]').click()");
