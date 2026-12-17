@@ -95,6 +95,33 @@
     "sg": "Singapore"
   },
   "overview": {
+    "pcs": {
+      "draft": "Draft",
+      "rejected": "Return rejected",
+      "unknownState": "Unknown status",
+      "unknownBrand": "Unmatched SKU brand",
+      "summary": "After-sales summary",
+      "basis": "Valid cases · product quantities",
+      "allTime": "All time",
+      "total": "Total after-sales",
+      "completed": "Completed",
+      "open": "Open",
+      "overdue": "Overdue",
+      "overdueNote": "Subset of open · ≥7 days",
+      "cases": "cases",
+      "lines": "lines",
+      "stageTitle": "Current stages",
+      "returnApproval": "Return approval pending",
+      "pending": "Awaiting processing (incl. approval)",
+      "processing": "Processing",
+      "trend": "New valid returns, last 30 days (PCS)",
+      "distribution": "Valid returns by stage (PCS)",
+      "reason": "Return reasons TOP5 (PCS)",
+      "sku": "SKU after-sales TOP10 (PCS)",
+      "close": "Close details",
+      "exclusions": "Excluded from valid total: drafts {draft} PCS · rejected returns {rejected} PCS · unknown status {unknownState} PCS. Country/date scope: unmatched brand {unknownBrand} PCS, invalid quantity {invalid} lines.",
+      "brandWarning": "Brand filter counts confirmed master-data SKU brands only. Unmatched SKUs are not assigned to the selected brand."
+    },
     "filter": {
       "startDate": "Start Date",
       "endDate": "End Date",

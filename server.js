@@ -1123,6 +1123,16 @@ async function notifyCompletionCc(recordId) {
   }
 }
 
+// Only return brand identities of SKUs actually present in after-sales records, not the product catalog or prices.
+app.get('/api/overview/sku-brands', requireApiPermission('record_view'), async (req,res)=>{
+ try{
+  const {rows}=await query(`SELECT DISTINCT lower(btrim(p.sku_code)) AS sku, btrim(p.brand) AS brand
+    FROM products p JOIN (SELECT DISTINCT lower(btrim(i.v->>'sku_code')) AS sku
+      FROM aftersales_records r CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.items)='array' THEN r.items ELSE '[]'::jsonb END) i(v)) used ON used.sku=lower(btrim(p.sku_code))
+    WHERE btrim(COALESCE(p.brand,''))<>''`);
+  res.set?.('Cache-Control','no-store');res.json(rows);
+ }catch(e){res.status(500).json({error:'OVERVIEW_BRANDS_UNAVAILABLE'});}
+});
 app.get('/api/records', requireApiPermission('record_view'), async (req, res) => {
   try {
     const { status, submitter_id, country, page, pageSize } = req.query;

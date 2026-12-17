@@ -41,6 +41,7 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/api/users')return json([admin,reviewer1,reviewer2]);
   if(p==='/api/roles')return json([{id:'role_admin',name:'Administrator',permissions:perms,system:true}]);
   if(p==='/api/products')return json(products);
+  if(p==='/api/overview/sku-brands')return json(products.map(p=>({sku:p.sku_code.toLowerCase(),brand:p.brand})));
   if(p==='/api/records'){recordReads++;const failed=recordReadFailure,snapshot=structuredClone(records),ms=recordReadDelay;if(ms)await delay(ms);return failed?json({error:'isolated simulated failure'},503):json(snapshot);}
   if(p==='/api/records/cc')return json([]);
   if(p==='/api/dictionaries')return json(url.searchParams.get('category')===warehouse.category?[warehouse]:[]);
@@ -129,12 +130,27 @@ async function main(){
  await ev("switchLanguage('en-US')");
  holdChart=true;
  await ev("showPage('overview')");
- await wait("document.getElementById('ov-health').textContent.trim().length>0",'overview metrics before chart library');
+ await wait("!!_ovData&&!!document.querySelector('.ov-pcs-grid')",'overview metrics before chart library');
  assert.ok(await ev("typeof Chart==='undefined'"),'chart still blocked by isolated test');
  holdChart=false;
  await wait("typeof Chart==='function'&&Chart.version==='4.4.7'&&!!chartTrend30",'actual Chart.js renders');
  assert.equal(chartReads,1,'chart asset loaded once');
  assert.equal(excelReads,0,'overview never loads Excel');
+ // Mixed brand, multi-quantity, drafts/rejections and country filtering without changing existing fixture state.
+ const mixed=record(87);mixed.items=[{...original,sku_code:'G831',quantity:4,process_progress:'completed'},{...original,sku_code:'NETAC-X',quantity:9},{...original,sku_code:'G821',quantity:2}];
+ const draft={...record(86),status:'草稿',items:[{...original,quantity:7}]},reject={...record(85),status:'审批拒绝',items:[{...original,quantity:3}]},my={...record(84),country:'MY',items:[{...original,quantity:11}]},unknown={...record(83),items:[{...original,sku_code:'UNKNOWN',quantity:8}]};
+ records.push(mixed,draft,reject,my,unknown);products.push({id:'netac',sku_code:'NETAC-X',brand:'Netac'});
+ await ev("invalidateRecords();renderOverview()");
+ await wait("!!_ovData&&Array.from(document.querySelector('#ov-brand-filter').options).some(x=>x.value==='netac')",'mixed brands loaded');
+ await ev("document.getElementById('ov-brand-filter').value='redragon';document.getElementById('ov-country-filter').value='ID';renderOverview()");
+ await wait("!!_ovData&&!!chartStageDonut",'filtered metrics and charts ready');
+ await check("_ovData.total===12&&_ovData.completed===4&&_ovData.open===8&&_ovData.caseCount===6&&_ovData.excluded.draft===7&&_ovData.excluded.rejected===3&&_ovData.excluded.unknownBrand===8",'PCS and country/brand scope reconcile');
+ await check("chartStageDonut.data.datasets[0].data.reduce((s,n)=>s+n,0)===_ovData.total&&chartSkuTop10.data.labels.every(s=>['G831','G821'].includes(s))",'donut totals and SKU chart match selected brand');
+ await ev("showOverviewDrill('total')");
+ await check("document.getElementById('ov-drill-rows').textContent.includes('G821')&&!document.getElementById('ov-drill-rows').textContent.includes('NETAC-X')",'drilldown contains exact filtered rows');
+ records.splice(records.length-5,5);products.pop();
+ await ev("invalidateRecords();resetOverviewFilter()");
+ await wait("!!_ovData&&_ovData.total===6",'overview fixture restored');
  failExcel=true;
  await check("ensureExcel().then(v=>v===false)",'Excel asset failure is handled');
  failExcel=false;
