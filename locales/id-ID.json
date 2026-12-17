@@ -298,14 +298,16 @@
         "preview": "Pratinjau",
         "fullSize": "Buka foto lengkap untuk pihak luar",
         "include": "Konfirmasi foto sesuai untuk dibagikan dan sematkan",
-        "empty": "Tidak ada foto yang dapat disematkan dalam cakupan ini."
+        "empty": "Tidak ada foto yang dapat disematkan dalam cakupan ini.",
+        "shortNote": "Tinjau dan pilih foto yang sesuai untuk pihak luar.",
+        "rules": "Format dan batas foto"
       },
       "title": "Ekspor purnajual",
       "internal": "Catatan internal",
       "internalNote": "Alur kerja dan data internal",
       "brand": "Laporan klaim merek",
       "brandNote": "Satu merek · ringkasan dan rincian",
-      "detailNote": "Satu baris per item, terlepas dari tampilan daftar. Tinjau cakupan sebelum mengirim.",
+      "detailNote": "Satu baris per item. Tinjau sebelum mengirim.",
       "language": "Bahasa laporan",
       "noLines": "Tidak ada rincian item dalam cakupan ini.",
       "oneBrand": "Pilih tepat satu merek yang terkonfirmasi. Merek tidak dikenal atau campuran tidak dapat diekspor bersama.",
@@ -316,12 +318,12 @@
       "missingSN": "{count} baris tidak memiliki nomor seri. Periksa persyaratan merek.",
       "missingSNLabel": "SN belum dicatat",
       "nonFault": "{count} PCS tidak memiliki gejala kerusakan yang teridentifikasi atau merupakan retur non-kerusakan. Periksa apakah perlu disertakan.",
-      "reviewTitle": "Tinjau deskripsi dan nomor seri",
-      "reviewNote": "Deskripsi dapat berisi informasi pribadi atau internal. Edit teks untuk pihak luar tanpa mengubah catatan sumber. Teks tidak diterjemahkan otomatis; kategori mengikuti deskripsi yang dikirim.",
+      "reviewTitle": "Tinjau deskripsi dan SN",
+      "reviewNote": "Edit deskripsi untuk pihak luar tanpa mengubah catatan sumber. Hapus informasi pribadi atau internal yang tidak diperlukan; teks tidak diterjemahkan otomatis.",
       "description": "Deskripsi untuk pihak luar",
       "previous": "Sebelumnya",
       "next": "Berikutnya",
-      "consent": "Saya telah meninjau cakupan, nomor seri dan deskripsi, serta mengonfirmasi bahwa data ini sesuai untuk dibagikan kepada merek tersebut.",
+      "consent": "Saya telah meninjau cakupan, SN dan materi untuk pihak luar serta memastikan semuanya sesuai untuk merek ini.",
       "noEvidence": "Lampiran belum termasuk. Sertakan bukti yang telah ditinjau secara terpisah jika diperlukan.",
       "report": {
         "photo": "Foto",
@@ -351,6 +353,16 @@
         "total": "Total",
         "disclaimer": "Keluhan bukan kerusakan terkonfirmasi atau klaim yang diterima. Lampiran belum termasuk. Kolom biru untuk tindak lanjut; kosong berarti belum diisi.",
         "referenceNote": "Referensi klaim = ID kasus / nomor baris asli saat ekspor. Gunakan laporan ini saat membalas; bukan ID impor otomatis."
+      },
+      "checks": {
+        "title": "Sebelum ekspor",
+        "missingSN": "SN belum diisi",
+        "snNote": "Nomor seri produk hanya diperlukan jika diminta merek. Ekspor tetap tersedia.",
+        "unclear": "Retur non-kerusakan / kerusakan belum teridentifikasi",
+        "unclearNote": "Dikelompokkan berdasarkan alasan retur asli. Ini bukan bukti bahwa produk berfungsi normal. Tidak ada catatan yang dikeluarkan otomatis.",
+        "viewAllUnclear": "Tinjau semua item terkait",
+        "all": "Tampilkan semua item",
+        "noReason": "Alasan retur belum diisi"
       }
     },
     "exportDialog": {
