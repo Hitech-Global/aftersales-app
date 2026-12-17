@@ -282,6 +282,21 @@
     "dataAsOf": "数据更新时间"
   },
   "list": {
+    "exportDialog": {
+      "title": "导出内部售后台账",
+      "cancel": "取消",
+      "download": "导出 Excel",
+      "detailNote": "每条明细一行，仅导出符合范围的记录。",
+      "caseNote": "每个售后单一行汇总，并附对应明细表；汇总与明细不可重复合计。",
+      "allFiltered": "全部筛选结果（跨页）",
+      "checkedOnly": "仅当前页勾选明细",
+      "cases": "售后单",
+      "lines": "明细",
+      "pcs": "PCS",
+      "internalOnly": "内部台账含员工及处理流程信息，不建议直接发给品牌方。",
+      "changed": "筛选、数据或登录状态已变化，请重新确认范围。",
+      "failed": "导出失败，请重试。"
+    },
     "preview": {
       "title": "快速预览",
       "close": "关闭预览",
