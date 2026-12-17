@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.64"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.65"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -1594,7 +1594,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.64 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.65 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -2383,7 +2383,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.64';
+const FRONTEND_VERSION = '3.11.65';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -8816,17 +8816,17 @@ function exportAftersalesExcel(){return openAftersalesExport();}
 function buildBrandClaimWorkbook(rows,state,bundle){
  const info=brandClaimRows(rows),d=bundle?.list?.brandExport?.report,faults=bundle?.overview?.insights?.labels,purposes=bundle?.list?.brandExport?.claimScope;
  if(!info.valid||!state.reviewed||!d||!faults||!purposes||rows.some(x=>!state.claimGroups.has(brandClaimPurpose(x))))throw Error('BRAND_REPORT_NOT_READY');
- const headerKeys=['reference','date','country','sku','model','serial','qty','fault','description','evidence','requested','decision','approved','remarks','claimPurpose'];
+ const headerKeys=['reference','date','country','sku','model','serial','qty','fault','description','claimPurpose'];
  const tr=k=>{if(typeof d[k]!=='string'||!d[k])throw Error('BRAND_LOCALE_MISSING');return d[k];};
  const str=v=>v==null?'':String(v),details=[],groups=new Map();
- const photos=brandReportPhotoEntries(rows,state),photoRefs=new Map();
- for(const p of photos){if(!photoRefs.has(p.key))photoRefs.set(p.key,[]);photoRefs.get(p.key).push(p.id);}
+ const photos=brandReportPhotoEntries(rows,state);
+
  const dates=[],countries=new Set(),models=new Set(),cases=new Set();
  for(const x of info.lines){
   const it=x.it,r=x.r,country=normalizeAftersalesCountry(r.country),sku=str(it.sku_code),model=str(it.model),date=dateToStorage(r.aftersales_date)||'',qty=listQty(it),desc=brandClaimDescription(state,x),topic=overviewTopic(desc,it.return_reason),fault=faults[topic];
   if(typeof fault!=='string'||!fault)throw Error('BRAND_FAULT_LOCALE_MISSING');
   if(desc.length>32767)throw Error('BRAND_DESCRIPTION_TOO_LONG');
-  details.push([str(r.id)+' / '+(x.idx+1),date,country,sku,model,str(it.sn_code),qty,fault,desc,(photoRefs.get(aftersalesExportKey(x))||[]).join(', '),'','','','']);
+  details.push([str(r.id)+' / '+(x.idx+1),date,country,sku,model,str(it.sn_code),qty,fault,desc]);
   const purpose=brandClaimPurpose(x);if(typeof purposes[purpose]!=='string')throw Error('BRAND_PURPOSE_LOCALE');
   details.at(-1).push(purposes[purpose]);
   const key=JSON.stringify([country,sku,model,topic,purpose]);if(!groups.has(key))groups.set(key,[country,sku,model,fault,0,purposes[purpose]]);groups.get(key)[4]+=qty;
@@ -8837,15 +8837,15 @@ function buildBrandClaimWorkbook(rows,state,bundle){
  dates.sort();
  const dateRange=dates.length?dates[0]+(dates[0]===dates.at(-1)?'':' – '+dates.at(-1)):'';
  const countryText=[...countries].sort().join(', '),stats=[tr('cases'),cases.size,tr('models'),models.size,tr('qty'),total];
- const summaryData=[[tr('title')],['HITECH',info.brand,countryText],[tr('dateRange'),dateRange],[tr('generated'),formatDateLocal(new Date())],stats,[tr(photos.length?'photoDisclaimer':'disclaimer')],[tr('referenceNote')],[tr('country'),tr('sku'),tr('model'),tr('fault'),tr('qty'),tr('claimPurpose')],...summary,[tr('total'),'','','',total,'']];
+ const summaryData=[[tr('title')],['HITECH',info.brand,countryText],[tr('dateRange'),dateRange],[tr('generated'),formatDateLocal(new Date())],stats,[tr('country'),tr('sku'),tr('model'),tr('fault'),tr('qty'),tr('claimPurpose')],...summary,[tr('total'),'','','',total,'']];
  const ws=XLSX.utils.aoa_to_sheet(summaryData),detail=XLSX.utils.aoa_to_sheet([headerKeys.map(tr),...details]);
- ws['!cols']=[{wch:20},{wch:28},{wch:24},{wch:38},{wch:18},{wch:30}];ws['!merges']=[XLSX.utils.decode_range('A1:F1'),XLSX.utils.decode_range('B3:F3'),XLSX.utils.decode_range('A6:F6'),XLSX.utils.decode_range('A7:F7')];ws['!autofilter']={ref:'A8:F'+(8+summary.length)};
- ws['!rows']=[{hpt:32},{hpt:25},{hpt:22},{hpt:22},{hpt:28},{hpt:36},{hpt:34},{hpt:29}];
- for(let i=8;i<summaryData.length;i++)ws['!rows'][i]={hpt:Math.max(22,Math.min(66,18*Math.ceil(String(summaryData[i][3]||'').length/36)))};
- detail['!cols']=[27,15,10,22,20,24,12,34,66,22,28,27,15,35,30].map(wch=>({wch}));
+ ws['!cols']=[{wch:20},{wch:28},{wch:24},{wch:38},{wch:18},{wch:30}];ws['!merges']=[XLSX.utils.decode_range('A1:F1'),XLSX.utils.decode_range('B3:F3')];ws['!autofilter']={ref:'A6:F'+(6+summary.length)};
+ ws['!rows']=[{hpt:32},{hpt:25},{hpt:22},{hpt:22},{hpt:28},{hpt:29}];
+ for(let i=6;i<summaryData.length;i++)ws['!rows'][i]={hpt:Math.max(22,Math.min(66,18*Math.ceil(String(summaryData[i][3]||'').length/36)))};
+ detail['!cols']=[27,15,10,22,20,24,12,34,66,30].map(wch=>({wch}));
  detail['!autofilter']={ref:detail['!ref']};detail['!rows']=[{hpt:30},...details.map(row=>({hpt:Math.min(390,Math.max(32,16*Math.max(2,String(row[8]).split(/\n/).reduce((n,v)=>n+Math.max(1,Math.ceil(v.length/45)),0),Math.ceil(String(row[7]).length/27))))}))];
  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,tr('summarySheet'));XLSX.utils.book_append_sheet(wb,detail,tr('detailSheet'));
- if(photos.length){const evidence=XLSX.utils.aoa_to_sheet([[tr('evidence'),tr('reference'),tr('sku'),tr('photo')],...photos.map(p=>[p.id,p.reference,p.sku,''])]);evidence['!cols']=[{wch:18},{wch:30},{wch:24},{wch:48}];evidence['!rows']=[{hpt:29},...photos.map(()=>({hpt:180}))];XLSX.utils.book_append_sheet(wb,evidence,tr('evidenceSheet'));}
+ if(photos.length){const evidence=XLSX.utils.aoa_to_sheet([[tr('reference'),tr('sku'),tr('photo')],...photos.map(p=>[p.reference,p.sku,''])]);evidence['!cols']=[{wch:30},{wch:24},{wch:48}];evidence['!rows']=[{hpt:29},...photos.map(()=>({hpt:180}))];XLSX.utils.book_append_sheet(wb,evidence,tr('evidenceSheet'));}
  const safe=v=>String(v).normalize('NFKC').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/\s+/g,'_').slice(0,80)||'Brand';
  return {wb,total,lines:details.length,photos,filename:safe(info.brand)+'_'+safe(countryText.replace(/, /g,'-'))+'_Warranty_Claim_'+formatDateLocal(new Date()).replace(/-/g,'')+'.xlsx',summaryLast:summaryData.length};
 }
@@ -8870,13 +8870,13 @@ function serializeBrandClaim(report){
  const xf=(font,fill,border,align='left')=>'<xf numFmtId="0" fontId="'+font+'" fillId="'+fill+'" borderId="'+border+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="'+align+'" vertical="center" wrapText="1"/></xf>';
  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+fonts+fills+borders+'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">'+xf(0,0,0)+xf(1,2,0)+xf(0,0,1)+xf(3,3,1)+xf(0,3,1)+xf(2,4,0)+xf(0,4,0)+xf(3,4,1)+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
  rewrite('/xl/styles.xml',()=>styles);
- for(const [sheet,header,last] of [[1,8,report.summaryLast],[2,1,report.lines+1],...(report.photos?.length?[[3,1,report.photos.length+1]]:[])]){
+ for(const [sheet,header,last] of [[1,6,report.summaryLast],[2,1,report.lines+1],...(report.photos?.length?[[3,1,report.photos.length+1]]:[])]){
   rewrite('/xl/worksheets/sheet'+sheet+'.xml',xml=>{
    let seen=0;
    const styled=xml.replace(/<c\b([^>]*\br="([A-Z]+)(\d+)"[^>]*)>/g,(tag,attrs,col,r)=>{
-    const row=Number(r),response=sheet===2&&col>='J'&&col<='N';let style;
+    const row=Number(r);let style;
     if(sheet===1){style=row===1?5:row===header?1:row===last?7:row<header?6:2;}
-    else style=row===header?(response?3:1):response?4:2;
+    else style=row===header?1:2;
     seen++;
     const selfClosing=/\/\s*$/.test(attrs),clean=attrs.replace(/\s+s="[^"]*"/g,'').replace(/\/\s*$/,'');
     return '<c'+clean+' s="'+style+'"'+(selfClosing?'/>':'>');
@@ -8898,7 +8898,7 @@ function embedBrandPhotos(zip,photos,rewrite,enc){
   const n=i+1,rel='rId'+n,scale=Math.min(1,290/p.width,214/p.height),cx=Math.round(p.width*scale*9525),cy=Math.round(p.height*scale*9525);
   add('xl/media/evidence'+n+'.jpg',p.bytes);
   links.push([rel,'image','../media/evidence'+n+'.jpg']);
-  drawings.push('<xdr:oneCellAnchor><xdr:from><xdr:col>3</xdr:col><xdr:colOff>76200</xdr:colOff><xdr:row>'+n+'</xdr:row><xdr:rowOff>76200</xdr:rowOff></xdr:from><xdr:ext cx="'+cx+'" cy="'+cy+'"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'+n+'" name="Evidence '+p.id+'"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="'+rel+'"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>');
+  drawings.push('<xdr:oneCellAnchor><xdr:from><xdr:col>2</xdr:col><xdr:colOff>76200</xdr:colOff><xdr:row>'+n+'</xdr:row><xdr:rowOff>76200</xdr:rowOff></xdr:from><xdr:ext cx="'+cx+'" cy="'+cy+'"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'+n+'" name="Evidence '+p.id+'"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="'+rel+'"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>');
  });
  add('xl/drawings/drawing1.xml',xml+'<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="'+docRel+'">'+drawings.join('')+'</xdr:wsDr>');
  add('xl/drawings/_rels/drawing1.xml.rels',rels(links));
