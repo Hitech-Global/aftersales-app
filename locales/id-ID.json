@@ -282,6 +282,21 @@
     "dataAsOf": "Data per"
   },
   "list": {
+    "exportDialog": {
+      "title": "Ekspor catatan internal",
+      "cancel": "Batal",
+      "download": "Ekspor Excel",
+      "detailNote": "Satu baris per item; hanya catatan dalam cakupan terpilih.",
+      "caseNote": "Satu ringkasan per kasus dan rincian item terkait. Jangan menjumlahkan kedua lembar.",
+      "allFiltered": "Semua hasil filter (semua halaman)",
+      "checkedOnly": "Item dicentang pada halaman ini",
+      "cases": "Kasus",
+      "lines": "Baris item",
+      "pcs": "PCS",
+      "internalOnly": "Catatan internal mencakup informasi staf dan alur kerja. Tidak untuk dibagikan langsung kepada merek.",
+      "changed": "Filter, data, atau sesi berubah. Konfirmasi kembali cakupan.",
+      "failed": "Ekspor gagal. Coba lagi."
+    },
     "preview": {
       "title": "Pratinjau cepat",
       "close": "Tutup pratinjau",
