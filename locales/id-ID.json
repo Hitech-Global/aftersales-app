@@ -284,6 +284,7 @@
   "list": {
     "brandExport": {
       "claimScope": {
+        "noneSelected": "Belum ada item klaim terpilih. Pilih kategori yang ingin disertakan.",
         "title": "Cakupan klaim merek",
         "defect": "Kerusakan produk",
         "defectNote": "Gangguan fungsi dan kerusakan hardware",
