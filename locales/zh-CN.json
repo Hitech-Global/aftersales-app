@@ -96,11 +96,11 @@
   },
   "overview": {
     "insights": {
-      "topicsTitle": "历史问题主题",
-      "topicsNote": "基于问题说明的关键词归类，仅代表反馈现象，不是已确认的故障。每条明细只计入一个主题。",
+      "topicsTitle": "故障分类",
+      "topicsNote": "依据问题说明辅助归类，非检测确认故障。每条明细仅计入一类。",
       "ageTitle": "未完成售后账龄",
       "ageNote": "按售后日期至今天的自然日计算；占比以未完成 PCS 为基准，不等同于超期判定。",
-      "moreTopics": "展开其他主题",
+      "moreTopics": "展开其他故障类型",
       "noOpen": "当前范围内没有未完成售后。",
       "originalText": "问题说明原文",
       "ageDays": "已登记天数",
@@ -122,15 +122,21 @@
         "power": "电源／充电异常",
         "software": "软件／设置异常",
         "performance": "性能异常",
-        "mixed": "多个主题，待核查",
-        "unspecified": "描述不足／未归类",
-        "missing": "无问题说明",
+        "mixed": "多种／冲突描述，待核查",
+        "unspecified": "未明确故障",
+        "missing": "缺少问题说明",
         "age0": "0–6 天",
         "age7": "7–13 天",
         "age14": "14–29 天",
         "age30": "30 天及以上",
-        "ageUnknown": "日期缺失或异常"
-      }
+        "ageUnknown": "日期缺失或异常",
+        "nonFault": "非故障退货／反馈正常",
+        "notIndicated": "可二次销售／包装／缺件，无可识别故障"
+      },
+      "faultBasis": "待分析 PCS · 下方占比基于此数量",
+      "noFaultReports": "当前范围内没有待分析的故障反馈。",
+      "excludedFaults": "未纳入故障分析",
+      "exclusionBasis": "此处占比以全部有效售后 PCS 为基准。"
     },
     "workbench": {
       "period": "日期范围",

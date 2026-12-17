@@ -96,11 +96,11 @@
   },
   "overview": {
     "insights": {
-      "topicsTitle": "Tema keluhan yang dilaporkan",
-      "topicsNote": "Analisis kata kunci dari deskripsi masalah, bukan kerusakan terkonfirmasi. Setiap baris masuk satu tema.",
+      "topicsTitle": "Jenis Kerusakan",
+      "topicsNote": "Berdasarkan deskripsi keluhan, bukan kerusakan terkonfirmasi. Setiap baris masuk satu kategori.",
       "ageTitle": "Usia retur belum selesai",
       "ageNote": "Hari kalender sejak tanggal retur hingga hari ini. Persentase berdasarkan PCS belum selesai, bukan aturan keterlambatan.",
-      "moreTopics": "Tema lainnya",
+      "moreTopics": "Jenis kerusakan lainnya",
       "noOpen": "Tidak ada item belum selesai dalam cakupan ini.",
       "originalText": "Deskripsi masalah asli",
       "ageDays": "Hari sejak tanggal retur",
@@ -122,15 +122,21 @@
         "power": "Masalah daya / pengisian",
         "software": "Masalah software / pengaturan",
         "performance": "Masalah performa",
-        "mixed": "Beberapa tema, perlu ditinjau",
-        "unspecified": "Detail kurang / belum terklasifikasi",
+        "mixed": "Keluhan ganda atau bertentangan",
+        "unspecified": "Kerusakan belum jelas",
         "missing": "Tanpa deskripsi masalah",
         "age0": "0–6 hari",
         "age7": "7–13 hari",
         "age14": "14–29 hari",
         "age30": "30+ hari",
-        "ageUnknown": "Tanggal kosong atau tidak valid"
-      }
+        "ageUnknown": "Tanggal kosong atau tidak valid",
+        "nonFault": "Retur non-kerusakan / dilaporkan normal",
+        "notIndicated": "Dapat dijual kembali / kemasan / aksesori kurang; gejala belum teridentifikasi"
+      },
+      "faultBasis": "PCS untuk analisis · dasar persentase di bawah",
+      "noFaultReports": "Tidak ada keluhan kerusakan yang perlu dianalisis dalam cakupan ini.",
+      "excludedFaults": "Di luar analisis kerusakan",
+      "exclusionBasis": "Persentase ini berdasarkan seluruh PCS retur yang valid."
     },
     "workbench": {
       "period": "Rentang tanggal",

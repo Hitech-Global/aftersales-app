@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.56"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.57"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -974,6 +974,8 @@ select option{background:var(--card-bg);color:var(--text)}
 #page-overview .ov-recent-status{white-space:normal}
 #page-overview .ov-recent-date{min-width:0}
 #page-overview .chart-trend{height:222px}
+#page-overview .ov-insight-basis{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0 10px;padding:8px 8px 10px;border-bottom:1px solid var(--border-light);font-size:12px;color:var(--text-secondary)}
+#page-overview .ov-insight-basis strong{font-size:18px;font-weight:650;color:var(--text);font-variant-numeric:tabular-nums}
 #page-overview .ov-insight-note{font-size:12px;color:var(--text-secondary);line-height:1.5;margin:-5px 0 10px}
 #page-overview .ov-insight-more{border-top:1px solid var(--border-light);margin-top:6px;padding-top:8px}
 #page-overview .ov-insight-more summary{cursor:pointer;font-size:12px;color:var(--text-secondary);padding:4px 8px}
@@ -1510,7 +1512,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.56 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.57 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -2295,7 +2297,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.56';
+const FRONTEND_VERSION = '3.11.57';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -4230,17 +4232,25 @@ const OV_TOPIC_RULES=[
  ['software',/(?:software terlalu rumit|tidak (?:bisa|dapat) (?:connect|terhubung|disetting).{0,20}software|fitur macro nya tidak bisa|tidak bisa setel polling rate melalui software|软件异常|宏功能异常)/i],
  ['performance',/(?:kecepatan tulis.{0,30}(?:lambat|rendah)|polling rate.{0,60}(?:ga nyampe|mentok)|容量异常|速度异常|write speed.{0,20}slow)/i]
 ];
-function overviewTopic(value){
+const OV_NONFAULT_TOPICS=new Set(['delivery','cancellation','packaging','buyer','fulfillment']);
+const OV_FAULT_EXCLUDED=new Set(['nonFault','notIndicated']);
+function overviewTopic(value,reason=''){
  const raw=typeof value==='string'?value.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim():'';
- if(!raw)return 'missing';
  const detail=raw.split(/(?:deskripsi|description|customer['’]s remarks|问题说明)\s*:?\s*/i).pop().trim();
  const text=detail||raw;
- if(/^(?:claim warranty|claim garansi|klaim garansi|ldu mii|returan gs shop|replacement hosana|retur ear|bisa dijual kembali|masih segel|retur and refund|retur refund|return & refund)$/.test(text))return 'unspecified';
- // Reject explicit statements of normal operation as fault evidence.
  const normal=/(?:produk berfungsi normal|product works normally|tidak ada (?:masalah|kendala)|无故障|功能正常)/i.test(text);
- const matches=OV_TOPIC_RULES.filter(([key,rule])=>(!normal||['delivery','cancellation','packaging','buyer','fulfillment'].includes(key))&&rule.test(text)).map(([key])=>key);
- if(matches.length===1)return matches[0];
- return matches.length>1?'mixed':'unspecified';
+ const matches=OV_TOPIC_RULES.filter(([,rule])=>rule.test(text)).map(([key])=>key);
+ const faults=matches.filter(key=>!OV_NONFAULT_TOPICS.has(key));
+ const other=matches.some(key=>OV_NONFAULT_TOPICS.has(key));
+ // Conflicting or multiple reports require review, never infer a confirmed defect.
+ if(faults.length&&(normal||other||faults.length>1))return 'mixed';
+ if(faults.length===1)return faults[0];
+ if(normal||other)return 'nonFault';
+ // Existing disposition is only an exclusion signal when no symptom is recognized.
+ // Unspecified descriptions in these routes are not proof that the product works.
+ const r=String(reason||'').trim().toLowerCase();
+ if(['可二次销售','彩盒损坏','配件缺失','resellable','resaleable','erp','color_box','box_damage','damaged packaging','box damaged','missing accessories','parts','bisa dijual kembali','box rusak','kemasan rusak','aksesori tidak lengkap'].includes(r))return 'notIndicated';
+ return text?'unspecified':'missing';
 }
 const OV_AGE_KEYS=['age0','age7','age14','age30','ageUnknown'];
 function overviewAgeDays(date,today){
@@ -4253,14 +4263,16 @@ function overviewAgeKey(n){return n===null?'ageUnknown':n<7?'age0':n<14?'age7':n
 function overviewInsights(rows,today=formatDateLocal(new Date())){
  const topicRows=new Map(),ageRows=new Map(OV_AGE_KEYS.map(k=>[k,[]]));
  for(const row of rows){
-  const key=overviewTopic(row.item.fault_description);
+  const key=overviewTopic(row.item.fault_description,row.item.return_reason);
   if(!topicRows.has(key))topicRows.set(key,[]);
   topicRows.get(key).push(row);
   if(row.stage!=='completed')ageRows.get(overviewAgeKey(overviewAgeDays(overviewAgeSource(row),today))).push(row);
  }
  const count=xs=>xs.reduce((n,x)=>n+x.qty,0);
  const topics=[...topicRows].map(([k,v])=>[k,count(v)]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
- return {topicRows,ageRows,topics,ages:[...ageRows].map(([k,v])=>[k,count(v)]),today};
+ const excludedFaultPCS=topics.filter(([k])=>OV_FAULT_EXCLUDED.has(k)).reduce((n,[,v])=>n+v,0);
+ const faultPCS=topics.reduce((n,[k,v])=>n+(OV_FAULT_EXCLUDED.has(k)?0:v),0);
+ return {faultPCS,excludedFaultPCS,topicRows,ageRows,topics,ages:[...ageRows].map(([k,v])=>[k,count(v)]),today};
 }
 
 function overviewCompute(records,brands,filter){
@@ -4322,9 +4334,10 @@ function renderOverviewRank(id,data,type,total){
 function renderOverviewInsights(m){
  const row=(type,key,n,total)=>'<button type="button" class="ov-rank-row" data-ov-insight="'+type+':'+key+'" onclick="showOverviewDrill(\''+type+':'+key+'\')"><span class="ov-rank-name">'+esc(t('overview.insights.labels.'+key))+'</span><span class="ov-rank-value">'+ovNum(n)+' PCS<small>'+(total?(n/total*100).toFixed(1)+'%':'—')+'</small></span><span class="ov-rank-track" aria-hidden="true"><span style="width:'+(total?n/total*100:0)+'%"></span></span></button>';
  const other=new Set(['unspecified','missing','mixed']);
- const ranked=m.insights.topics.filter(([k])=>!other.has(k)),unclear=m.insights.topics.filter(([k])=>other.has(k));
+ const ranked=m.insights.topics.filter(([k])=>!other.has(k)&&!OV_FAULT_EXCLUDED.has(k)),unclear=m.insights.topics.filter(([k])=>other.has(k)),excluded=m.insights.topics.filter(([k])=>OV_FAULT_EXCLUDED.has(k));
+ const base=m.insights.faultPCS;
  const topics=document.getElementById('ov-topics'),aging=document.getElementById('ov-aging');
- topics.innerHTML=!m.total?'<div class="empty-state">'+esc(t('overview.chart.noData'))+'</div>':ranked.slice(0,5).map(([k,n])=>row('topic',k,n,m.total)).join('')+(ranked.length>5?'<details class="ov-insight-more"><summary>'+esc(t('overview.insights.moreTopics'))+' ('+ovNum(ranked.length-5)+')</summary>'+ranked.slice(5).map(([k,n])=>row('topic',k,n,m.total)).join('')+'</details>':'')+(ranked.length&&unclear.length?'<div class="ov-insight-separator"></div>':'')+unclear.map(([k,n])=>row('topic',k,n,m.total)).join('');
+ topics.innerHTML=!m.total?'<div class="empty-state">'+esc(t('overview.chart.noData'))+'</div>':'<div class="ov-insight-basis"><strong>'+ovNum(base)+' PCS</strong><span>'+esc(t('overview.insights.faultBasis'))+'</span></div>'+(base?ranked.slice(0,5).map(([k,n])=>row('topic',k,n,base)).join('')+(ranked.length>5?'<details class="ov-insight-more"><summary>'+esc(t('overview.insights.moreTopics'))+' ('+ovNum(ranked.length-5)+')</summary>'+ranked.slice(5).map(([k,n])=>row('topic',k,n,base)).join('')+'</details>':'')+(ranked.length&&unclear.length?'<div class="ov-insight-separator"></div>':'')+unclear.map(([k,n])=>row('topic',k,n,base)).join(''):'<div class="empty-state">'+esc(t('overview.insights.noFaultReports'))+'</div>')+(excluded.length?'<details class="ov-insight-more" id="ov-fault-exclusions"><summary>'+esc(t('overview.insights.excludedFaults'))+' · '+ovNum(m.insights.excludedFaultPCS)+' PCS</summary>'+excluded.map(([k,n])=>row('topic',k,n,m.total)).join('')+'<p class="ov-insight-note">'+esc(t('overview.insights.exclusionBasis'))+'</p></details>':'');
  aging.innerHTML=m.open?m.insights.ages.map(([k,n])=>row('age',k,n,m.open)).join(''):'<div class="empty-state">'+esc(t('overview.insights.noOpen'))+'</div>';
 }
 
