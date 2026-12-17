@@ -472,6 +472,10 @@ function requireLogin(req, res, next) {
 }
 
 // ==================== 妙搭 Webhook 客户同步 ====================
+// PSI catalog-only preview: session middleware above is authoritative; off by default.
+const psiCatalogRuntime = require('./integrations/psi-catalog-runtime').createPsiCatalogRuntime({express});
+psiCatalogRuntime.mount(app);
+
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || '';
 
 /**
