@@ -25,7 +25,7 @@ const records=[record(1,newResolution('approved')),record(2),record(3,newResolut
 const warehouse={id:'test-wh',category:'damaged_warehouse_ID',code:'TEST-WH-1',label_en:'Isolated damaged packaging warehouse',enabled:true};
 const boxRecord=record(4);boxRecord.items[0]={...original,return_reason:'彩盒损坏',quantity:2};records.push(boxRecord);
 const repairRecord=record(5);repairRecord.items[0]={...original};records.push(repairRecord);
-const evidencePNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAAAS0lEQVR4nO3PQQ3AIADAQEAMGpGIrIngcVnSU9DOfe74s6UDXjWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgff+cAbYHGandAAAAAElFTkSuQmCC','base64');
+const evidencePNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAAAS0lEQVR4nO3PQQ3AIADAQEAMGpGIrIngcVnSU9DOfe74s6UDXjWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgNaA1oDWgff+cAbYHGandAAAAAElFTkSuQmCC','base64');
 const requests=[],getPaths=[];let recordReads=0,recordReadFailure=false,recordReadDelay=0,chartReads=0,excelReads=0,failExcel=false,holdChart=false,holdFlows=false,holdBulk=false,bulkCount=0,saveCount=0,failSaveAt=0,uncertainSaveAt=0;
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8').replace(/<script\s+src="https?:\/\/[^"]+"[^>]*><\/script>/gi,'').replace(/<link[^>]+href="https?:\/\/[^"]+"[^>]*>/gi,'');
 const server=http.createServer(async(req,res)=>{
