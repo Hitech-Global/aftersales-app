@@ -280,11 +280,11 @@ async function main(){
  await check("(async()=>{const original=XLSX.writeFile;let captured;XLSX.writeFile=(wb,name)=>{captured={wb,name}};try{await downloadProductTemplate();const bytes=XLSX.write(captured.wb,{bookType:'xlsx',type:'array'});const reopened=XLSX.read(bytes,{type:'array'});return captured.name.endsWith('.xlsx')&&XLSX.utils.sheet_to_json(reopened.Sheets[reopened.SheetNames[0]],{header:1})[1][0]==='IPHONE15-PRO-128';}finally{XLSX.writeFile=original;}})()",'actual Excel template write and read round-trip');
  // State classification and export must share exactly the same scoped item set.
  const stageMix=record(76);stageMix.items=[
-  {...original,quantity:2},
+  {...original,quantity:2,sn_code:'00001234',order_no:'0000009876',tracking_number:'000098765',model:'Demo M1',fault_description:'=1+1'},
   {...original,quantity:3,resolution:newResolution('pending')},
   {...original,quantity:4,resolution:newResolution('approved')},
   {...original,quantity:5,process_progress:'completed'},
-  {...original,quantity:6,resolution:{type:'customer_replacement',status:'rejected',execution_status:'not_started'}},
+  {...original,quantity:6,sn_code:'00005678',order_no:'0000001234',tracking_number:'000012345',model:'Demo M2',fault_description:'Second exact issue',resolution:{type:'customer_replacement',status:'rejected',execution_status:'not_started'}},
   {...original,quantity:7,resolution:{type:box.TYPE,status:'approved',execution_status:'not_started',box_stockin:box.build({...original,return_reason:'彩盒损坏',quantity:7},'ID',warehouse,{warehouse_id:warehouse.id,quality_confirmed:true,quality_note:'Inspection'})}},
   {...original,quantity:8,resolution:{type:'factory_repair_return_warehouse',status:'approved',execution_status:'in_progress',repair:{stage:'stockin',events:[],sku:'G831',quantity:8,country:'ID',factory:'test'}}}
  ];
@@ -296,10 +296,24 @@ async function main(){
  await ev("setQuickFilter('pendingProcessing')");
  await wait("document.querySelectorAll('#table-area .item-checkbox').length===2",'pending only matching items');
  await check("Array.from(document.querySelectorAll('#table-area .item-checkbox')).map(x=>Number(x.dataset.itemIndex)).join(',')==='0,4'&&document.getElementById('list-scope-summary').textContent.includes('8 PCS')",'rejected resolution returns to pending; exact indices and quantities');
- await check("(async()=>{const original=XLSX.writeFile;let captured;XLSX.writeFile=(wb)=>captured=wb;try{await exportAftersalesExcel();const rows=XLSX.utils.sheet_to_json(captured.Sheets[captured.SheetNames[0]],{header:1});return rows.length===3&&rows.slice(1).reduce((n,r)=>n+r[9],0)===8;}finally{XLSX.writeFile=original;}})()",'export uses same selected item scope');
+ await ev("document.querySelector('#table-area .item-checkbox').checked=true;onItemCheckboxChange();openAftersalesExport()");
+ await wait("!!_aftersalesExportState","scoped export dialog prepared");
+ await check("_aftersalesExportState.choice==='checked'&&aftersalesExportStats(_aftersalesExportState.chosen,'item').pcs===2&&document.querySelector('#aftersales-export-body .ex-metrics').textContent.includes('2')","checked-only default and preview");
+ await check("(async()=>{const original=XLSX.writeFile;let captured;XLSX.writeFile=(wb,name)=>captured={wb,name};try{await confirmAftersalesExport();const w=XLSX.read(XLSX.write(captured.wb,{bookType:'xlsx',type:'array'}),{type:'array',cellStyles:true}),ws=w.Sheets[w.SheetNames[0]],r=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});return r.length===2&&r[0].length===22&&r[1].length===22&&r[1][7]==='00001234'&&r[1][8]==='Demo M1'&&r[1][9]===2&&r[1][10]==='0000009876'&&r[1][12]==='=1+1'&&ws.M2.t==='s'&&!ws.M2.f&&r[1][20]===1&&r[1][21]==='000098765'&&!!ws['!autofilter']&&captured.name.includes('items');}finally{XLSX.writeFile=original;}})()","checked export round-trip preserves exact row, leading zeroes and literal text");
+ await ev("openAftersalesExport()");
+ await wait("!!_aftersalesExportState","export reopened");
+ await ev("document.querySelector('#aftersales-export-body input[value=all]').click()");
+ await check("_aftersalesExportState.choice==='all'&&aftersalesExportStats(_aftersalesExportState.all,'item').pcs===8","all filtered scope includes unchecked items");
+ await check("(async()=>{const original=XLSX.writeFile;let captured;XLSX.writeFile=wb=>captured=wb;try{await confirmAftersalesExport();const rows=XLSX.utils.sheet_to_json(captured.Sheets[captured.SheetNames[0]],{header:1});return rows.length===3&&rows.slice(1).reduce((n,r)=>n+r[9],0)===8&&rows.slice(1).map(r=>r[20]).join(',')==='1,5';}finally{XLSX.writeFile=original;}})()","export uses same selected item scope");
+ await ev("openAftersalesExport()");
+ await wait("!!_aftersalesExportState","export ready before invalidation");
+ await check("(async()=>{let count=0;const old=XLSX.writeFile;XLSX.writeFile=()=>count++;try{invalidateRecords();await confirmAftersalesExport();return count===0&&document.getElementById('aftersales-export-confirm').disabled&&!!document.querySelector('#aftersales-export-body [role=alert]');}finally{XLSX.writeFile=old;closeAftersalesExport();}})()","changed data prevents stale-scope export");
  await ev("switchListMode('record')");
  await wait("document.querySelectorAll('#table-area tbody tr').length===1&&!document.querySelector('#table-area .item-checkbox')",'matched case mode');
  await check("document.querySelector('[data-stage=pendingProcessing] .qf-count').textContent==='1'&&document.getElementById('list-scope-summary').textContent.includes('8 PCS')",'case mode counts unique cases and retains filtered PCS');
+ await ev("openAftersalesExport()");
+ await wait("!!_aftersalesExportState&&_aftersalesExportState.scope.mode==='record'",'case export prepared');
+ await check("(async()=>{const original=XLSX.writeFile;let captured;XLSX.writeFile=(wb,name)=>captured={wb,name};try{await confirmAftersalesExport();const w=XLSX.read(XLSX.write(captured.wb,{bookType:'xlsx',type:'array'}),{type:'array'});const [a,b]=w.SheetNames.map(n=>XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,defval:''}));return a.length===2&&a[0].length===22&&a[1].length===22&&a[1][7]==='00001234；00005678'&&a[1][8]==='Demo M1；Demo M2'&&a[1][9]===8&&a[1][10]==='0000009876；0000001234'&&b.length===3&&b.slice(1).every(r=>r.length===22)&&b.slice(1).reduce((n,r)=>n+r[9],0)===8&&b.slice(1).map(r=>r[20]).join(',')==='1,5'&&captured.name.includes('cases');}finally{XLSX.writeFile=original;}})()",'case workbook alignment and exact detail sheet round-trip');
  await ev("setQuickFilter('boxStockin')");
  await wait("document.querySelectorAll('#table-area .item-checkbox').length===2",'stock-in subqueue includes box and repair stock-in');
  await check("Array.from(document.querySelectorAll('#table-area .item-checkbox')).map(x=>Number(x.dataset.itemIndex)).join(',')==='5,6'",'stock-in queue preserves original indices');

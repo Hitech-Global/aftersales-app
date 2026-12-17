@@ -282,6 +282,21 @@
     "dataAsOf": "Data as of"
   },
   "list": {
+    "exportDialog": {
+      "title": "Export internal records",
+      "cancel": "Cancel",
+      "download": "Export Excel",
+      "detailNote": "One row per item; only records in the chosen scope.",
+      "caseNote": "One summary row per case plus matching item details. Do not add totals across both sheets.",
+      "allFiltered": "All filtered results (all pages)",
+      "checkedOnly": "Checked items on this page",
+      "cases": "Cases",
+      "lines": "Item lines",
+      "pcs": "PCS",
+      "internalOnly": "Internal records include employee and workflow information. Not intended for direct sharing with brands.",
+      "changed": "Filters, data or session changed. Confirm the scope again.",
+      "failed": "Export failed. Please retry."
+    },
     "preview": {
       "title": "Quick preview",
       "close": "Close preview",
