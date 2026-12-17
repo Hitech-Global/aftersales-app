@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.61"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.62"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -176,7 +176,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text"
 .date-picker-btn:hover{background:var(--primary-light);color:var(--primary)}
 .custom-date-panel{position:fixed;top:0;left:0;z-index:1000;width:258px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;box-shadow:0 14px 36px rgba(0,0,0,.18);padding:10px;display:none}
 .custom-date-panel.open{display:block}
-.custom-date-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.custom-date-header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.custom-date-selects{display:flex;align-items:center;gap:4px;min-width:0;flex:1}
+.custom-date-selects select{min-width:0;max-width:100%;font:inherit;font-size:12px;color:var(--text);background:var(--card-bg);border:1px solid var(--border);border-radius:6px;padding:4px;height:30px}
+.custom-date-selects [data-date-month]{flex:1}
+.custom-date-selects [data-date-year]{flex-shrink:0;width:65px}
+.custom-date-nav{flex-shrink:0}
+.custom-date-panel{max-width:calc(100vw - 16px);box-sizing:border-box;max-height:calc(100dvh - 16px);overflow-y:auto}
+.custom-date-panel button:focus-visible,.custom-date-panel select:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
 .custom-date-title{font-size:13px;font-weight:600;color:var(--text)}
 .custom-date-nav{display:flex;gap:4px}
 .custom-date-nav button{width:26px;height:26px;border:1px solid var(--border);background:var(--card-bg);border-radius:6px;cursor:pointer;color:var(--text-secondary);font-size:14px}
@@ -1581,7 +1588,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.61 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.62 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -1630,11 +1637,11 @@ html[data-theme="dark"]{color-scheme:dark}
               <div class="ov-filter-group"><label data-i18n="overview.workbench.period"></label><div class="ov-periods" role="group" data-i18n-aria-label="overview.workbench.period"><button type="button" data-ov-days="0" aria-pressed="true" onclick="setOverviewPeriod(0)" data-i18n="overview.pcs.allTime"></button><button type="button" data-ov-days="7" aria-pressed="false" onclick="setOverviewPeriod(7)" data-i18n="overview.workbench.days7"></button><button type="button" data-ov-days="14" aria-pressed="false" onclick="setOverviewPeriod(14)" data-i18n="overview.workbench.days14"></button><button type="button" data-ov-days="30" aria-pressed="false" onclick="setOverviewPeriod(30)" data-i18n="overview.workbench.days30"></button></div></div>
               <div class="ov-filter-group">
                 <label data-i18n="overview.filter.startDate"></label>
-                <input type="text" class="date-input" id="ov-start-date" inputmode="numeric" onblur="normalizeDateInput(this);renderOverview()" onchange="normalizeDateInput(this);renderOverview()">
+                <input type="text" class="date-input" id="ov-start-date" inputmode="numeric" onchange="normalizeDateInput(this);renderOverview()">
               </div>
               <div class="ov-filter-group">
                 <label data-i18n="overview.filter.endDate"></label>
-                <input type="text" class="date-input" id="ov-end-date" inputmode="numeric" onblur="normalizeDateInput(this);renderOverview()" onchange="normalizeDateInput(this);renderOverview()">
+                <input type="text" class="date-input" id="ov-end-date" inputmode="numeric" onchange="normalizeDateInput(this);renderOverview()">
               </div>
               <div class="ov-filter-group">
                 <label data-i18n="overview.filter.brand"></label>
@@ -1749,10 +1756,10 @@ html[data-theme="dark"]{color-scheme:dark}
                 </select>
               </div><div class="filter-group date-filter">
                 <label data-i18n="list.filter.startDate"></label>
-                <input type="text" class="date-input" id="list-start-date" inputmode="numeric" onblur="normalizeDateInput(this);renderList()" onchange="normalizeDateInput(this);renderList()">
+                <input type="text" class="date-input" id="list-start-date" inputmode="numeric" onchange="normalizeDateInput(this);renderList()">
               </div><div class="filter-group date-filter">
                 <label data-i18n="list.filter.endDate"></label>
-                <input type="text" class="date-input" id="list-end-date" inputmode="numeric" onblur="normalizeDateInput(this);renderList()" onchange="normalizeDateInput(this);renderList()">
+                <input type="text" class="date-input" id="list-end-date" inputmode="numeric" onchange="normalizeDateInput(this);renderList()">
               </div><div class="lw-filter-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="clearListFilter()" data-i18n="list.btnClear"></button><button type="button" class="btn btn-secondary btn-sm" onclick="toggleListAdvanced(false,true)" data-i18n="list.workbench.done"></button></div></div>
             <div class="lw-chips hidden" id="lw-chips"></div>
             <div class="lw-summary-row"><div class="lw-summary"><span id="list-scope-summary" class="qf-scope-note" aria-live="polite"></span><span id="lw-case-note" class="lw-case-note"></span></div>
@@ -1908,11 +1915,11 @@ html[data-theme="dark"]{color-scheme:dark}
               </div>
               <div class="filter-group">
                 <label data-i18n="approval.filter.startDate"></label>
-                <input type="text" class="date-input" id="appr-start-date" inputmode="numeric" onblur="normalizeDateInput(this);renderApproval()" onchange="normalizeDateInput(this);renderApproval()">
+                <input type="text" class="date-input" id="appr-start-date" inputmode="numeric" onchange="normalizeDateInput(this);renderApproval()">
               </div>
               <div class="filter-group">
                 <label data-i18n="approval.filter.endDate"></label>
-                <input type="text" class="date-input" id="appr-end-date" inputmode="numeric" onblur="normalizeDateInput(this);renderApproval()" onchange="normalizeDateInput(this);renderApproval()">
+                <input type="text" class="date-input" id="appr-end-date" inputmode="numeric" onchange="normalizeDateInput(this);renderApproval()">
               </div>
               <div class="filter-actions">
                 <button class="btn btn-clear" onclick="clearApprovalFilter()" data-i18n="approval.btnClear"></button>
@@ -2370,7 +2377,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.61';
+const FRONTEND_VERSION = '3.11.62';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -3453,9 +3460,9 @@ function getDateLocale(){
 function getDatePanelLabels(){
   const locale=getDateLocale();
   const labels={
-    'zh-CN':{clear:'清除',today:'今天',prev:'上个月',next:'下个月'},
-    'en-US':{clear:'Clear',today:'Today',prev:'Previous month',next:'Next month'},
-    'id-ID':{clear:'Hapus',today:'Hari ini',prev:'Bulan sebelumnya',next:'Bulan berikutnya'}
+    'zh-CN':{clear:'清除',today:'今天',prev:'上个月',next:'下个月',month:'月份',year:'年份'},
+    'en-US':{clear:'Clear',today:'Today',prev:'Previous month',next:'Next month',month:'Month',year:'Year'},
+    'id-ID':{clear:'Hapus',today:'Hari ini',prev:'Bulan sebelumnya',next:'Bulan berikutnya',month:'Bulan',year:'Tahun'}
   };
   return labels[locale]||labels['zh-CN'];
 }
@@ -3478,13 +3485,15 @@ function renderCustomDatePanel(input){
     view=new Date(view.getFullYear(),view.getMonth(),1);
   }
   panel.dataset.view=formatDateLocal(view);
-  const monthTitle=new Intl.DateTimeFormat(locale,{year:'numeric',month:'long'}).format(view);
+  const year=view.getFullYear(),month=view.getMonth(),minYear=Math.min(1900,year),maxYear=Math.max(2100,year);
+  const monthFormat=new Intl.DateTimeFormat(locale,{month:'short'}),monthOptions=Array.from({length:12},(_,i)=>'<option value="'+i+'" '+(i===month?'selected':'')+'>'+esc(monthFormat.format(new Date(2026,i,1)))+'</option>').join('');
+  const yearOptions=Array.from({length:maxYear-minYear+1},(_,i)=>minYear+i).map(y=>'<option value="'+y+'" '+(y===year?'selected':'')+'>'+y+'</option>').join('');
   const firstDay=new Date(view.getFullYear(),view.getMonth(),1);
   const gridStart=new Date(firstDay);
   gridStart.setDate(firstDay.getDate()-firstDay.getDay());
   const today=formatDateLocal(new Date());
   let html=`<div class="custom-date-header">
-    <div class="custom-date-title">${esc(monthTitle)}</div>
+    <div class="custom-date-selects"><select data-date-month aria-label="${escAttr(labels.month)}">${monthOptions}</select><select data-date-year aria-label="${escAttr(labels.year)}">${yearOptions}</select></div>
     <div class="custom-date-nav">
       <button type="button" data-date-nav="-1" aria-label="${escAttr(labels.prev)}">&#x2039;</button>
       <button type="button" data-date-nav="1" aria-label="${escAttr(labels.next)}">&#x203A;</button>
@@ -3498,21 +3507,27 @@ function renderCustomDatePanel(input){
     if(d.getMonth()!==view.getMonth()) classes.push('muted');
     if(storage===today) classes.push('today');
     if(selected&&storage===selected) classes.push('selected');
-    html+=`<button type="button" class="${classes.join(' ')}" data-date-value="${storage}">${d.getDate()}</button>`;
+    html+=`<button type="button" class="${classes.join(' ')}" data-date-value="${storage}" aria-label="${storage}" aria-pressed="${storage===selected}" ${storage===today?'aria-current="date"':''}>${d.getDate()}</button>`;
   }
   html+=`</div><div class="custom-date-footer">
     <button type="button" data-date-clear="true">${esc(labels.clear)}</button>
     <button type="button" data-date-today="true">${esc(labels.today)}</button>
   </div>`;
   panel.innerHTML=html;
+  const setView=(next,selector)=>{
+    panel.dataset.view=formatDateLocal(next);renderCustomDatePanel(input);
+    panel.querySelector(selector)?.focus({preventScroll:true});
+    if(panel.classList.contains('open'))positionDatePanel(input,panel);
+  };
   panel.querySelectorAll('[data-date-nav]').forEach(btn=>{
     btn.onclick=()=>{
       const delta=Number(btn.dataset.dateNav);
       const next=addMonths(parseDateValue(panel.dataset.view)||new Date(),delta);
-      panel.dataset.view=formatDateLocal(next);
-      renderCustomDatePanel(input);
+      setView(next,'[data-date-nav="'+delta+'"]');
     };
   });
+  panel.querySelector('[data-date-month]').onchange=e=>setView(new Date(year,Number(e.target.value),1),'[data-date-month]');
+  panel.querySelector('[data-date-year]').onchange=e=>setView(new Date(Number(e.target.value),month,1),'[data-date-year]');
   panel.querySelectorAll('[data-date-value]').forEach(btn=>{
     btn.onclick=()=>{
       input.dataset.value=btn.dataset.dateValue;
@@ -3541,18 +3556,18 @@ function getDatePanel(input){ return input && input._datePanel; }
 // 日期弹窗用 fixed 定位并 portal 到 body,避免被 card/section/modal body/scroll 容器裁切。
 // 自动处理靠近底部时向上展开、靠近右侧时左对齐,避免超出屏幕。
 function positionDatePanel(input,panel){
-  const rect=input.getBoundingClientRect();
-  const pw=panel.offsetWidth||258;
-  const ph=panel.offsetHeight||300;
-  const margin=6, gap=8;
-  const vw=window.innerWidth, vh=window.innerHeight;
-  let left=rect.left;
-  if(left+pw>vw-gap) left=Math.max(gap, vw-pw-gap);
-  let top=rect.bottom+margin;
-  if(top+ph>vh-gap){
-    const above=rect.top-ph-margin;
-    top = above>=gap ? above : Math.max(gap, vh-ph-gap);
-  }
+  const rect=input.getBoundingClientRect(),margin=6,gap=8,vw=window.innerWidth,vh=window.innerHeight;
+  if(!input.getClientRects().length){closeCustomDatePanel();return;}
+  // Read the natural content height without removing the existing scroll constraint.
+  // Temporarily expanding the panel would reset scrollTop and move its Clear/Today buttons.
+  const pw=panel.offsetWidth||258,ph=(panel.scrollHeight+panel.offsetHeight-panel.clientHeight)||300;
+  const left=Math.max(gap,Math.min(rect.left,vw-pw-gap));
+  const below=Math.max(0,vh-rect.bottom-margin-gap),above=Math.max(0,rect.top-margin-gap);
+  const useAbove=below<ph&&above>below;
+  const available=useAbove?above:below;
+  panel.style.maxHeight=Math.max(80,available)+'px';
+  const height=panel.offsetHeight||Math.min(ph,available);
+  const top=Math.max(gap,Math.min(useAbove?rect.top-margin-height:rect.bottom+margin,vh-height-gap));
   panel.style.left=left+'px';
   panel.style.top=top+'px';
   panel.style.right='auto';
@@ -3587,9 +3602,11 @@ function enhanceDateInput(input){
   button.innerHTML='&#x1F4C5;';
   const panel=document.createElement('div');
   panel.className='custom-date-panel';
-  const openPicker=()=>openCustomDatePanel(input);
+  const openPicker=()=>{if(activeDateInput!==input||!panel.classList.contains('open'))openCustomDatePanel(input);};
+  // Opening on focus during pointer-down can put a portal over the unfinished click.
+  // Use a completed click, with ArrowDown as the keyboard equivalent.
   input.addEventListener('click',openPicker);
-  input.addEventListener('focus',openPicker);
+  input.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();openPicker();panel.querySelector('[data-date-month]')?.focus({preventScroll:true});}});
   input.addEventListener('input',()=>{ input.dataset.value=''; });
   button.addEventListener('click',openPicker);
   wrapper.appendChild(button);
@@ -3598,22 +3615,25 @@ function enhanceDateInput(input){
   input._datePanel=panel;
   normalizeDateInput(input);
 }
+// Capture the original event path before navigation replaces calendar controls.
+// A detached navigation button must never be interpreted as an outside click.
 document.addEventListener('click',e=>{
   if(!activeDateInput) return;
-  const wrapper=activeDateInput.parentElement;
-  if(wrapper&&wrapper.contains(e.target)) return;
-  const panel=getDatePanel(activeDateInput);
-  if(panel&&panel.contains(e.target)) return;
+  const wrapper=activeDateInput.parentElement,panel=getDatePanel(activeDateInput),path=e.composedPath();
+  if(path.includes(wrapper)||path.includes(panel))return;
   closeCustomDatePanel();
-});
+},true);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape') closeCustomDatePanel();
-});
+  if(e.key==='Escape'&&activeDateInput){const input=activeDateInput;closeCustomDatePanel();e.preventDefault();input.focus({preventScroll:true});}
+},true);
 // 打开期间跟随滚动/缩放重新定位(捕获阶段以感知任意滚动容器,如全屏表单 body)
-function repositionOpenDatePanel(){
+function repositionOpenDatePanel(event){
   if(!activeDateInput) return;
   const panel=getDatePanel(activeDateInput);
-  if(panel&&panel.classList.contains('open')) positionDatePanel(activeDateInput,panel);
+  if(!panel||!panel.classList.contains('open'))return;
+  // Scrolling inside a height-constrained calendar must not reposition the popup.
+  if(event?.target instanceof Node&&panel.contains(event.target))return;
+  positionDatePanel(activeDateInput,panel);
 }
 window.addEventListener('scroll',repositionOpenDatePanel,true);
 window.addEventListener('resize',repositionOpenDatePanel);
@@ -4169,6 +4189,7 @@ function setSidebarActive(page){
 // ==================== PAGE ROUTING ====================
 function showPage(page, recordId=null){
   if(_formSubmitting&&!document.getElementById('record-form-modal').classList.contains('hidden'))return;
+  closeCustomDatePanel();
   closeRecordForm();
   if(!canAccessPage(page, recordId)){
     showFlash(t('flash.noPagePermission'),'danger');
@@ -4929,7 +4950,7 @@ document.addEventListener('click',event=>{
  const action=event.target.closest('#lw-actions-menu button');if(action)closeListMenus();
 });
 document.addEventListener('keydown',event=>{
- if(event.key!=='Escape'||!document.getElementById('page-list')?.classList.contains('active')||document.querySelector('.ux-dialog-overlay:not(.hidden),.record-fs-overlay:not(.hidden),.modal-overlay:not(.hidden)'))return;
+ if(event.defaultPrevented||event.key!=='Escape'||!document.getElementById('page-list')?.classList.contains('active')||document.querySelector('.ux-dialog-overlay:not(.hidden),.record-fs-overlay:not(.hidden),.modal-overlay:not(.hidden)'))return;
  if(document.querySelector('#page-list .lw-menu[open]')){closeListMenus(true);event.preventDefault();}
  else if(document.getElementById('lw-advanced')?.contains(document.activeElement)){toggleListAdvanced(false,true);event.preventDefault();}
 });

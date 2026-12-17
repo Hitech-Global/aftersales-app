@@ -240,6 +240,49 @@ async function main(){
  await ev("setOverviewPeriod(0)");
  await wait("!!_ovData&&_ovData.total===12&&document.querySelector('[data-ov-days=\"0\"]').getAttribute('aria-pressed')==='true'",'all time restores scoped totals');
  await check("document.getElementById('ov-brand-filter').value==='redragon'&&document.getElementById('ov-country-filter').value==='ID'",'period keeps brand and country');
+
+ const dateClick=async selector=>{
+  const p=await ev('(()=>{const el=document.querySelector('+JSON.stringify(selector)+');if(!el)throw Error("missing "+'+JSON.stringify(selector)+');el.scrollIntoView({block:"nearest"});const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);if(!hit||!(hit===el||el.contains(hit)))throw Error("click obstructed "+'+JSON.stringify(selector)+'+" by "+(hit?.outerHTML||"none").slice(0,250)+" at "+x+","+y);return {x,y}})()');
+  await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',...p});
+  await cdp('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...p});
+  await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,...p});
+ };
+ await ev("setDateInputValue('ov-start-date','2026-12-16');renderOverview()");
+ await wait("!!_ovData&&_ovData.total===12","date regression fixture");
+ await ev("window.__dateOverviewSeq=_renderOverviewSeq");
+ await dateClick('#ov-start-date');
+ await check("activeDateInput?.id==='ov-start-date'&&getDatePanel(activeDateInput).dataset.view==='2026-12-01'","overview calendar opens on selected month");
+ await dateClick('.custom-date-panel.open [data-date-nav="-1"]');
+ await check("activeDateInput?.id==='ov-start-date'&&getDatePanel(activeDateInput).classList.contains('open')&&getDatePanel(activeDateInput).dataset.view==='2026-11-01'","month navigation stays open after real pointer click");
+ await dateClick('.custom-date-panel.open [data-date-nav="1"]');
+ await check("getDatePanel(activeDateInput).dataset.view==='2026-12-01'&&getDateInputValue('ov-start-date')==='2026-12-16'&&_renderOverviewSeq===window.__dateOverviewSeq","month navigation does not commit dates or reload overview");
+ await dateClick('.custom-date-panel.open [data-date-nav="1"]');
+ await check("getDatePanel(activeDateInput).dataset.view==='2027-01-01'","next month crosses year");
+ await ev("(()=>{const e=document.querySelector('.custom-date-panel.open [data-date-year]');e.value='2026';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ await check("getDatePanel(activeDateInput).dataset.view==='2026-01-01'&&getDateInputValue('ov-start-date')==='2026-12-16'","direct year choice stays open without applying filter");
+ await ev("(()=>{const e=document.querySelector('.custom-date-panel.open [data-date-month]');e.value='10';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ await check("getDatePanel(activeDateInput).dataset.view==='2026-11-01'&&_renderOverviewSeq===window.__dateOverviewSeq","direct month choice does not reload");
+ await dateClick('.custom-date-panel.open [data-date-value="2026-11-01"]');
+ await wait("!activeDateInput&&getDateInputValue('ov-start-date')==='2026-11-01'&&!!_ovData&&_ovData.total===12","date selection commits and closes");
+ await check("_renderOverviewSeq===window.__dateOverviewSeq+1","date selection refreshes once");
+ await ev("setDateInputValue('ov-end-date','2026-12-16')");
+ await dateClick('#ov-end-date');
+ await dateClick('.custom-date-panel.open [data-date-nav="-1"]');
+ await dateClick('.custom-date-panel.open [data-date-value="2026-11-30"]');
+ await wait("!!_ovData&&_ovData.total===0&&getDateInputValue('ov-end-date')==='2026-11-30'","end date correctly excludes December records");
+ await dateClick('#ov-end-date');
+ await dateClick('.custom-date-panel.open [data-date-clear]');
+ await wait("!!_ovData&&_ovData.total===12&&!getDateInputValue('ov-end-date')","clear end date restores scoped totals");
+ await dateClick('#ov-start-date');
+ await dateClick('.custom-date-panel.open [data-date-today]');
+ await wait("!activeDateInput&&getDateInputValue('ov-start-date')===formatDateLocal(new Date())&&!!_ovData","Today selects and commits local date");
+ await dateClick('#ov-start-date');
+ await cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await cdp('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await check("!activeDateInput","Escape closes calendar");
+ await ev("setOverviewPeriod(0)");
+ await wait("!!_ovData&&_ovData.total===12","restore date scope");
+
  await check("Array.from(document.querySelectorAll('#ov-attention-list button .ai-count')).reduce((n,e)=>n+Number(e.textContent.replace(/[^\d]/g,'')),0)===_ovData.sumOverdue",'overdue stage queues reconcile with summary');
  await check("Array.from(document.querySelectorAll('#ov-flow button')).length===5",'five exclusive stage buttons');
  await check("overviewTopic('claim warranty')==='unspecified'&&overviewTopic('tidak terbaca')==='recognition'&&overviewTopic('corrupt')==='dataLoss'&&overviewTopic('RGB eror')==='rgb'&&overviewTopic('pengiriman gagal / box rusak')==='nonFault'&&overviewTopic('')==='missing'&&overviewTopic('produk berfungsi normal rgb eror')==='mixed'","conservative historical issue classification");
@@ -295,6 +338,28 @@ async function main(){
  records.push(stageMix,stageDraft,stageReject,stageReturn);
  await ev("invalidateRecords();showPage('list');clearListFilter();switchListMode('item');document.getElementById('search-input').value='RMA-20261216-00076';renderList()");
  await wait("document.querySelectorAll('#table-area .item-checkbox').length===7",'mixed stage fixture loaded');
+ // Dismiss transient notices left by the intentionally failed Excel asset test.
+ await ev("document.querySelectorAll('#toast-container .toast-close').forEach(b=>b.click());toggleListAdvanced(true);setDateInputValue('list-start-date','2026-12-16');setDateInputValue('list-end-date','2026-12-16');renderList()");
+ await wait("document.querySelectorAll('#table-area .item-checkbox').length===7","list date scope initial");
+ await ev("window.__dateListSeq=_renderListSeq");
+ await dateClick('#list-start-date');
+ await check("activeDateInput?.id==='list-start-date'&&getDatePanel(activeDateInput).classList.contains('open')","list calendar opens by real click");
+ await dateClick('.custom-date-panel.open [data-date-nav="-1"]');
+ await check("activeDateInput?.id==='list-start-date'&&getDatePanel(activeDateInput).dataset.view==='2026-11-01'&&_renderListSeq===window.__dateListSeq","list previous month works without reloading");
+ await dateClick('.custom-date-panel.open [data-date-value="2026-11-01"]');
+ await wait("getDateInputValue('list-start-date')==='2026-11-01'&&document.querySelectorAll('#table-area .item-checkbox').length===7","list start date commits correct result");
+ await dateClick('#list-end-date');
+ await dateClick('.custom-date-panel.open [data-date-nav="-1"]');
+ await dateClick('.custom-date-panel.open [data-date-value="2026-11-30"]');
+ await wait("getDateInputValue('list-end-date')==='2026-11-30'&&!document.querySelector('#table-area .item-checkbox')","list end date filters December out");
+ await dateClick('#list-end-date');
+ await dateClick('.custom-date-panel.open [data-date-clear]');
+ await wait("!getDateInputValue('list-end-date')&&document.querySelectorAll('#table-area .item-checkbox').length===7","list clear date restores seven item rows");
+ await dateClick('#list-start-date');
+ await dateClick('.custom-date-panel.open [data-date-clear]');
+ await wait("!getDateInputValue('list-start-date')&&document.querySelectorAll('#table-area .item-checkbox').length===7","list clear start");
+ await ev("toggleListAdvanced(false)");
+
  await check("document.querySelector('[data-stage=pendingProcessing] .qf-count').textContent==='2'&&document.querySelector('[data-stage=resolutionApproval] .qf-count').textContent==='1'&&document.querySelector('[data-stage=processing] .qf-count').textContent==='3'&&document.querySelector('[data-stage=completed] .qf-count').textContent==='1'&&document.querySelector('[data-stage=financePending] .qf-count').textContent==='1'&&document.querySelector('[data-stage=boxStockin] .qf-count').textContent==='2'",'mutually exclusive main stages and exact processing subqueues');
  await ev("setQuickFilter('pendingProcessing')");
  await wait("document.querySelectorAll('#table-area .item-checkbox').length===2",'pending only matching items');
