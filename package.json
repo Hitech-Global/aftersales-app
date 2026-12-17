@@ -1,6 +1,6 @@
 {
   "name": "aftersales-management-system",
-  "version": "3.11.60",
+  "version": "3.11.61",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

@@ -298,14 +298,16 @@
         "preview": "Preview",
         "fullSize": "Open full outgoing photo",
         "include": "Confirm this photo is suitable to share and embed it",
-        "empty": "No embeddable photos in this scope."
+        "empty": "No embeddable photos in this scope.",
+        "shortNote": "Preview and select photos suitable for external sharing.",
+        "rules": "Photo format and limits"
       },
       "title": "Export after-sales",
       "internal": "Internal records",
       "internalNote": "Workflow and internal management data",
       "brand": "Brand claim report",
       "brandNote": "One brand · summary and item details",
-      "detailNote": "One row per item, independent of the list view. Review the scope before sending.",
+      "detailNote": "One row per item. Review before sharing.",
       "language": "Report language",
       "noLines": "No item details in this scope.",
       "oneBrand": "Select exactly one confirmed brand. Unknown or mixed brands cannot be exported together.",
@@ -316,12 +318,12 @@
       "missingSN": "{count} lines have no serial number. Check brand requirements before sending.",
       "missingSNLabel": "SN not recorded",
       "nonFault": "{count} PCS have no identified product fault or are non-fault returns. Verify whether to include them.",
-      "reviewTitle": "Review descriptions and serial numbers",
-      "reviewNote": "Descriptions may contain personal or internal information. Edit the outgoing text here without changing source records. Text is not automatically translated; the reported fault category follows the outgoing description.",
+      "reviewTitle": "Review descriptions and SN",
+      "reviewNote": "Edit outgoing descriptions without changing source records. Remove unnecessary personal or internal information; text is not translated automatically.",
       "description": "Outgoing issue description",
       "previous": "Previous",
       "next": "Next",
-      "consent": "I have reviewed the scope, serial numbers and outgoing descriptions, and confirm they are appropriate to share with this brand.",
+      "consent": "I have reviewed the scope, SN codes and outgoing materials and confirm they are suitable for this brand.",
       "noEvidence": "Attachments are not included in this version. Add reviewed evidence separately before sending if required.",
       "report": {
         "photo": "Photo",
@@ -351,6 +353,16 @@
         "total": "Total",
         "disclaimer": "Reported symptoms are not verified defects or accepted claims. Attachments are not included. Blue columns are for follow-up; blank means not yet provided.",
         "referenceNote": "Claim reference = case ID / original line number at export. Refer to this report when replying; this is not an automatic import identifier."
+      },
+      "checks": {
+        "title": "Before exporting",
+        "missingSN": "Missing SN codes",
+        "snNote": "Product serial numbers are only needed if required by the brand. Export is still available.",
+        "unclear": "Non-fault returns / no identified fault",
+        "unclearNote": "Grouped by the original return reason. This is an indication, not proof of a working product. No records are excluded automatically.",
+        "viewAllUnclear": "Review all related items",
+        "all": "Show all items",
+        "noReason": "No return reason"
       }
     },
     "exportDialog": {
