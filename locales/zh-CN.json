@@ -1692,6 +1692,9 @@
     "retry": "重新加载"
   },
   "businessGuard": {
+    "RETURN_STATE_INVALID": "退货审批状态无效，请重新打开记录",
+    "RETURN_ITEMS_INVALID": "请检查售后明细及数量，不允许提前写入处理结果",
+    "RETURN_FLOW_INVALID": "退货审批流未启用或审批人无有效权限，请联系管理员",
     "RECORD_STALE": "该记录已被修改或提交，请关闭表单并重新打开最新记录",
     "RECORD_NOT_FOUND": "记录不存在，不能自动创建替代记录",
     "RECORD_INVALID_DRAFT_STATE": "草稿状态无效",

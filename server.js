@@ -1152,7 +1152,7 @@ app.get('/api/records', requireApiPermission('record_view'), async (req, res) =>
     const result = await query(sql, values);
     // 若行内有 approval_flow_id 且 level1/2/3 字段为空,按 flow 自动展开(老数据兼容)
     for (const r of result.rows) {
-      if (r.approval_flow_id && !r.approver_level1_id) {
+      if (r.approval_flow_id && !['draft','草稿'].includes(r.status) && !r.approver_level1_id && !r.approver_level2_id && !r.approver_level3_id) {
         const expanded = await resolveFlowApprovers(r.approval_flow_id);
         if (expanded && !expanded._deleted) {
           Object.assign(r, expanded);
@@ -1271,6 +1271,36 @@ async function createRecordTx(client, { columns, values, temp_record_id }) {
   }
 }
 
+const RETURN_PENDING_STATUSES=['待一级审批','待二级审批','待三级审批'];
+function returnDraft(status){return ['draft','草稿'].includes(status);}
+function returnWorkflowError(code,status=400){throw Object.assign(Error(code),{status});}
+function validateReturnItems(items,submitting){
+ if(!Array.isArray(items)||!items.length||items.some(i=>!i||typeof i!=='object'||Array.isArray(i)))returnWorkflowError('RETURN_ITEMS_INVALID');
+ for(const i of items){
+  if(i.resolution!=null||['completed','processing','已处理','处理中'].includes(i.process_progress)||['completed','processing','已处理','处理中'].includes(i.process_status||i.processStatus)||i.process_completed_date||i.return_stockin_date||i.erp_screenshots?.length)returnWorkflowError('RETURN_STATE_INVALID');
+  if(submitting&&(!String(i.platform||'').trim()||!String(i.sku_code||'').trim()||!Number.isSafeInteger(i.quantity)||i.quantity<1||!String(i.return_reason||'').trim()||!String(i.fault_description||'').trim()))returnWorkflowError('RETURN_ITEMS_INVALID');
+ }
+}
+function normalizeReturnSubmissionItems(items){
+ return items.map(i=>{const type=APPROVAL_RETURN_REASON_TO_PROCESS_TYPE[i.return_reason]||'erp';return {...i,process_type:type,process_progress:'pending',process_status:APPROVAL_PROCESS_TYPE_TO_LEGACY_PENDING[type]||'待ERP入库'};});
+}
+async function returnSubmissionSnapshot(flowId){
+ if(!flowId)returnWorkflowError('RETURN_FLOW_INVALID');
+ const f=(await query('SELECT id,name,nodes,flow_type,enabled FROM approval_flows WHERE id=$1',[flowId])).rows[0];
+ if(!f||!f.enabled||(f.flow_type&&f.flow_type!=='return_approval'))returnWorkflowError('RETURN_FLOW_INVALID');
+ const nodes=parseJsonValue(f.nodes,[]);
+ if(!Array.isArray(nodes)||nodes.length>3)returnWorkflowError('RETURN_FLOW_INVALID');
+ const snapshot={approval_flow_id:f.id,approval_flow_name:f.name,approver_level1_id:'',approver_level1_name:'',approver_level2_id:'',approver_level2_name:'',approver_level3_id:'',approver_level3_name:''};
+ let first=0;
+ for(let i=0;i<nodes.length;i++){const id=nodes[i]?.approver_id;if(!id)continue;const actor=await loadCurrentUser(id);if(!actor||!actor.permissions?.includes('approval_level'+(i+1)))returnWorkflowError('RETURN_FLOW_INVALID');if(!first)first=i+1;snapshot['approver_level'+(i+1)+'_id']=actor.id;snapshot['approver_level'+(i+1)+'_name']=actor.name||actor.username||actor.id;}
+ if(!first)returnWorkflowError('RETURN_FLOW_INVALID');
+ return {...snapshot,status:RETURN_PENDING_STATUSES[first-1],current_approval_level:first};
+}
+function checkReturnRequestState(status,history){
+ if(!returnDraft(status)&&!RETURN_PENDING_STATUSES.includes(status))returnWorkflowError('RETURN_STATE_INVALID');
+ if(history!==undefined&&(!Array.isArray(history)||history.length))returnWorkflowError('RETURN_STATE_INVALID');
+}
+
 app.post('/api/records', requireApiPermission('record_create'), async (req, res) => {
   const client = await getPool().connect();
   try {
@@ -1289,37 +1319,18 @@ app.post('/api/records', requireApiPermission('record_create'), async (req, res)
 
     if (Array.isArray(items) && items.some(it=>warrantyUpgrade.isUpgrade(it?.resolution)||boxStockin.isBox(it?.resolution)||factoryRepair.managed(it?.resolution))) return res.status(400).json({error:'UPGRADE_USE_DEDICATED_EXECUTION'});
 
-    // 如果指定了 approval_flow_id,优先用 flow 展开 level1/2/3
-    let flowLevel1Id = approver_level1_id, flowLevel1Name = approver_level1_name;
-    let flowLevel2Id = approver_level2_id, flowLevel2Name = approver_level2_name;
-    let flowLevel3Id = approver_level3_id, flowLevel3Name = approver_level3_name;
-    let flowName = '';
-    if (approval_flow_id) {
-      const expanded = await resolveFlowApprovers(approval_flow_id,true);
-      if(expanded?._wrong_type)return res.status(400).json({error:'UPGRADE_FINANCE_FLOW_INVALID'});
-      if (expanded && !expanded._deleted) {
-        flowLevel1Id = expanded.approver_level1_id;
-        flowLevel1Name = expanded.approver_level1_name;
-        flowLevel2Id = expanded.approver_level2_id;
-        flowLevel2Name = expanded.approver_level2_name;
-        flowLevel3Id = expanded.approver_level3_id;
-        flowLevel3Name = expanded.approver_level3_name;
-        flowName = expanded.approval_flow_name;
-      } else if (expanded && expanded._deleted) {
-        return res.status(400).json({ error: '所选审批流已被删除' });
-      }
-    }
-
-    // 在同一事务内创建记录并（可选）迁移临时 UUID 下的附件。
-    // temp_record_id 不合法时 createRecordTx 直接抛出 400，记录与附件均不会写入。
-    // CC 快照：仅当提交（非草稿）且指定审批流时，按当前审批流配置快照 CC 用户
-    const isDraft = ['draft','草稿'].includes(status||'draft');
+    const requestedStatus=status||'draft';
+    checkReturnRequestState(requestedStatus,approval_history);
+    const isDraft=returnDraft(requestedStatus);
+    validateReturnItems(items||[],!isDraft);
+    const snap=isDraft?{status:requestedStatus,current_approval_level:0,approval_flow_name:'',approver_level1_id:'',approver_level1_name:'',approver_level2_id:'',approver_level2_name:'',approver_level3_id:'',approver_level3_name:''}:await returnSubmissionSnapshot(approval_flow_id);
+    // Authenticated identity and current server-side flow are the only authorities.
     const flowCcUsers = (!isDraft && approval_flow_id) ? await resolveFlowCcUsers(approval_flow_id) : [];
     // AFTERSALES-CC-COMPLETION-01：新逻辑下“提交（非草稿）且指定审批流”即启用结束后抄送；
     // 草稿或无需审批的流程不启用。提交时不再发送 CC（改由最终审批通过后由服务端触发）。
     const ccNotifyOnCompletion = (!isDraft && approval_flow_id) ? true : false;
     const columns = ['submitter_id','submitter_name','aftersales_date','country','status','brand','model','category','platforms','items','total_quantity','current_approval_level','approval_flow_id','approval_flow_name','approver_level1_id','approver_level1_name','approver_level2_id','approver_level2_name','approver_level3_id','approver_level3_name','approval_history','tracking_number','cc_users','cc_notify_on_completion'];
-    const values = [submitter_id, submitter_name, aftersales_date, normalizedCountry, status || 'draft', brand || '', model || '', category || '', platforms || '', JSON.stringify(items || []), total_quantity || 0, current_approval_level || 0, approval_flow_id || '', flowName, flowLevel1Id || '', flowLevel1Name || '', flowLevel2Id || '', flowLevel2Name || '', flowLevel3Id || '', flowLevel3Name || '', JSON.stringify(approval_history || []), tracking_number || '', JSON.stringify(flowCcUsers), ccNotifyOnCompletion];
+    const values = [req.currentUserId, req.currentUser?.name||req.currentUserId, aftersales_date, normalizedCountry, snap.status, brand || '', model || '', category || '', platforms || '', JSON.stringify(isDraft?items:normalizeReturnSubmissionItems(items)), (items||[]).reduce((sum,i)=>sum+(Number(i.quantity)||0),0), snap.current_approval_level, approval_flow_id || '', snap.approval_flow_name, snap.approver_level1_id, snap.approver_level1_name, snap.approver_level2_id, snap.approver_level2_name, snap.approver_level3_id, snap.approver_level3_name, '[]', tracking_number || '', JSON.stringify(flowCcUsers), ccNotifyOnCompletion];
     const { record, migrated } = await createRecordTx(client, { columns, values, temp_record_id });
     // 注意：提交时不再触发 CC 通知（AFTERSALES-CC-COMPLETION-01）。结束后抄送由最终审批接口触发。
     res.json({ ...record, migrated });
@@ -1334,34 +1345,31 @@ app.post('/api/records', requireApiPermission('record_create'), async (req, res)
 
 app.put('/api/records/:id', requireApiPermission('record_edit'), async (req, res) => {
   try {
-    const { submitter_name, aftersales_date, country, status, brand, model, category, platforms, items,
+    let { submitter_name, aftersales_date, country, status, brand, model, category, platforms, items,
       total_quantity, current_approval_level,
       approval_flow_id,
       approver_level1_id, approver_level1_name, approver_level2_id, approver_level2_name,
       approver_level3_id, approver_level3_name,
       approval_level1_status, approval_level2_status, approval_history, tracking_number } = req.body;
 
-    // 若指定 approval_flow_id,优先用 flow 展开
-    let flowLevel1Id = approver_level1_id, flowLevel1Name = approver_level1_name;
-    let flowLevel2Id = approver_level2_id, flowLevel2Name = approver_level2_name;
-    let flowLevel3Id = approver_level3_id, flowLevel3Name = approver_level3_name;
-    let flowName;
-    if (approval_flow_id !== undefined) {
-      const expanded = await resolveFlowApprovers(approval_flow_id,true);
-      if(expanded?._wrong_type)return res.status(400).json({error:'UPGRADE_FINANCE_FLOW_INVALID'});
-      if (expanded && !expanded._deleted) {
-        flowLevel1Id = expanded.approver_level1_id;
-        flowLevel1Name = expanded.approver_level1_name;
-        flowLevel2Id = expanded.approver_level2_id;
-        flowLevel2Name = expanded.approver_level2_name;
-        flowLevel3Id = expanded.approver_level3_id;
-        flowLevel3Name = expanded.approver_level3_name;
-        flowName = expanded.approval_flow_name;
-      } else if (expanded && expanded._deleted) {
-        return res.status(400).json({ error: '所选审批流已被删除' });
-      }
+    const oldRes=await query("SELECT *,COALESCE(updated_at::text,'') AS record_revision FROM aftersales_records WHERE id=$1",[req.params.id]);
+    if(!oldRes.rows.length)return res.status(404).json({error:'RECORD_NOT_FOUND'});
+    const old=oldRes.rows[0],oldDraft=returnDraft(old.status),expected=req.body.expected_record_revision;
+    if(expected!==undefined&&(!oldDraft||expected!==old.record_revision)||oldDraft&&typeof expected!=='string')return res.status(409).json({error:'RECORD_STALE'});
+    let flowName,flowLevel1Id=approver_level1_id,flowLevel1Name=approver_level1_name,flowLevel2Id=approver_level2_id,flowLevel2Name=approver_level2_name,flowLevel3Id=approver_level3_id,flowLevel3Name=approver_level3_name;
+    if(oldDraft){
+      const requested=status===undefined?old.status:status;
+      if(!returnDraft(requested)&&!RETURN_PENDING_STATUSES.includes(requested))return res.status(400).json({error:'RECORD_INVALID_DRAFT_STATE'});
+      checkReturnRequestState(requested,approval_history);
+      const details=items===undefined?parseJsonValue(old.items,[]):items;
+      validateReturnItems(details,!returnDraft(requested));
+      total_quantity=details.reduce((sum,i)=>sum+(Number(i.quantity)||0),0);
+      if(!returnDraft(requested))items=normalizeReturnSubmissionItems(details);
+      submitter_name=undefined;approval_level1_status=undefined;approval_level2_status=undefined;approval_history=[];
+      const snap=returnDraft(requested)?{status:requested,current_approval_level:0,approval_flow_name:'',approver_level1_id:'',approver_level1_name:'',approver_level2_id:'',approver_level2_name:'',approver_level3_id:'',approver_level3_name:''}:await returnSubmissionSnapshot(approval_flow_id===undefined?old.approval_flow_id:approval_flow_id);
+      status=snap.status;current_approval_level=snap.current_approval_level;approval_flow_id=approval_flow_id===undefined?old.approval_flow_id||'':approval_flow_id;
+      flowName=snap.approval_flow_name;flowLevel1Id=snap.approver_level1_id;flowLevel1Name=snap.approver_level1_name;flowLevel2Id=snap.approver_level2_id;flowLevel2Name=snap.approver_level2_name;flowLevel3Id=snap.approver_level3_id;flowLevel3Name=snap.approver_level3_name;
     }
-
     const fields = ['updated_at = NOW()'];
     const values = [];
     let idx = 1;
@@ -1400,16 +1408,6 @@ app.put('/api/records/:id', requireApiPermission('record_edit'), async (req, res
     add('approval_history', approval_history !== undefined ? JSON.stringify(approval_history) : undefined);
     add('tracking_number', tracking_number);
 
-    // 读取旧记录状态，用于判定是否为「草稿首次提交」过渡
-    const oldRes = await query("SELECT status, COALESCE(updated_at::text,'') AS record_revision FROM aftersales_records WHERE id = $1", [req.params.id]);
-    if(!oldRes.rows.length)return res.status(404).json({error:'RECORD_NOT_FOUND'});
-    const oldStatus=oldRes.rows[0].status,oldDraft=['draft','草稿'].includes(oldStatus);
-    const expected=req.body.expected_record_revision;
-    if(oldDraft||expected!==undefined){
-      if(!oldDraft||typeof expected!=='string'||expected!==oldRes.rows[0].record_revision)return res.status(409).json({error:'RECORD_STALE'});
-      if(status!==undefined&&!['draft','草稿','待一级审批','待二级审批','待三级审批'].includes(status))return res.status(400).json({error:'RECORD_INVALID_DRAFT_STATE'});
-    }
-
     // CC 快照冻结规则（二.1/二.2）：
     // 仅当「旧状态为 draft 且本次提交为非 draft」时生成快照；
     // 已提交记录的后续 PUT / 审批 / 状态更新绝不重新解析审批流或覆盖 cc_users。
@@ -1424,7 +1422,7 @@ app.put('/api/records/:id', requireApiPermission('record_edit'), async (req, res
 
     let upgradeGuard = '';
     if (items !== undefined) {
-      if (!Array.isArray(items)) return res.status(400).json({error:'UPGRADE_INVALID_STATE'});
+      if (!Array.isArray(items)||items.some(i=>!i||typeof i!=='object'||Array.isArray(i))) return res.status(400).json({error:'UPGRADE_INVALID_STATE'});
       const inputParam=idx++; values.push(JSON.stringify(items));
       upgradeGuard += ` AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(aftersales_records.items)='array' THEN aftersales_records.items ELSE '[]'::jsonb END) WITH ORDINALITY AS old_item(v,n) WHERE (old_item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin') OR (old_item.v->'resolution'->>'type' IN ('factory_repair_return_warehouse','factory_repair_customer_replacement') AND jsonb_typeof(old_item.v->'resolution'->'repair')='object')) AND old_item.v IS DISTINCT FROM ($${inputParam}::jsonb -> ((old_item.n-1)::int))) AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements($${inputParam}::jsonb) WITH ORDINALITY AS new_item(v,n) WHERE (new_item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin') OR (new_item.v->'resolution'->>'type' IN ('factory_repair_return_warehouse','factory_repair_customer_replacement') AND jsonb_typeof(new_item.v->'resolution'->'repair')='object')) AND new_item.v IS DISTINCT FROM (aftersales_records.items -> ((new_item.n-1)::int)))`;
     }
@@ -1432,6 +1430,24 @@ app.put('/api/records/:id', requireApiPermission('record_edit'), async (req, res
     const protectedChecks=fields.map(f=>f.match(/^(\w+) = (\$\d+)$/)).filter(m=>m&&protectedFields.has(m[1])).map(m=>m[1]+' IS NOT DISTINCT FROM '+m[2]);
     if(protectedChecks.length){
       upgradeGuard += " AND (NOT EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(aftersales_records.items)='array' THEN aftersales_records.items ELSE '[]'::jsonb END) AS item(v) WHERE (item.v->'resolution'->>'type' IN ('warranty_upgrade','warranty_upgrade_topup','damaged_packaging_stockin') OR (item.v->'resolution'->>'type' IN ('factory_repair_return_warehouse','factory_repair_customer_replacement') AND jsonb_typeof(item.v->'resolution'->'repair')='object'))) OR ("+protectedChecks.join(' AND ')+"))";
+    }
+    if(!oldDraft){
+      // Approval fields are immutable after submission; do not re-expand historical flow snapshots.
+      if(protectedChecks.length)upgradeGuard+=' AND ('+protectedChecks.join(' AND ')+')';
+      if(RETURN_PENDING_STATUSES.includes(old.status)){
+        const frozen=new Set(['aftersales_date','brand','model','category','platforms','total_quantity','items','tracking_number']);
+        const checks=fields.map(f=>f.match(/^(\w+) = (\$\d+)$/)).filter(m=>m&&frozen.has(m[1])).map(m=>m[1]+' IS NOT DISTINCT FROM '+m[2]+(m[1]==='items'?'::jsonb':''));
+        if(checks.length)upgradeGuard+=' AND ('+checks.join(' AND ')+')';
+      }
+      if(submitter_name!==undefined){const m=fields.find(f=>f.startsWith('submitter_name = '));upgradeGuard+=' AND submitter_name IS NOT DISTINCT FROM '+m.split(' = ')[1];}
+      if(items!==undefined){
+        const param=fields.find(f=>f.startsWith('items = ')).split(' = ')[1];
+        const keys=['resolution','process_type','process_progress','process_status','processStatus','process_completed_date','process_status_updated_at','process_status_date','process_handled_date','return_stockin_date','erp_screenshots','process_logs'];
+        const oldProjection='jsonb_build_array('+keys.map(k=>"old_item.v->'"+k+"'").join(',')+')';
+        const newProjection='jsonb_build_array('+keys.map(k=>"new_item.v->'"+k+"'").join(',')+')';
+        upgradeGuard+=" AND jsonb_array_length(aftersales_records.items)=jsonb_array_length("+param+"::jsonb) AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(aftersales_records.items) WITH ORDINALITY old_item(v,n) JOIN jsonb_array_elements("+param+"::jsonb) WITH ORDINALITY new_item(v,n) USING(n) WHERE "+oldProjection+" IS DISTINCT FROM "+newProjection+" OR ((old_item.v->'resolution' IS NOT NULL OR old_item.v->>'process_progress' IN ('completed','processing') OR old_item.v->>'process_status' IN ('已处理','completed','处理中','processing')) AND old_item.v IS DISTINCT FROM new_item.v))";
+      }
+      const revisionParam=idx++;values.push(old.record_revision);upgradeGuard+=" AND COALESCE(updated_at::text,'') = $"+revisionParam;
     }
     if(oldDraft){const revisionParam=idx++;values.push(expected);upgradeGuard+=" AND status IN ('draft','草稿') AND COALESCE(updated_at::text,'') = $"+revisionParam;}
     values.push(req.params.id);
@@ -1443,7 +1459,7 @@ app.put('/api/records/:id', requireApiPermission('record_edit'), async (req, res
     const updated = result.rows[0];
     // 注意：提交时不再触发 CC 通知（AFTERSALES-CC-COMPLETION-01）。结束后抄送由最终审批接口触发。
     res.json(updated);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.status(e.status||500).json({ error: e.message }); }
 });
 
 // ==================== 专用审批接口（修复 413：不再 PUT 整条 Record）====================
@@ -1579,7 +1595,7 @@ app.post('/api/records/:id/approval', async (req, res) => {
     if (action !== 'approve' && action !== 'reject') {
       client.release(); return res.status(400).json({ error: '无效的审批动作' });
     }
-    if (expected_level === undefined || expected_level === null || expected_level === '') {
+    if (!Number.isInteger(expected_level)||expected_level<1||expected_level>3) {
       client.release(); return res.status(400).json({ error: '缺少 expected_level，无法保证审批幂等' });
     }
 
@@ -1599,7 +1615,7 @@ app.post('/api/records/:id/approval', async (req, res) => {
 
     // 派生当前层级所需权限并校验审批人身份（不使用 record_edit 前置权限）
     const level = record.current_approval_level;
-    if (!(level >= 1 && level <= 3)) {
+    if (!(level >= 1 && level <= 3)||record.status!==approvalGetLevelStatusText(level)) {
       await client.query('ROLLBACK'); client.release();
       return res.status(400).json({ error: '该记录当前无需审批或已被处理' });
     }
