@@ -95,6 +95,51 @@
     "sg": "Singapura"
   },
   "overview": {
+    "insights": {
+      "topicsTitle": "Tema keluhan yang dilaporkan",
+      "topicsNote": "Analisis kata kunci dari deskripsi masalah, bukan kerusakan terkonfirmasi. Setiap baris masuk satu tema.",
+      "ageTitle": "Usia retur belum selesai",
+      "ageNote": "Hari kalender sejak tanggal retur hingga hari ini. Persentase berdasarkan PCS belum selesai, bukan aturan keterlambatan.",
+      "moreTopics": "Tema lainnya",
+      "noOpen": "Tidak ada item belum selesai dalam cakupan ini.",
+      "originalText": "Deskripsi masalah asli",
+      "ageDays": "Hari sejak tanggal retur",
+      "labels": {
+        "delivery": "Gagal kirim / terlambat dikirim",
+        "cancellation": "Pembatalan (alasan tidak jelas)",
+        "packaging": "Masalah kemasan / segel",
+        "buyer": "Salah beli / berubah pikiran",
+        "fulfillment": "Barang salah / kurang",
+        "recognition": "Masalah deteksi / baca",
+        "writeFormat": "Masalah tulis / format",
+        "dataLoss": "Data rusak / hilang",
+        "input": "Masalah tombol / klik",
+        "rgb": "Masalah lampu / RGB",
+        "cursor": "Masalah kursor / scroll / respons",
+        "microphone": "Masalah mikrofon",
+        "audio": "Masalah keluaran audio",
+        "connection": "Masalah koneksi / pairing",
+        "power": "Masalah daya / pengisian",
+        "software": "Masalah software / pengaturan",
+        "performance": "Masalah performa",
+        "mixed": "Beberapa tema, perlu ditinjau",
+        "unspecified": "Detail kurang / belum terklasifikasi",
+        "missing": "Tanpa deskripsi masalah",
+        "age0": "0–6 hari",
+        "age7": "7–13 hari",
+        "age14": "14–29 hari",
+        "age30": "30+ hari",
+        "ageUnknown": "Tanggal kosong atau tidak valid"
+      }
+    },
+    "workbench": {
+      "period": "Rentang tanggal",
+      "days7": "7 hari terakhir",
+      "days14": "14 hari terakhir",
+      "days30": "30 hari terakhir",
+      "dataNotes": "Catatan dan pengecualian data",
+      "noOverdue": "Tidak ada item belum selesai yang melewati batas waktu dalam cakupan ini."
+    },
     "pcs": {
       "draft": "Draf",
       "rejected": "Retur ditolak",

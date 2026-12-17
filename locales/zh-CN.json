@@ -95,6 +95,51 @@
     "sg": "新加坡"
   },
   "overview": {
+    "insights": {
+      "topicsTitle": "历史问题主题",
+      "topicsNote": "基于问题说明的关键词归类，仅代表反馈现象，不是已确认的故障。每条明细只计入一个主题。",
+      "ageTitle": "未完成售后账龄",
+      "ageNote": "按售后日期至今天的自然日计算；占比以未完成 PCS 为基准，不等同于超期判定。",
+      "moreTopics": "展开其他主题",
+      "noOpen": "当前范围内没有未完成售后。",
+      "originalText": "问题说明原文",
+      "ageDays": "已登记天数",
+      "labels": {
+        "delivery": "配送失败／发货超时",
+        "cancellation": "取消订单（原因未详）",
+        "packaging": "包装／封条问题",
+        "buyer": "买错／改变主意",
+        "fulfillment": "错发／缺件",
+        "recognition": "识别／读取异常",
+        "writeFormat": "写入／格式化异常",
+        "dataLoss": "数据损坏／丢失",
+        "input": "按键／点击异常",
+        "rgb": "灯光／RGB异常",
+        "cursor": "光标／滚轮／响应异常",
+        "microphone": "麦克风异常",
+        "audio": "音频输出异常",
+        "connection": "连接／配对异常",
+        "power": "电源／充电异常",
+        "software": "软件／设置异常",
+        "performance": "性能异常",
+        "mixed": "多个主题，待核查",
+        "unspecified": "描述不足／未归类",
+        "missing": "无问题说明",
+        "age0": "0–6 天",
+        "age7": "7–13 天",
+        "age14": "14–29 天",
+        "age30": "30 天及以上",
+        "ageUnknown": "日期缺失或异常"
+      }
+    },
+    "workbench": {
+      "period": "日期范围",
+      "days7": "近 7 天",
+      "days14": "近 14 天",
+      "days30": "近 30 天",
+      "dataNotes": "统计口径与排除项",
+      "noOverdue": "当前筛选范围内暂无超期未完成明细。"
+    },
     "pcs": {
       "draft": "草稿",
       "rejected": "退货驳回",
