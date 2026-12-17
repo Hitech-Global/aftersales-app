@@ -14,7 +14,7 @@ const path = require('path');
 const crypto = require('crypto');
 const fs = require('fs');
 const multer = require('multer');
-const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } = require('@aws-sdk/client-s3');
 const { query, getPool, initDatabase } = require('./db');
 
 const warrantyUpgrade = require('./warranty-upgrade');
@@ -2574,6 +2574,20 @@ app.delete('/api/dictionaries/:id', requireApiPermission('system_config'), async
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Evidence export is read-only and requires both record permissions.
+require('./brand-evidence').mount(app,{
+ query,requirePermission:requireApiPermission,uploadDir:UPLOAD_DIR,publicUrl:R2_CONFIG.publicUrl,
+ readObject:R2_ENABLED?async(key,max)=>{
+  const signal=AbortSignal.timeout(20000);
+  const result=await r2Client.send(new GetObjectCommand({Bucket:R2_CONFIG.bucket,Key:key,Range:'bytes=0-'+max}),{abortSignal:signal});
+  const body=result.Body;let length=0;const chunks=[];
+  try{
+   if(Number(result.ContentLength)>max)throw Object.assign(Error('EVIDENCE_FILE_TOO_LARGE'),{status:422});
+   for await(const chunk of body){const bytes=Buffer.from(chunk);length+=bytes.length;if(length>max)throw Object.assign(Error('EVIDENCE_FILE_TOO_LARGE'),{status:422});chunks.push(bytes);}
+   return Buffer.concat(chunks,length);
+  }finally{body?.destroy?.();}
+ }:null
+});
 // ==================== 附件 API ====================
 app.post('/api/attachments/upload', upload.array('files', 10), async (req, res) => {
   try {
