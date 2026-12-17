@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.57"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.58"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -674,6 +674,17 @@ input[readonly]{background:#f5f6f8;color:var(--text-secondary)}
 .modal-header h3{margin:0;font-size:18px;font-weight:600;line-height:24px;color:var(--text-primary);letter-spacing:-.01em}
 .modal-close{background:none;border:none;font-size:24px;color:var(--text-muted);cursor:pointer;padding:0 4px;line-height:1;transition:color .18s}
 .modal-close:hover{color:var(--text)}
+#aftersales-export-modal{align-items:center}
+#aftersales-export-body .ex-kind{font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.5}
+#aftersales-export-body .ex-options{display:grid;gap:6px;margin-bottom:16px}
+#aftersales-export-body .ex-options label{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:9px;padding:11px 12px;cursor:pointer;font-size:13px}
+#aftersales-export-body .ex-options label:has(input:checked){border-color:var(--primary)}
+#aftersales-export-body .ex-options input{accent-color:var(--primary)}
+#aftersales-export-body .ex-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 0;border-block:1px solid var(--border-light)}
+#aftersales-export-body .ex-metrics strong{display:block;font-size:21px;font-variant-numeric:tabular-nums;font-weight:650;overflow-wrap:anywhere}
+#aftersales-export-body .ex-metrics span{font-size:12px;color:var(--text-secondary)}
+#aftersales-export-body .ex-context{font-size:12px;line-height:1.6;color:var(--text-secondary);overflow-wrap:anywhere;margin-top:12px}
+#aftersales-export-body .ex-warning{font-size:12px;color:var(--danger);margin-top:10px;line-height:1.5}
 .modal-body{padding:24px;max-height:72vh;overflow-y:auto}
 .modal-footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--border-light);background:var(--card-bg)}
 @keyframes modalIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
@@ -1512,7 +1523,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.57 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.58 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -1655,7 +1666,7 @@ html[data-theme="dark"]{color-scheme:dark}
               </div>
               <button type="button" id="lw-filter-toggle" class="lw-control" aria-expanded="false" aria-controls="lw-advanced" onclick="toggleListAdvanced()"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M7 3v4m6 1v4m-6 1v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span data-i18n="list.workbench.filters"></span><span id="lw-filter-count" class="lw-counter hidden"></span><svg class="lw-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
               <div class="lw-toolbar-actions" id="list-actions"><button class="btn btn-primary" id="btn-new-record-table" onclick="openRecordForm()" data-i18n="list.workbench.newCase"></button>
-                <details class="lw-menu" id="lw-actions-menu"><summary class="lw-control" data-i18n-aria-label="list.workbench.more" aria-label="More actions"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg></summary><div class="lw-popover lw-actions-popover"><button class="lw-menu-action" id="btn-import-records" onclick="openImportDialog()" data-i18n="list.btnBatchImport"></button><button class="lw-menu-action" id="btn-resolution-approval" onclick="enterResolutionBatchMode()" data-i18n="list.btnResolutionApproval"></button><button class="lw-menu-action" id="btn-export-list" onclick="exportAftersalesExcel()" data-i18n="list.btnExport"></button></div></details>
+                <details class="lw-menu" id="lw-actions-menu"><summary class="lw-control" data-i18n-aria-label="list.workbench.more" aria-label="More actions"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg></summary><div class="lw-popover lw-actions-popover"><button class="lw-menu-action" id="btn-import-records" onclick="openImportDialog()" data-i18n="list.btnBatchImport"></button><button class="lw-menu-action" id="btn-resolution-approval" onclick="enterResolutionBatchMode()" data-i18n="list.btnResolutionApproval"></button><button class="lw-menu-action" id="btn-export-list" onclick="openAftersalesExport()" data-i18n="list.btnExport"></button></div></details>
               </div>
             </div>
             <div class="quick-filter-bar" id="quick-filter-bar"></div>
@@ -2257,6 +2268,7 @@ html[data-theme="dark"]{color-scheme:dark}
 </div>
 
 <!-- 批量导入弹窗 -->
+<div id="aftersales-export-modal" class="modal-overlay hidden"><div class="modal"><div class="modal-header"><h3 data-i18n="list.exportDialog.title"></h3><button type="button" class="modal-close" onclick="closeAftersalesExport()">&times;</button></div><div class="modal-body" id="aftersales-export-body"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeAftersalesExport()" data-i18n="list.exportDialog.cancel"></button><button type="button" id="aftersales-export-confirm" class="btn btn-primary" onclick="confirmAftersalesExport()" data-i18n="list.exportDialog.download" disabled></button></div></div></div>
 <div id="import-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:flex;align-items:center;justify-content:center">
   <div style="background:var(--card-bg);border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.2);width:90%;max-width:600px;max-height:90vh;overflow-y:auto">
     <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
@@ -2300,7 +2312,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.57';
+const FRONTEND_VERSION = '3.11.58';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -2623,6 +2635,7 @@ function clearSessionData(){
   if(typeof _dictLabelCache!=='undefined')clearDictLabels();
   if(typeof _rrFilterOptions!=='undefined'){_rrFilterOptions=[];_rrFilterAliasMap={};}
   if(typeof _renderListSeq!=='undefined')_renderListSeq++;
+  if(typeof _aftersalesExportSeq!=='undefined')closeAftersalesExport(true);
   if(typeof _listPreviewSeq!=='undefined'){closeListPreview(false);_listReturnPosition=null;_listPreviewRefs=[];}
   if(typeof _listColumnsOwner!=='undefined'){_listColumnsOwner='';_listColumnsPrefs=null;document.getElementById('lw-column-options')?.replaceChildren();}
   if(typeof quickFilter!=='undefined'){quickFilter='todo';pendingListPreset=null;closeListMenus();toggleListAdvanced(false);for(const id of ['search-input','status-filter','channel-filter','return-reason-filter','process-progress-filter','list-risk-filter','brand-filter','country-filter']){const e=document.getElementById(id);if(e)e.value='';}setDateInputValue('list-start-date','');setDateInputValue('list-end-date','');document.getElementById('lw-chips')?.replaceChildren();document.getElementById('lw-chips')?.classList.add('hidden');document.getElementById('lw-filter-count')?.classList.add('hidden');document.getElementById('list-scope-summary').textContent='';document.getElementById('lw-case-note').textContent='';document.getElementById('quick-filter-bar').textContent='';}
@@ -4106,7 +4119,7 @@ function showPage(page, recordId=null){
     return;
   }
   if(document.getElementById('page-list').classList.contains('active')&&page==='detail')rememberListPosition();
-  if(page!=='list'){closeListPreview(false);closeListMenus();toggleListAdvanced(false);if(page!=='detail')_listReturnPosition=null;}
+  if(page!=='list'){if(!document.getElementById('aftersales-export-modal').classList.contains('hidden'))closeAftersalesExport(true);closeListPreview(false);closeListMenus();toggleListAdvanced(false);if(page!=='detail')_listReturnPosition=null;}
   else if(document.getElementById('page-list').classList.contains('active'))closeListPreview(false);
   setSidebarActive(page);
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -8374,99 +8387,114 @@ async function exportProducts(){
 }
 
 // ==================== AFTERSALES EXPORT ====================
-async function exportAftersalesExcel(){
-  if(!requirePermission('record_export')) return;
-  if(!await ensureExcel()||!requirePermission('record_export'))return;
-  let records,brands;try{[records,brands]=await Promise.all([getRecords(true),overviewBrands()]);}catch(e){showFlash(t('ux.loadFailed'),'danger');return;}
-  if(!hasPermission('record_export'))return;
-  const selected=listScopedRows(records,brands,listFilterState()).filter(x=>matchQuickItem(x.r,x.it,quickFilter)).sort((a,b)=>new Date(b.r.created_at)-new Date(a.r.created_at));
-  const isDetailView=listMode==='item';
-  const groups=groupListRows(isDetailView?selected.filter(x=>x.it):selected);
-  const filtered=groups.map(g=>({...g.r,items:g.rows.filter(x=>x.it).map(x=>({...x.it,_listExportBrand:x.brand})),total_quantity:g.rows.reduce((n,x)=>n+listQty(x.it),0)}));
-  const headers = [
-    '售后单号','售后日期','国家','平台','店铺/客户','品牌','SKU','SN Code','型号','数量','订单号',
-    '问题类型','问题说明','审批状态','处理类型','处理进度','ERP入库日期','提交人','创建时间','更新时间'
-  ];
-
-  let rows = [];
-
-  if(isDetailView){
-    // 按明细导出：每条明细一行
-    filtered.forEach(r => {
-      const items = r.items || [];
-      const platforms = Array.isArray(r.platforms) ? r.platforms : (typeof r.platforms === 'string' ? [r.platforms] : []);
-      items.forEach(it => {
-        rows.push([
-          r.id,
-          formatDate(r.aftersales_date),
-          getAftersalesCountryDisplay(r.country),
-          (it.platform || platforms[0] || ''),
-          (it.shop_customer || ''),
-          it._listExportBrand || '',
-          it.sku_code || '',
-          it.sn_code || '',
-          it.model || '',
-          listQty(it),
-          it.order_no || '',
-          it.return_reason || '',
-          it.fault_description || '',
-          r.status || '',
-          tProcessType(itemProcessType(it)),
-          t('list.stage.'+(listLineStage(r,it)==='processing'?listProcessingKind(it):listLineStage(r,it))),
-          it.return_stockin_date || '',
-          r.submitter_name || '',
-          formatDateTime(r.created_at),
-          formatDateTime(r.updated_at)
-        ]);
-      });
-    });
-  } else {
-    // 按售后单导出：每条记录一行
-    filtered.forEach(r => {
-      const items = r.items || [];
-      const platforms = Array.isArray(r.platforms) ? r.platforms : (typeof r.platforms === 'string' ? [r.platforms] : []);
-      const totalQty = r.total_quantity;
-      rows.push([
-        r.id,
-        formatDate(r.aftersales_date),
-        getAftersalesCountryDisplay(r.country),
-        platforms.join('、'),
-        items.map(it => it.shop_customer||'').filter(Boolean).join('、'),
-        [...new Set(items.map(it=>it._listExportBrand).filter(Boolean))].join('、'),
-        items.map(it => it.sku_code||'').join('、'),
-        items.map(it => it.model||'').filter(Boolean).join('、') || items[0]?.model || '',
-        totalQty,
-        items.map(it => it.order_no||'').filter(Boolean).join('、'),
-        items.map(it => it.return_reason||'').filter(Boolean).join('、'),
-        items.map(it => it.fault_description||'').filter(Boolean).join('；') || items[0]?.fault_description || '',
-        r.status || '',
-        [...new Set(items.map(it => tProcessType(itemProcessType(it))).filter(Boolean))].join('、'),
-        [...new Set(items.map(it=>t('list.stage.'+(listLineStage(r,it)==='processing'?listProcessingKind(it):listLineStage(r,it)))))].join('、'),
-        [...new Set(items.map(it => it.return_stockin_date||'').filter(Boolean))].join('、'),
-        r.submitter_name || '',
-        formatDateTime(r.created_at),
-        formatDateTime(r.updated_at)
-      ]);
-    });
-  }
-
-  if(rows.length === 0){
-    showFlash(t('flash.noDataToExport'),'warning');
-    return;
-  }
-
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-  // 设置列宽
-  ws['!cols'] = headers.map(() => ({ wch: 18 }));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, isDetailView ? '售后明细' : '售后记录');
+let _aftersalesExportSeq=0,_aftersalesExportState=null;
+function aftersalesExportScope(){
+ return {owner:getCurrentUser()?.id,epoch:_sessionCacheEpoch,generation:_recordsGeneration,mode:listMode,quick:quickFilter,filter:listFilterState()};
+}
+function aftersalesExportCurrent(scope){
+ return !!scope.owner&&hasPermission('record_export')&&document.getElementById('page-list').classList.contains('active')&&JSON.stringify(aftersalesExportScope())===JSON.stringify(scope);
+}
+function aftersalesExportKey(x){return JSON.stringify([String(x.r.id),x.idx]);}
+function aftersalesExportStats(rows,mode){
+ const lines=rows.filter(x=>x.it);
+ return {cases:groupListRows(mode==='item'?lines:rows).length,lines:lines.length,pcs:lines.reduce((n,x)=>n+listQty(x.it),0),invalid:lines.filter(x=>!listQty(x.it)).length};
+}
+function closeAftersalesExport(force=false){
+ if(!force&&dialogBusy.has('aftersales-export-modal'))return;
+ _aftersalesExportSeq++;_aftersalesExportState=null;
+ document.getElementById('aftersales-export-modal').classList.add('hidden');
+ document.getElementById('aftersales-export-body').replaceChildren();
+ document.getElementById('aftersales-export-confirm').disabled=true;
+}
+function showAftersalesExportError(key){
+ _aftersalesExportState=null;
+ document.getElementById('aftersales-export-body').innerHTML='<p role="alert" class="ex-warning">'+esc(t(key))+'</p><button class="btn btn-secondary btn-sm" onclick="openAftersalesExport()">'+esc(t('ux.retry'))+'</button>';
+ document.getElementById('aftersales-export-confirm').disabled=true;
+}
+async function openAftersalesExport(){
+ if(!requirePermission('record_export')||!document.getElementById('page-list').classList.contains('active')||dialogBusy.has('aftersales-export-modal'))return;
+ const seq=++_aftersalesExportSeq,scope=aftersalesExportScope();
+ const checked=new Set(scope.mode==='item'?[...document.querySelectorAll('#table-area .item-checkbox:checked')].map(x=>JSON.stringify([String(x.dataset.recordId),Number(x.dataset.itemIndex)])):[]);
+ const scopeText=[...['brand-filter','country-filter','channel-filter','status-filter','return-reason-filter','process-progress-filter','list-risk-filter'].map(id=>{const el=document.getElementById(id);return el?.value?el.selectedOptions[0]?.textContent||el.value:'';}),t('list.stage.'+(scope.quick||'all')),scope.filter.startD,scope.filter.endD,scope.filter.search].filter(Boolean).join(' · ');
+ _aftersalesExportState=null;closeListMenus(true);
+ const modal=document.getElementById('aftersales-export-modal'),body=document.getElementById('aftersales-export-body');
+ document.getElementById('aftersales-export-confirm').disabled=true;
+ body.innerHTML='<p role="status" class="ex-kind">'+esc(t('ux.loading'))+'</p>';modal.classList.remove('hidden');
+ try{
+  const [records,brands]=await Promise.all([getRecords(true),overviewBrands()]);
+  if(seq!==_aftersalesExportSeq)return;
+  if(!aftersalesExportCurrent(scope)){showAftersalesExportError('list.exportDialog.changed');return;}
+  const all=listScopedRows(records,brands,scope.filter).filter(x=>matchQuickItem(x.r,x.it,scope.quick)&&(scope.mode==='record'||x.it)).sort((a,b)=>new Date(b.r.created_at)-new Date(a.r.created_at));
+  const chosen=all.filter(x=>x.it&&checked.has(aftersalesExportKey(x)));
+  if(checked.size!==chosen.length){showAftersalesExportError('list.exportDialog.changed');return;}
+  _aftersalesExportState={scope,cacheTime:_cacheTimestamp,all,chosen,choice:checked.size?'checked':'all',scopeText};
+  renderAftersalesExport();
+ }catch(e){if(seq===_aftersalesExportSeq)showAftersalesExportError('ux.loadFailed');}
+}
+function setAftersalesExportChoice(choice){
+ if(!_aftersalesExportState||dialogBusy.has('aftersales-export-modal'))return;
+ _aftersalesExportState.choice=choice==='checked'&&_aftersalesExportState.chosen.length?'checked':'all';renderAftersalesExport();
+}
+function renderAftersalesExport(){
+ const state=_aftersalesExportState;if(!state)return;
+ const {all,chosen,choice,scope,scopeText}=state,rows=choice==='checked'?chosen:all,stats=aftersalesExportStats(rows,scope.mode),key='list.exportDialog.';
+ const focused=document.activeElement?.name==='export-scope';
+ const metric=(label,value)=>'<div><strong>'+ovNum(value)+'</strong><span>'+esc(t(key+label))+'</span></div>';
+ const option=(value,label,n)=>'<label><input type="radio" name="export-scope" value="'+value+'" '+(choice===value?'checked':'')+' onchange="setAftersalesExportChoice(this.value)"><span>'+esc(t(key+label))+' · '+ovNum(n)+'</span></label>';
+ document.getElementById('aftersales-export-body').innerHTML='<p class="ex-kind">'+esc(t(key+(scope.mode==='item'?'detailNote':'caseNote')))+'</p><div class="ex-options">'+option('all','allFiltered',scope.mode==='item'?all.length:groupListRows(all).length)+(chosen.length?option('checked','checkedOnly',chosen.length):'')+'</div><div class="ex-metrics" aria-live="polite">'+metric('cases',stats.cases)+metric('lines',stats.lines)+metric('pcs',stats.pcs)+'</div><p class="ex-context">'+esc(scopeText)+'</p>'+(stats.invalid?'<p class="ex-warning" role="status">'+esc(t('list.stage.invalidQty',{count:ovNum(stats.invalid)}))+'</p>':'')+(!rows.length?'<p class="ex-warning" role="status">'+esc(t('flash.noDataToExport'))+'</p>':'')+'<p class="ex-context">'+esc(t(key+'internalOnly'))+'</p>';
+ document.getElementById('aftersales-export-confirm').disabled=!rows.length;
+ if(focused)document.querySelector('#aftersales-export-body input:checked')?.focus({preventScroll:true});
+}
+async function confirmAftersalesExport(){
+ const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;
+ const valid=()=>aftersalesExportCurrent(state.scope)&&state.cacheTime===_cacheTimestamp;
+ if(!valid()){showAftersalesExportError('list.exportDialog.changed');return;}
+ const seq=_aftersalesExportSeq,rows=state.choice==='checked'?state.chosen:state.all;
+ if(!rows.length)return;
+ const release=beginDialogBusy('aftersales-export-modal','#aftersales-export-confirm');
+ let ok=false;
+ try{
+  if(!await ensureExcel()||seq!==_aftersalesExportSeq)return;
+  if(!valid()){showAftersalesExportError('list.exportDialog.changed');return;}
+  ok=writeAftersalesWorkbook(rows,state.scope.mode);
+ }catch(e){if(seq===_aftersalesExportSeq)showFlash(t('list.exportDialog.failed'),'danger');}
+ finally{release();if(seq===_aftersalesExportSeq){if(ok)closeAftersalesExport();else if(!_aftersalesExportState||!valid())document.getElementById('aftersales-export-confirm').disabled=true;}else document.getElementById('aftersales-export-confirm').disabled=true;}
+}
+function exportAftersalesExcel(){return openAftersalesExport();}
+function writeAftersalesWorkbook(selected,mode){
+ if(!hasPermission('record_export'))return false;
+ const isDetailView=mode==='item';
+ const groups=groupListRows(isDetailView?selected.filter(x=>x.it):selected);
+ const filtered=groups.map(g=>({...g.r,items:g.rows.filter(x=>x.it).map(x=>({...x.it,_listExportBrand:x.brand})),total_quantity:g.rows.reduce((n,x)=>n+listQty(x.it),0)}));
+ const headers=['售后单号','售后日期','国家','平台','店铺/客户','品牌','SKU','SN Code','型号','数量','订单号','问题类型','问题说明','审批状态','处理类型','处理进度','ERP入库日期','提交人','创建时间','更新时间','明细序号','快递单号'];
+ const widths=[25,14,10,16,22,18,22,24,22,10,24,24,56,19,20,24,18,22,22,22,12,24];
+ const str=v=>v==null?'':String(v);
+ const stage=(r,it)=>t('list.stage.'+(listLineStage(r,it)==='processing'?listProcessingKind(it):listLineStage(r,it)));
+ const lineRow=({r,it,idx,brand})=>{
+  const platforms=Array.isArray(r.platforms)?r.platforms:typeof r.platforms==='string'?[r.platforms]:[];
+  return [str(r.id),formatDate(r.aftersales_date),getAftersalesCountryDisplay(r.country),str(it.platform||(platforms.length===1?platforms[0]:'')),str(it.shop_customer),str(brand),str(it.sku_code),str(it.sn_code),str(it.model),listQty(it),str(it.order_no),str(it.return_reason),str(it.fault_description),str(r.status),tProcessType(itemProcessType(it)),stage(r,it),str(it.return_stockin_date),str(r.submitter_name),formatDateTime(r.created_at),formatDateTime(r.updated_at),idx+1,str(it.tracking_number)];
+ };
+ const detailRows=selected.filter(x=>x.it).map(lineRow);
+ const rows=isDetailView?detailRows:groups.map(g=>{
+  const r=g.r,items=g.rows.filter(x=>x.it).map(lineRow),joined=i=>items.map(row=>str(row[i])||'—').join('；');
+  return [str(r.id),formatDate(r.aftersales_date),getAftersalesCountryDisplay(r.country),joined(3),joined(4),joined(5),joined(6),joined(7),joined(8),g.rows.reduce((n,x)=>n+listQty(x.it),0),joined(10),joined(11),joined(12),str(r.status),joined(14),joined(15),joined(16),str(r.submitter_name),formatDateTime(r.created_at),formatDateTime(r.updated_at),joined(20),joined(21)];
+ });
+ if(!rows.length){showFlash(t('flash.noDataToExport'),'warning');return false;}
+ const makeSheet=data=>{
+  if(data.some(row=>row.length!==headers.length))throw Error('EXPORT_COLUMN_MISMATCH');
+  const sheet=XLSX.utils.aoa_to_sheet([headers,...data]);sheet['!cols']=widths.map(wch=>({wch}));sheet['!autofilter']={ref:sheet['!ref']};return sheet;
+ };
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,makeSheet(rows),isDetailView?'售后明细':'售后记录');
+ if(!isDetailView&&detailRows.length)XLSX.utils.book_append_sheet(wb,makeSheet(detailRows),'售后明细');
   const boxRows=filtered.flatMap(r=>(r.items||[]).filter(it=>isBoxType(getItemResolution(it)?.type)&&getItemResolution(it)?.box_stockin).map(it=>{const b=it.resolution.box_stockin,rec=b?.receipt;return [r.id,r.country,b?.sku||it.sku_code,b?.warehouse_name||'',b?.warehouse_code||'',b?.quantity||0,t(boxState(it)),rec?.reference||'',rec?.line_reference||'',rec?.stockin_date||'',rec?.confirmed_by_name||rec?.confirmed_by||''];}));
   if(boxRows.length){const bws=XLSX.utils.aoa_to_sheet([[t('list.col.id'),t('upgrade.country'),t('list.col.sku'),t('boxStockin.warehouse'),t('boxStockin.warehouseCodeRequired'),t('list.col.qty'),t('approval.col.status'),t('boxStockin.reference'),t('boxStockin.lineReference'),t('boxStockin.date'),t('boxStockin.confirmedBy')],...boxRows]);bws['!cols']=[{wch:24},{wch:8},{wch:20},{wch:28},{wch:20},{wch:12},{wch:26},{wch:24},{wch:18},{wch:16},{wch:24}];XLSX.utils.book_append_sheet(wb,bws,t('boxStockin.sheetName'));}
   const repairRows=filtered.flatMap(r=>(r.items||[]).filter(it=>managedRepair(it)).map(it=>{const b=it.resolution.repair,last=b.events.at(-1);return [r.id,b.country,b.sku,b.quantity,b.factory,tResolutionType(it.resolution.type),it.resolution.status==='pending'?t('repair.pendingApproval'):it.resolution.status==='rejected'?t('repair.rejected'):repairStageLabel(b.stage),last?.reference||'',last?.date||'',last?.operator_name||'',b.receipt?.warehouse||'',b.receipt?.reference||'',b.receipt?.line_reference||''];}));
   if(repairRows.length){const ws=XLSX.utils.aoa_to_sheet([[t('list.col.id'),t('upgrade.country'),t('list.col.sku'),t('list.col.qty'),t('repair.factory'),t('batchProcess.label.resolutionType'),t('approval.col.status'),t('repair.lastReference'),t('repair.actualDate'),t('repair.lastOperator'),t('repair.warehouse'),t('repair.finalReference'),t('boxStockin.lineReference')],...repairRows]);ws['!cols']=[{wch:24},{wch:8},{wch:20},{wch:10},{wch:25},{wch:32},{wch:32},{wch:24},{wch:15},{wch:24},{wch:22},{wch:24},{wch:18}];XLSX.utils.book_append_sheet(wb,ws,t('repair.sheetName'));}
-  const filename = `aftersales_export_${new Date().toISOString().slice(0,10).replace(/-/g,'')}.xlsx`;
+  const filename = `aftersales_${isDetailView?'items':'cases'}_${formatDateLocal(new Date()).replace(/-/g,'')}.xlsx`;
   XLSX.writeFile(wb, filename);
   showFlash(`${t('flash.export.success', {count: rows.length})}`,'success');
+  return true;
 }
 
 // ==================== PRODUCT MANAGEMENT ====================
@@ -10800,7 +10828,7 @@ function beginDialogBusy(id,activeSelector){
  const close={
  'record-form-modal':()=>closeRecordForm(),'upgrade-action-modal':()=>closeUpgradeAction(),'box-action-modal':()=>closeBoxAction(),'repair-action-modal':()=>closeRepairAction(),
  'batch-process-modal':()=>closeBatchProcessModal(),'dict-add-modal':()=>closeDictAddForm(),'user-modal':()=>closeUserModal(),'role-modal':()=>closeRoleModal(),
- 'product-modal':()=>closeProductModal(),'product-import-modal':()=>closeProductImportModal(),'approval-modal':()=>closeApprovalModal(),'import-modal':()=>closeImportDialog(),'image-preview-overlay':()=>closeImagePreview()
+ 'product-modal':()=>closeProductModal(),'product-import-modal':()=>closeProductImportModal(),'approval-modal':()=>closeApprovalModal(),'import-modal':()=>closeImportDialog(),'aftersales-export-modal':()=>closeAftersalesExport(),'image-preview-overlay':()=>closeImagePreview()
  };
  const dialogs=Object.keys(close).map(id=>document.getElementById(id)).filter(Boolean),stack=[],priorFocus=new Map();
  const shown=el=>!el.classList.contains('hidden')&&el.getClientRects().length>0;
