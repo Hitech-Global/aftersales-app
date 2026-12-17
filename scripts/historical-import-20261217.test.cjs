@@ -38,3 +38,5 @@ test('resumable, only real designated approval counts; correct legacy statuses r
   a.approval_history[0].operator_id='another';assert.throws(()=>H.inspect(r,flow,actor),/STATUS_INVALID/);
   a.approval_history[0].operator_id=actor;a.items[0].process_progress='pending';assert.throws(()=>H.inspect(r,flow,actor),/FINAL_STATE_INVALID/);
 });
+
+test('production dictionary codes are counted without rewriting stored platforms',()=>{const rows=batch();for(const r of rows)for(const i of r.items)i.platform=i.platform.toLowerCase();const before=JSON.stringify(rows);assert.equal(H.inspect(rows,flow,actor).pcs.draft,67);assert.equal(JSON.stringify(rows),before);});

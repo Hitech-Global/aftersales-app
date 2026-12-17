@@ -13,6 +13,8 @@
   const REASONS={'可二次销售':28,'硬件故障':38,'彩盒损坏':1};
   const fail=(msg)=>{throw Error(msg);};
   function arr(value){if(Array.isArray(value))return value;if(typeof value==='string'){try{const a=JSON.parse(value);if(Array.isArray(a))return a;}catch(_){}}return [];}
+  // The UI labels are capitalized; production stores dictionary codes shopee/tiktok.
+  function channel(p){const v=String(p||'').toLowerCase();return v==='shopee'?'Shopee':v==='tiktok'?'TikTok':'';}
   function scopedFlow(f){return !!f&&(f.name===NAME||f.scope===SCOPE);}
   function checkFlow(f,actorId,enabled=false){
     if(!f||f.name!==NAME||f.scope!==SCOPE||f.flow_type!=='return_approval'||(enabled&&!f.enabled))fail('HISTORICAL_FLOW_INVALID');
@@ -28,15 +30,16 @@
     for(const i of items){
       const source=String(i.fault_description||'');
       const ret=source.match(/(?:^|\| )Return ID=([A-Z0-9]+)(?: \||$)/);
-      if(!Object.hasOwn(EXPECTED,r.country+'/'+i.platform)||i.quantity!==1||!Object.hasOwn(REASONS,i.return_reason)||typeof i.sku_code!=='string'||!i.sku_code.trim()||typeof i.order_no!=='string'||!i.order_no.trim()||!source.startsWith('历史补录 | 国家='+r.country+' |')||!ret||!source.includes(' | 来源: '))fail('HISTORICAL_ITEM_INVALID:'+r.id);
-      const key=[r.country,i.platform,ret[1],i.sku_code].join('/');
+      const fields={channel:Object.hasOwn(EXPECTED,r.country+'/'+channel(i.platform)),quantity:i.quantity===1,reason:Object.hasOwn(REASONS,i.return_reason),sku:typeof i.sku_code==='string'&&!!i.sku_code.trim(),order:typeof i.order_no==='string'&&!!i.order_no.trim(),source:source.startsWith('历史补录 | 国家='+r.country+' |')&&!!ret&&source.includes(' | 来源: ')};
+      const invalid=Object.keys(fields).filter(k=>!fields[k]);if(invalid.length)fail('HISTORICAL_ITEM_INVALID:'+r.id+':'+invalid.join(','));
+      const key=[r.country,channel(i.platform),ret[1],i.sku_code].join('/');
       if(seen.has(key))fail('HISTORICAL_DUPLICATE:'+r.id);
       seen.add(key);
     }
     return items;
   }
   function keyOf(r,i){
-    return [r.country,i.platform,String(i.fault_description).match(/(?:^|\| )Return ID=([A-Z0-9]+)(?: \||$)/)[1],i.sku_code].join('/');
+    return [r.country,channel(i.platform),String(i.fault_description).match(/(?:^|\| )Return ID=([A-Z0-9]+)(?: \||$)/)[1],i.sku_code].join('/');
   }
   function recordState(r,flow,actorId){
     const items=checkRecord(r,actorId),hist=arr(r.approval_history);
@@ -69,7 +72,7 @@
       const r=byId.get(id),state=recordState(r,flow,actorId),items=arr(r.items);
       for(const i of items){
         const k=keyOf(r,i);if(seen.has(k))fail('HISTORICAL_DUPLICATE_ITEM:'+id);
-        seen.add(k);counts[r.country+'/'+i.platform]++;reasons[i.return_reason]++;
+        seen.add(k);counts[r.country+'/'+channel(i.platform)]++;reasons[i.return_reason]++;
       }
       states[state]++;pcs[state]+=items.length;
       rows.push({record:r,state});
