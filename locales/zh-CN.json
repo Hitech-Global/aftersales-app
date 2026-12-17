@@ -284,6 +284,7 @@
   "list": {
     "brandExport": {
       "claimScope": {
+        "noneSelected": "本次未选择任何申请项目，请勾选需要品牌方处理的类别。",
         "title": "申请品牌售后范围",
         "defect": "产品故障",
         "defectNote": "功能异常、硬件故障",
