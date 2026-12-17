@@ -231,6 +231,14 @@
     "dataAsOf": "Data per"
   },
   "list": {
+    "columns": {
+      "title": "Kolom",
+      "selection": "Pilih item",
+      "hint": "Tampilkan atau sembunyikan kolom langsung. Seret tepi judul untuk mengubah lebar; klik dua kali untuk reset.",
+      "all": "Tampilkan semua",
+      "reset": "Reset tata letak",
+      "resize": "Ubah lebar kolom {column}"
+    },
     "workbench": {
       "newCase": "Kasus baru",
       "filters": "Filter",
