@@ -1663,6 +1663,8 @@
     "close": "Tutup"
   },
   "date": {
+    "invalidInput": "Masukkan tanggal yang valid sesuai format. Filter sebelumnya dipertahankan.",
+    "invalidRange": "Tanggal mulai tidak boleh setelah tanggal akhir. Filter sebelumnya dipertahankan.",
     "openPicker": "Pilih tanggal"
   },
   "customers": {
