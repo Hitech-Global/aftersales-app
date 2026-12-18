@@ -2965,6 +2965,7 @@ app.get('/api/auth/me', (req, res) => {
       roleId: req.currentUser.roleId,
       permissions: req.currentUser.permissions,
       loginType: req.session.loginType || 'unknown',
+      psiCatalogAvailable: psiCatalogRuntime.enabled && psiCatalogRuntime.transport === 'rest' && (req.currentUser.permissions || []).includes('product_view'),
     },
     csrfToken: req.session.csrfToken,
   });

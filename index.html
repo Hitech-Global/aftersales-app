@@ -2138,10 +2138,10 @@ html[data-theme="dark"]{color-scheme:dark}
       <input type="hidden" id="prod-edit-id">
       <div class="form-grid">
         <div class="form-group"><label data-i18n="productModal.label.country"></label><input type="text" id="p-country" data-i18n-placeholder="productModal.countryPlaceholder"></div>
-        <div class="form-group"><label data-i18n="productModal.label.brand"></label> <span class="required">*</span><input type="text" id="p-brand" required data-i18n-placeholder="productModal.brandPlaceholder"></div>
-        <div class="form-group"><label data-i18n="productModal.label.skuCode"></label> <span class="required">*</span><input type="text" id="p-sku-code" required data-i18n-placeholder="productModal.skuPlaceholder" oninput="clearSkuError()"><div id="sku-error" style="display:none;color:#e53935;font-size:12px;margin-top:4px"></div></div>
+        <div class="form-group"><label data-i18n="productModal.label.brand"></label> <span class="required">*</span><input type="text" id="p-brand" required data-i18n-placeholder="productModal.brandPlaceholder" oninput="productCategoryIdentityChanged()"></div>
+        <div class="form-group"><label data-i18n="productModal.label.skuCode"></label> <span class="required">*</span><input type="text" id="p-sku-code" required data-i18n-placeholder="productModal.skuPlaceholder" oninput="clearSkuError();productCategoryIdentityChanged()"><div id="sku-error" style="display:none;color:#e53935;font-size:12px;margin-top:4px"></div></div>
         <div class="form-group"><label data-i18n="productModal.label.model"></label><input type="text" id="p-model" data-i18n-placeholder="productModal.modelPlaceholder"></div>
-        <div class="form-group"><label data-i18n="productModal.label.category"></label><input type="text" id="p-category" data-i18n-placeholder="productModal.categoryPlaceholder"></div>
+        <div class="form-group"><label data-i18n="productModal.label.category"></label><input type="text" id="p-category" data-i18n-placeholder="productModal.categoryPlaceholder" oninput="productCategoryManuallyEdited()" aria-describedby="p-category-assist"><div id="p-category-assist" class="hidden" role="status" aria-live="polite" style="font-size:12px;color:var(--text-secondary-v2);min-height:16px;margin-top:4px"></div></div>
         <div class="form-group"><label data-i18n="productModal.label.eanCode"></label><input type="text" id="p-ean-code" data-i18n-placeholder="productModal.eanPlaceholder"></div>
         <div class="form-group"><label data-i18n="productModal.label.status"></label><select id="p-status"><option value="active" data-i18n="productModal.statusActive"></option><option value="disabled" data-i18n="productModal.statusDisabled"></option></select></div>
       </div>
@@ -2379,6 +2379,7 @@ html[data-theme="dark"]{color-scheme:dark}
 </div>
 
 <script src="locales/i18n.js"></script>
+<script src="assets/psi-category-assist.js"></script>
 <script src="assets/historical-import-20261217.js"></script>
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
@@ -2642,6 +2643,7 @@ async function bootstrapSession() {
       roleId: u.roleId,
       permissions: u.permissions || [],
       loginType: u.loginType,
+      psiCatalogAvailable: u.psiCatalogAvailable === true,
     };
     if(_sessionUser?.id!==norm.id)clearSessionData();
     _sessionUser = norm;
@@ -2702,6 +2704,7 @@ function patchCachedRecordItem(id,index,item){
 }
 function clearSessionData(){
   closeCustomDatePanel();
+  if(typeof _productOpenSeq !== 'undefined')closeProductModal(true);
   _sessionCacheEpoch++;invalidateRecords();_usersCache=null;_rolesCache=null;_productsCache=null;_salesCache=null;_ccRecordsCache=[];_dbAvailable=null;
   Object.keys(_resourceTimes).forEach(k=>_resourceTimes[k]=0);
   if(typeof _dictLabelCache!=='undefined')clearDictLabels();
@@ -9106,13 +9109,25 @@ function showConfirmDialog(title, message){
   });
 }
 
+let _productOpenSeq=0;
+const _productCategoryAssist=window.PsiCategoryAssist.create({
+  read:()=>{const user=getCurrentUser(),modal=document.getElementById('product-modal');if(document.getElementById('btn-save-product').disabled||!user?.psiCatalogAvailable||!hasPermission('product_view')||modal.classList.contains('hidden')||document.getElementById('prod-edit-id').value)return null;return {session:user.id+':'+_sessionCacheEpoch,brand:document.getElementById('p-brand').value,sku:document.getElementById('p-sku-code').value,category:document.getElementById('p-category').value};},
+  lookup:async({brand,sku,signal})=>{const query=new URLSearchParams({brand});const r=await fetch('/api/integrations/psi/catalog/'+encodeURIComponent(sku)+'?'+query,{headers:getAuthHeaders(),cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(4500)])});if(!r.ok)throw Error('PSI_CATALOG_UNAVAILABLE');return (await r.json()).data;},
+  write:value=>{document.getElementById('p-category').value=value;},
+  status:state=>{const el=document.getElementById('p-category-assist');if(state){const key='productModal.psiCategory.'+state;el.setAttribute('data-i18n',key);el.textContent=t(key);}else{el.removeAttribute('data-i18n');el.textContent='';}}
+});
+function productCategoryIdentityChanged(){_productCategoryAssist.change();}
+function productCategoryManuallyEdited(){_productCategoryAssist.manual();}
+
 async function openProductModal(productId){
   if(productId && !requirePermission('product_edit')) return;
   if(!productId && !requirePermission('product_create')) return;
-  document.getElementById('product-modal').classList.remove('hidden');
+  const seq=++_productOpenSeq,epoch=_sessionCacheEpoch;
+  _productCategoryAssist.stop();
   clearSkuError();
-  const products=await getProducts();
   if(productId){
+    const products=await getProducts();
+    if(seq!==_productOpenSeq||epoch!==_sessionCacheEpoch)return;
     const p=products.find(x=>x.id===productId);
     if(!p) return;
     document.getElementById('product-modal-title').textContent=t('modal.title.editProduct');
@@ -9135,9 +9150,13 @@ async function openProductModal(productId){
     document.getElementById('p-ean-code').value='';
     document.getElementById('p-status').value='active';
   }
+  document.getElementById('product-modal').classList.remove('hidden');
+  const assistEnabled=!productId&&getCurrentUser()?.psiCatalogAvailable&&hasPermission('product_view');
+  document.getElementById('p-category-assist').classList.toggle('hidden',!assistEnabled);
+  if(assistEnabled)_productCategoryAssist.start();
 }
 
-function closeProductModal(force=false){if(!force&&document.getElementById('btn-save-product').disabled)return;document.getElementById('product-modal').classList.add('hidden');}
+function closeProductModal(force=false){if(!force&&document.getElementById('btn-save-product').disabled)return;_productOpenSeq++;_productCategoryAssist.stop();document.getElementById('product-modal').classList.add('hidden');}
 
 async function saveProduct(e){
   e.preventDefault();
@@ -9155,8 +9174,13 @@ async function saveProduct(e){
     const skuCode=document.getElementById('p-sku-code').value.trim();
     if(!brand) return showFlash(t('flash.brandRequired'),'warning');
     if(!skuCode) return showFlash(t('flash.skuRequired'),'warning');
+    // Save never waits for an auxiliary lookup, and its category cannot change mid-save.
+    _productCategoryAssist.pause();
+    const epoch=_sessionCacheEpoch,seq=_productOpenSeq;
+    const submitted={country:document.getElementById('p-country').value.trim(),model:document.getElementById('p-model').value.trim(),category:document.getElementById('p-category').value.trim(),ean_code:document.getElementById('p-ean-code').value.trim(),status:document.getElementById('p-status').value};
 
     const products=await getProducts();
+    if(epoch!==_sessionCacheEpoch||seq!==_productOpenSeq)return;
     // SKU 唯一性校验（规则保持不变：仅按 sku_code 判断，不涉及 country 唯一性业务规则）
     const dup=products.find(p=>p.sku_code===skuCode&&p.id!==editId);
     if(dup){
@@ -9168,13 +9192,9 @@ async function saveProduct(e){
     const now=new Date().toISOString();
     const data={
       id:editId||'prod_'+Date.now(),
-      country:document.getElementById('p-country').value.trim(),
+      ...submitted,
       brand,
       sku_code:skuCode,
-      model:document.getElementById('p-model').value.trim(),
-      category:document.getElementById('p-category').value.trim(),
-      ean_code:document.getElementById('p-ean-code').value.trim(),
-      status:document.getElementById('p-status').value,
       updated_at:now
     };
     if(editId){
@@ -9187,6 +9207,7 @@ async function saveProduct(e){
     // 单条保存：新建=1 个 POST，编辑=1 个 PUT，绝不遍历现有商品列表
     const isNew=!editId;
     await saveProductSingle(data, isNew);
+    if(epoch!==_sessionCacheEpoch||seq!==_productOpenSeq)return;
     closeProductModal(true);
     showFlash(isNew?t('flash.product.createSuccess'):t('flash.product.updateSuccess'),'success');
     renderProducts();
@@ -9195,6 +9216,7 @@ async function saveProduct(e){
     showFlash((err && err.message)?err.message:'保存失败，请重试','danger');
   }finally{
     if(btn){ btn.disabled=false; btn.textContent=saveLabel||t('productModal.btnSave'); }
+    _productCategoryAssist.change();
   }
 }
 

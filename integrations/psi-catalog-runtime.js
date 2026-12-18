@@ -4,9 +4,9 @@ const {createPsiCaseContext}=require('./psi-case-context');
 function createPsiCatalogRuntime({express,env=process.env,makeCaller}={}){
  const disabled=Object.freeze({enabled:false,mount(){}});
  if(env.PSI_CATALOG_ENABLED!=='1')return disabled;
- let context;
+ let context,transport;
  try{
-  const transport=env.PSI_CATALOG_TRANSPORT||'mcp';
+  transport=env.PSI_CATALOG_TRANSPORT||'mcp';
   if(!['mcp','rest'].includes(transport))return disabled;
   const rest=transport==='rest';
   const create=makeCaller||(rest?require('./psi-rest-caller').createPsiRestCaller:require('./psi-mcp-caller').createPsiMcpCaller);
@@ -37,6 +37,6 @@ function createPsiCatalogRuntime({express,env=process.env,makeCaller}={}){
   }finally{pending--}
  });
  router.use((_req,res)=>res.status(404).json({error:{code:'NOT_FOUND'}}));
- return Object.freeze({enabled:true,mount(app){app.use('/api/integrations/psi',router)}});
+ return Object.freeze({enabled:true,transport,mount(app){app.use('/api/integrations/psi',router)}});
 }
 module.exports={createPsiCatalogRuntime};

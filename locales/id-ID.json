@@ -930,6 +930,7 @@
     }
   },
   "productModal": {
+    "psiCategory": {"loading":"Mencari kategori…","matched":"Cocok dari PSI","manual":"Belum cocok. Isi secara manual."},
     "titleNew": "Produk Baru",
     "titleEdit": "Edit Produk",
     "label": {
