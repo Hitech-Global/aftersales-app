@@ -334,12 +334,12 @@
       "missingSN": "有 {count} 条明细未记录序列号，请核对品牌要求。",
       "missingSNLabel": "未记录 SN",
       "nonFault": "有 {count} PCS 属于非故障退货或未识别产品故障，请确认是否应纳入报告。",
-      "reviewTitle": "复核问题说明及 SN",
+      "reviewTitle": "复核问题说明",
       "reviewNote": "可编辑对外说明，不影响原记录。请去除不必要的个人或内部信息；原文不会自动翻译。",
       "description": "对外问题说明",
       "previous": "上一页",
       "next": "下一页",
-      "consent": "已复核导出范围、SN 及对外资料，确认适合发送给该品牌。",
+      "consent": "已复核导出范围及对外资料，确认适合发送给该品牌。",
       "noEvidence": "本版未包含附件。如需故障证据，请在发送前另行提供已复核的资料。",
       "report": {
         "claimPurpose": "申请用途",
@@ -679,7 +679,7 @@
       "defaultScope": "全部售后记录"
     },
     "skuPlaceholder": "输入SKU…",
-    "snPlaceholder": "SN Code",
+    "snPlaceholder": "SN（选填）",
     "orderPlaceholder": "订单号",
     "descPlaceholder": "问题说明/备注",
     "atch": {

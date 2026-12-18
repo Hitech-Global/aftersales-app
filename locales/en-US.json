@@ -334,12 +334,12 @@
       "missingSN": "{count} lines have no serial number. Check brand requirements before sending.",
       "missingSNLabel": "SN not recorded",
       "nonFault": "{count} PCS have no identified product fault or are non-fault returns. Verify whether to include them.",
-      "reviewTitle": "Review descriptions and SN",
+      "reviewTitle": "Review issue descriptions",
       "reviewNote": "Edit outgoing descriptions without changing source records. Remove unnecessary personal or internal information; text is not translated automatically.",
       "description": "Outgoing issue description",
       "previous": "Previous",
       "next": "Next",
-      "consent": "I have reviewed the scope, SN codes and outgoing materials and confirm they are suitable for this brand.",
+      "consent": "I have reviewed the scope and outgoing materials and confirm they are suitable for this brand.",
       "noEvidence": "Attachments are not included in this version. Add reviewed evidence separately before sending if required.",
       "report": {
         "claimPurpose": "Claim purpose",
@@ -679,7 +679,7 @@
       "defaultScope": "All After-Sales Records"
     },
     "skuPlaceholder": "Enter SKU...",
-    "snPlaceholder": "SN Code",
+    "snPlaceholder": "SN (optional)",
     "orderPlaceholder": "Order No.",
     "descPlaceholder": "Issue Description / Notes",
     "atch": {
