@@ -3896,6 +3896,10 @@ async function startServer() {
       console.log(`  4. 重启服务`);
     }
     console.log('');
+    // Explicit one-shot read-only verification, never blocks startup or exposes a route.
+    if(process.env.PSI_REST_VERIFY_ON_STARTUP==='1')setImmediate(()=>{
+      require('./integrations/psi-rest-verification').verifyPsiRest().catch(()=>console.log('[PSI-REST-VERIFY] '+JSON.stringify({operation:'startup',status:'unavailable'})));
+    });
   });
 }
 
