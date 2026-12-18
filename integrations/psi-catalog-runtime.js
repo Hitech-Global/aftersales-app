@@ -5,6 +5,24 @@ function createPsiCatalogRuntime({express,env=process.env,makeCaller}={}){
  const disabled=Object.freeze({enabled:false,mount(){}});
  if(env.PSI_CATALOG_ENABLED!=='1')return disabled;
  let context,transport;
+ // Cache only validated catalog matches, never financial data or errors.
+ const cache=new Map(), inflight=new Map();
+ const ttl=60_000, maxEntries=512;
+ async function readProduct(input){
+  const key=JSON.stringify([input.sku_code,input.brand]);
+  const hit=cache.get(key);
+  if(hit&&hit.expires>Date.now())return hit.value;
+  cache.delete(key);
+  if(inflight.has(key))return inflight.get(key);
+  const task=context.readProduct(input).then(value=>{
+   if(value.status==='matched'){
+    if(cache.size>=maxEntries)cache.delete(cache.keys().next().value);
+    cache.set(key,{value,expires:Date.now()+ttl});
+   }
+   return value;
+  }).finally(()=>inflight.delete(key));
+  inflight.set(key,task);return task;
+ }
  try{
   transport=env.PSI_CATALOG_TRANSPORT||'mcp';
   if(!['mcp','rest'].includes(transport))return disabled;
@@ -29,7 +47,7 @@ function createPsiCatalogRuntime({express,env=process.env,makeCaller}={}){
   if(pending>=4){res.set('Retry-After','1');return res.status(503).json({error:{code:'PSI_BUSY'}})}
   pending++;
   try{
-   const p=await context.readProduct({sku_code:req.params.sku_code,brand:req.query.brand});
+   const p=await readProduct({sku_code:req.params.sku_code,brand:req.query.brand});
    return res.json({data:{sku_code:p.sku_code,brand:p.brand,category:p.category,source:p.source,status:p.status}});
   }catch(e){
    if(e?.message==='PSI_INVALID_INPUT')return res.status(400).json({error:{code:'INVALID_INPUT'}});
