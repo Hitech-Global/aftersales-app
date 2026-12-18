@@ -4,7 +4,8 @@
 const ERROR=(code)=>Object.assign(new Error(code),{code});
 function required(v,max=150){if(typeof v!=='string'||!v.length||v!==v.trim()||v.length>max||v==='*')throw ERROR('PSI_INVALID_INPUT');return v}
 function date(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}/.test(v))return false;const d=Date.parse(v.slice(0,10)+'T00:00:00Z');return Number.isFinite(d)&&new Date(d).toISOString().slice(0,10)===v.slice(0,10)}
-function createPsiCostReader({callTool}={}){
+function createPsiCostReader({callTool,source='PSI_MCP'}={}){
+ if(!['PSI_MCP','PSI_REST'].includes(source))throw Error('PSI_COST_CONFIG');
  if(typeof callTool!=='function')throw new TypeError('MCP callTool required');
  return Object.freeze({
   // This is a dated source record, not a financial posting or loss calculation.
@@ -18,7 +19,7 @@ function createPsiCostReader({callTool}={}){
    const data=result?.structuredContent?.data;
    const matches=r=>r&&r.sku_code===key.sku_code&&r.country===key.country&&r.warehouse===key.warehouse&&typeof r.brand==='string'&&r.brand.toLowerCase()===key.brand.toLowerCase();
    if(!matches(data)||data.as_of_date!==as_of_date||data.basis!=='confirmed_exact_location_effective_period')throw ERROR('PSI_INVALID_RESPONSE');
-   const base={...input,source:'PSI_MCP',basis:data.basis};
+   const base={...input,source,basis:data.basis};
    if(data.status==='missing'||data.status==='review_required'){
     const valid=data.status==='missing'?['NO_APPLICABLE_RECORD']:['HISTORY_LIMIT','INVALID_EFFECTIVE_PERIOD','OVERLAPPING_RECORDS','INCOMPLETE_COST'];
     if(data.cost!==null||!valid.includes(data.reason))throw ERROR('PSI_INVALID_RESPONSE');
@@ -34,6 +35,7 @@ function createPsiCostReader({callTool}={}){
    return Object.freeze({...base,status:'matched',reason:null,cost});
   },
   async readCandidates({sku_code,brand,country,warehouse,offset=0}={}){
+   if(source==='PSI_REST')throw ERROR('PSI_HISTORY_UNSUPPORTED');
    const key={sku_code:required(sku_code),brand:required(brand),country:required(country),warehouse:required(warehouse)};
    if(!Number.isInteger(offset)||offset<0||offset>5000)throw ERROR('PSI_INVALID_INPUT');
    let result;
