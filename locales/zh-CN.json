@@ -930,6 +930,7 @@
     }
   },
   "productModal": {
+    "psiCategory": {"loading":"正在识别类目…","matched":"已从 PSI 识别","manual":"未自动识别，可手动填写"},
     "titleNew": "新建商品",
     "titleEdit": "编辑商品",
     "label": {

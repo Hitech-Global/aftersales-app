@@ -6,7 +6,8 @@ function validDay(v){
  if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
  const n=Date.parse(v+'T00:00:00Z');return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===v;
 }
-function createPsiCaseContext({locations,reader,callTool}={}){
+function createPsiCaseContext({locations,reader,callTool,source='PSI_MCP'}={}){
+ if(!['PSI_MCP','PSI_REST'].includes(source))throw Error('PSI_CONTEXT_CONFIG');
  if(!Array.isArray(locations)||locations.length>100||typeof reader?.readApplicable!=='function'||typeof callTool!=='function')throw Error('PSI_CONTEXT_CONFIG');
  const choices=locations.map(l=>{
   if(!l||!['ID','MY','TH','SG'].includes(l.country_code)||!validText(l.country)||!validText(l.warehouse))throw Error('PSI_CONTEXT_CONFIG');
@@ -33,7 +34,7 @@ function createPsiCaseContext({locations,reader,callTool}={}){
    const r=result?.structuredContent?.data;
    if(!r||r.sku_code!==sku_code||typeof r.brand!=='string'||r.brand.toLowerCase()!==brand.toLowerCase()||!validText(r.id))throw Error('PSI_INVALID_RESPONSE');
    const category=validText(r.category)?r.category:null;
-   return Object.freeze({source:'PSI_MCP',sku_code,brand:r.brand,category,product_name:typeof r.product_name==='string'?r.product_name:null,master_id:r.id,status:category?'matched':'review_required'});
+   return Object.freeze({source,sku_code,brand:r.brand,category,product_name:typeof r.product_name==='string'?r.product_name:null,master_id:r.id,status:category?'matched':'review_required'});
   },
   // No automatic default even if only one configured warehouse exists.
   async readCaseCost({sku_code,brand,country_code,source_warehouse,as_of_date}={}){

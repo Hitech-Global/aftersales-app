@@ -931,6 +931,7 @@
     }
   },
   "productModal": {
+    "psiCategory": {"loading":"Finding category…","matched":"Matched from PSI","manual":"Not matched. Enter manually."},
     "titleNew": "New Product",
     "titleEdit": "Edit Products",
     "label": {
