@@ -13,7 +13,7 @@ function setup(){
  async function request(sku='RDM724',brand='Redragon',permissions=['product_view']){
  const req={method:'GET',params:{sku_code:sku},query:{brand},currentUserId:'user',currentUserPermissions:permissions};
  const res={code:200,set(){},status(n){this.code=n;return this},json(body){this.body=body;return this}};
- await guard(req,res,()=>route(req,res));return res;
+ let pending; await guard(req,res,()=>{pending=route(req,res)}); await pending; return res;
  }
  return {request,count:()=>count,fail:v=>fail=v,category:v=>category=v};
 }
