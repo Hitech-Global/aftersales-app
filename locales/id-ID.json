@@ -334,12 +334,12 @@
       "missingSN": "{count} baris tidak memiliki nomor seri. Periksa persyaratan merek.",
       "missingSNLabel": "SN belum dicatat",
       "nonFault": "{count} PCS tidak memiliki gejala kerusakan yang teridentifikasi atau merupakan retur non-kerusakan. Periksa apakah perlu disertakan.",
-      "reviewTitle": "Tinjau deskripsi dan SN",
+      "reviewTitle": "Tinjau deskripsi masalah",
       "reviewNote": "Edit deskripsi untuk pihak luar tanpa mengubah catatan sumber. Hapus informasi pribadi atau internal yang tidak diperlukan; teks tidak diterjemahkan otomatis.",
       "description": "Deskripsi untuk pihak luar",
       "previous": "Sebelumnya",
       "next": "Berikutnya",
-      "consent": "Saya telah meninjau cakupan, SN dan materi untuk pihak luar serta memastikan semuanya sesuai untuk merek ini.",
+      "consent": "Saya telah meninjau cakupan dan materi untuk pihak luar serta memastikan semuanya sesuai untuk merek ini.",
       "noEvidence": "Lampiran belum termasuk. Sertakan bukti yang telah ditinjau secara terpisah jika diperlukan.",
       "report": {
         "claimPurpose": "Tujuan klaim",
@@ -679,7 +679,7 @@
       "defaultScope": "Semua Catatan Purna Jual"
     },
     "skuPlaceholder": "Masukkan SKU...",
-    "snPlaceholder": "SN Code",
+    "snPlaceholder": "SN (opsional)",
     "orderPlaceholder": "No. Pesanan",
     "descPlaceholder": "Deskripsi Masalah / Catatan",
     "atch": {

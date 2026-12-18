@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title data-i18n="app.title" data-i18n-suffix=" v3.11.65"></title>
+<title data-i18n="app.title" data-i18n-suffix=" v3.11.66"></title>
 <meta name="theme-color" content="#2e7d32">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/brand/favicon-16.png?v=hnm1">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/favicon-32.png?v=hnm1">
@@ -1594,7 +1594,7 @@ html[data-theme="dark"]{color-scheme:dark}
       </button>
     </div>
     <nav class="sidebar-nav" id="sidebar-nav"></nav>
-    <div class="sidebar-footer" id="sidebar-footer">v3.11.65 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
+    <div class="sidebar-footer" id="sidebar-footer">v3.11.66 &middot; <span id="feishu-status-dot" style="color:#4caf50;font-size:10px">&#x25CF;</span> <span id="feishu-status-text" class="sidebar-footer-text" data-i18n="app.mode.cloud"></span></div>
   </aside>
 
   <main class="main">
@@ -2384,7 +2384,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
 <script>
-const FRONTEND_VERSION = '3.11.65';
+const FRONTEND_VERSION = '3.11.66';
 const optionalLibraries={
  excel:{url:'/assets/vendor/xlsx-0.20.3.full.min.js',ready:()=>typeof XLSX!=='undefined'&&!!XLSX.utils},
  chart:{url:'/assets/vendor/chart-4.4.7.umd.min.js',ready:()=>typeof Chart!=='undefined'&&typeof Chart==='function'}
@@ -8580,9 +8580,8 @@ function brandClaimRows(rows){
  const unapproved=lines.filter(x=>!['审批通过','approved'].includes(x.r.status)).length;
  const invalid=lines.filter(x=>!listQty(x.it)||!String(x.it.sku_code||'').trim()||!String(x.r.id||'').trim()||!Number.isInteger(x.idx)||x.idx<0||!normalizeAftersalesCountry(x.r.country)).length;
  const references=new Set(lines.map(aftersalesExportKey));
- const missingSN=lines.filter(x=>!String(x.it.sn_code??'').trim()).length;
  const nonFault=lines.filter(x=>OV_FAULT_EXCLUDED.has(overviewTopic(x.it.fault_description,x.it.return_reason))).reduce((n,x)=>n+listQty(x.it),0);
- return {lines,brand:lines[0]?.brand||'',missingBrand,unapproved,invalid,missingSN,nonFault,brandCount:brands.size,valid:!!lines.length&&lines.length===rows.length&&brands.size===1&&!missingBrand&&!unapproved&&!invalid&&references.size===lines.length};
+ return {lines,brand:lines[0]?.brand||'',missingBrand,unapproved,invalid,nonFault,brandCount:brands.size,valid:!!lines.length&&lines.length===rows.length&&brands.size===1&&!missingBrand&&!unapproved&&!invalid&&references.size===lines.length};
 }
 function resetBrandReview(){const state=_aftersalesExportState;if(!state)return;disposeBrandEvidence(state);state.reviewed=false;state.previewPage=0;state.previewOpen=false;state.reviewFilter='all';state.checkOpen=false;}
 function setAftersalesExportKind(kind){const state=_aftersalesExportState;if(!state||dialogBusy.has('aftersales-export-modal'))return;state.kind=kind==='brand'?'brand':'internal';resetBrandReview();renderAftersalesExport();}
@@ -8727,24 +8726,22 @@ function brandReportPhotoEntries(rows,state){
 // Review counts use original stored reasons and descriptions, not the edited outgoing text.
 // Review filtering never changes the selected export rows.
 function brandClaimReviewData(rows){
- const entries=rows.map((x,index)=>({x,index})),missingSN=entries.filter(({x})=>x.it&&!String(x.it.sn_code??'').trim());
+ const entries=rows.map((x,index)=>({x,index}));
  const unclear=entries.filter(({x})=>x.it&&!['packaging','accessory'].includes(brandClaimPurpose(x))&&OV_FAULT_EXCLUDED.has(overviewTopic(x.it.fault_description,x.it.return_reason))),groups=new Map();
  for(const entry of unclear){
   const raw=String(entry.x.it.return_reason??'').trim(),key=normalizeReturnReasonToCode(raw)||raw.normalize('NFKC').toLowerCase();
   if(!groups.has(key))groups.set(key,{label:raw?displayReturnReason(raw):t('list.brandExport.checks.noReason'),entries:[],pcs:0});
   const g=groups.get(key);g.entries.push(entry);g.pcs+=listQty(entry.x.it);
  }
- return {entries,missingSN,unclear,pcs:unclear.reduce((n,e)=>n+listQty(e.x.it),0),groups:[...groups.values()].sort((a,b)=>b.pcs-a.pcs||a.label.localeCompare(b.label))};
+ return {entries,unclear,pcs:unclear.reduce((n,e)=>n+listQty(e.x.it),0),groups:[...groups.values()].sort((a,b)=>b.pcs-a.pcs||a.label.localeCompare(b.label))};
 }
 function brandClaimReviewRows(state,review){
- if(state.reviewFilter==='sn')return review.missingSN;
  if(state.reviewFilter==='unclear')return review.unclear;
  if(/^reason:\d+$/.test(state.reviewFilter||''))return review.groups[Number(state.reviewFilter.split(':')[1])]?.entries||[];
  return review.entries;
 }
 function brandClaimReviewLabel(state,review){
  const k='list.brandExport.checks.';
- if(state.reviewFilter==='sn')return t(k+'missingSN');
  if(state.reviewFilter==='unclear')return t(k+'unclear');
  if(/^reason:\d+$/.test(state.reviewFilter||''))return review.groups[Number(state.reviewFilter.split(':')[1])]?.label||t(k+'all');
  return t(k+'all');
@@ -8752,20 +8749,19 @@ function brandClaimReviewLabel(state,review){
 function filterBrandClaimReview(filter){
  const state=_aftersalesExportState;if(!state||state.kind!=='brand'||dialogBusy.has('aftersales-export-modal'))return;
  const review=brandClaimReviewData(brandEvidenceRows(state));
- if(!['all','sn','unclear'].includes(filter)&&(!/^reason:\d+$/.test(filter)||!review.groups[Number(filter.split(':')[1])]))return;
+ if(!['all','unclear'].includes(filter)&&(!/^reason:\d+$/.test(filter)||!review.groups[Number(filter.split(':')[1])]))return;
  state.reviewFilter=filter;state.previewPage=0;state.previewOpen=true;renderAftersalesExport();
  const summary=document.getElementById('brand-claim-review')?.querySelector('summary');
  summary?.focus({preventScroll:true});summary?.scrollIntoView({block:'nearest',behavior:'instant'});
 }
 function renderBrandClaimChecks(state,review){
  const k='list.brandExport.checks.',txt=(key,params)=>esc(t(k+key,params));
- if(!review.missingSN.length&&!review.unclear.length)return '';
+ if(!review.unclear.length)return '';
  const value=(n,unit)=>'<span class="ex-check-value">'+ovNum(n)+' '+esc(unit)+'</span>';
  const btn=(label,n,unit,filter,extra='')=>'<button type="button" class="ex-check-row '+extra+'" data-brand-review-filter="'+filter+'" onclick="filterBrandClaimReview(this.dataset.brandReviewFilter)"><span>'+esc(label)+'</span>'+value(n,unit)+'</button>';
- const sn=review.missingSN.length?btn(t(k+'missingSN'),review.missingSN.length,t('list.exportDialog.lines'),'sn')+'<p class="ex-check-note">'+txt('snNote')+'</p>':'';
  const groups=review.groups.map((g,i)=>btn(g.label,g.pcs,'PCS','reason:'+i,'ex-reason-row')).join('');
  const unclear=review.unclear.length?'<details class="ex-check-detail" id="brand-claim-check-reasons" '+(state.checkOpen?'open':'')+' ontoggle="if(_aftersalesExportState&&this.isConnected)_aftersalesExportState.checkOpen=this.open"><summary class="ex-check-row"><span>'+txt('unclear')+'</span>'+value(review.pcs,'PCS')+'</summary><p class="ex-check-note">'+txt('unclearNote')+'</p>'+groups+btn(t(k+'viewAllUnclear'),review.pcs,'PCS','unclear')+'</details>':'';
- return '<section class="ex-checks" aria-label="'+txt('title')+'"><div class="ex-check-title">'+txt('title')+'</div>'+sn+unclear+'</section>';
+ return '<section class="ex-checks" aria-label="'+txt('title')+'"><div class="ex-check-title">'+txt('title')+'</div>'+unclear+'</section>';
 }
 function renderBrandClaimPanel(state,rows){
  const k='list.brandExport.',info=brandClaimRows(rows),warning=(key,n)=>'<p class="ex-warning">'+esc(t(k+key,n==null?undefined:{count:ovNum(n)}))+'</p>';
@@ -8775,8 +8771,8 @@ function renderBrandClaimPanel(state,rows){
  if(!info.valid)return lang+messages+'<p class="ex-context">'+esc(t(k+'eligibility'))+'</p>';
  const checkData=brandClaimReviewData(rows),filtered=brandClaimReviewRows(state,checkData);
  const first=state.previewPage*20,last=Math.min(first+20,filtered.length);
- const items=filtered.slice(first,last).map(({x,index})=>{const value=brandClaimDescription(state,x),ref=String(x.r.id)+' / '+(x.idx+1);
-  return '<div class="ex-review-item"><strong>'+esc(String(x.it.sku_code))+' · '+ovNum(listQty(x.it))+' PCS</strong><small>'+esc(ref+' · '+normalizeAftersalesCountry(x.r.country)+' · '+(String(x.it.sn_code??'').trim()||t(k+'missingSNLabel')))+'</small><small>'+esc(displayReturnReason(x.it.return_reason))+'</small><label class="sr-only" for="brand-claim-desc-'+index+'">'+esc(t(k+'description'))+'</label><textarea id="brand-claim-desc-'+index+'" rows="3" maxlength="32767" oninput="editBrandClaimDescription('+index+',this.value)">'+esc(value)+'</textarea><div class="ex-preview-fault" id="brand-claim-preview-fault-'+index+'">'+esc(t('overview.insights.labels.'+overviewTopic(value,x.it.return_reason)))+'</div></div>';
+ const items=filtered.slice(first,last).map(({x,index})=>{const value=brandClaimDescription(state,x),ref=String(x.r.id)+' / '+(x.idx+1),sn=String(x.it.sn_code??'').trim();
+  return '<div class="ex-review-item"><strong>'+esc(String(x.it.sku_code))+' · '+ovNum(listQty(x.it))+' PCS</strong><small>'+esc(ref+' · '+normalizeAftersalesCountry(x.r.country)+(sn?' · SN: '+sn:''))+'</small><small>'+esc(displayReturnReason(x.it.return_reason))+'</small><label class="sr-only" for="brand-claim-desc-'+index+'">'+esc(t(k+'description'))+'</label><textarea id="brand-claim-desc-'+index+'" rows="3" maxlength="32767" oninput="editBrandClaimDescription('+index+',this.value)">'+esc(value)+'</textarea><div class="ex-preview-fault" id="brand-claim-preview-fault-'+index+'">'+esc(t('overview.insights.labels.'+overviewTopic(value,x.it.return_reason)))+'</div></div>';
  }).join('');
  const reviewLabel=brandClaimReviewLabel(state,checkData),filterBar=state.reviewFilter!=='all'?'<div class="ex-review-filter"><span>'+esc(reviewLabel)+' · '+ovNum(filtered.length)+' / '+ovNum(rows.length)+'</span><button type="button" class="btn btn-secondary btn-sm" onclick="filterBrandClaimReview(\'all\')">'+esc(t(k+'checks.all'))+'</button></div>':'';
  const review='<details class="ex-review" id="brand-claim-review" '+(state.previewOpen?'open':'')+' ontoggle="if(_aftersalesExportState&&this.isConnected)_aftersalesExportState.previewOpen=this.open"><summary>'+esc(t(k+'reviewTitle'))+' · '+ovNum(filtered.length)+'</summary><p class="ex-context">'+esc(t(k+'reviewNote'))+'</p>'+filterBar+items+'<div class="ex-preview-page"><button type="button" class="btn btn-secondary btn-sm" onclick="brandClaimPreviewPage(-1)" '+(first===0?'disabled':'')+'>'+esc(t(k+'previous'))+'</button><span>'+ovNum(filtered.length?first+1:0)+'–'+ovNum(last)+' / '+ovNum(filtered.length)+'</span><button type="button" class="btn btn-secondary btn-sm" onclick="brandClaimPreviewPage(1)" '+(last===filtered.length?'disabled':'')+'>'+esc(t(k+'next'))+'</button></div></details>';
