@@ -6,9 +6,12 @@ function createPsiCatalogRuntime({express,env=process.env,makeCaller}={}){
  if(env.PSI_CATALOG_ENABLED!=='1')return disabled;
  let context;
  try{
-  const create=makeCaller||require('./psi-mcp-caller').createPsiMcpCaller;
-  const callTool=create({endpoint:env.PSI_CATALOG_MCP_ENDPOINT,token:env.PSI_CATALOG_MCP_TOKEN});
-  context=createPsiCaseContext({locations:[],reader:{readApplicable:async()=>{throw Error('CATALOG_ONLY')}},callTool:req=>{
+  const transport=env.PSI_CATALOG_TRANSPORT||'mcp';
+  if(!['mcp','rest'].includes(transport))return disabled;
+  const rest=transport==='rest';
+  const create=makeCaller||(rest?require('./psi-rest-caller').createPsiRestCaller:require('./psi-mcp-caller').createPsiMcpCaller);
+  const callTool=create({endpoint:rest?env.PSI_CATALOG_REST_ENDPOINT:env.PSI_CATALOG_MCP_ENDPOINT,token:env.PSI_CATALOG_MCP_TOKEN});
+  context=createPsiCaseContext({locations:[],source:rest?'PSI_REST':'PSI_MCP',reader:{readApplicable:async()=>{throw Error('CATALOG_ONLY')}},callTool:req=>{
    if(req.name!=='get_sku_detail')throw Error('CATALOG_ONLY');
    return callTool(req);
   }});

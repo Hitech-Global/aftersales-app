@@ -29,3 +29,19 @@ test('catalog runtime uses trusted session permission, projects category only, n
  assert.deepEqual(await res.json(),{data:{sku_code:'RDM724B',brand:'Redragon',category:'Gaming Mouse',source:'PSI_MCP',status:'matched'}});
  assert.deepEqual(calls,[{name:'get_sku_detail',arguments:{sku_code:'RDM724B',brand:'Redragon'}}]);
 });
+
+test('REST transport uses explicit endpoint and reports source, with no silent MCP fallback',async t=>{
+ const app=express(),calls=[];
+ const env={PSI_CATALOG_ENABLED:'1',PSI_CATALOG_TRANSPORT:'rest',PSI_CATALOG_REST_ENDPOINT:'https://psi.test/api/integrations/v1',PSI_CATALOG_MCP_ENDPOINT:'https://unused.test/mcp',PSI_CATALOG_MCP_TOKEN:'fixture'};
+ const runtime=createPsiCatalogRuntime({express,env,makeCaller:config=>{
+  assert.equal(config.endpoint,env.PSI_CATALOG_REST_ENDPOINT);
+  return async req=>{calls.push(req);return {structuredContent:{data:{id:'sku1',sku_code:req.arguments.sku_code,brand:req.arguments.brand,category:'Gaming Mouse'}}}};
+ }});
+ assert.equal(runtime.enabled,true);
+ app.use((req,res,next)=>{req.currentUserId='fixture';req.currentUserPermissions=['product_view'];next()});
+ runtime.mount(app);const http=app.listen(0,'127.0.0.1');t.after(()=>new Promise(r=>http.close(r)));await once(http,'listening');
+ const url='http://127.0.0.1:'+http.address().port+'/api/integrations/psi/catalog/RDM724B?brand=Redragon';
+ const response=await fetch(url);assert.equal(response.status,200);assert.equal((await response.json()).data.source,'PSI_REST');assert.equal(calls.length,1);
+ assert.equal(createPsiCatalogRuntime({express,env:{...env,PSI_CATALOG_TRANSPORT:'invalid'},makeCaller:()=>assert.fail('unexpected')}).enabled,false);
+ assert.equal(createPsiCatalogRuntime({express,env:{...env,PSI_CATALOG_REST_ENDPOINT:''}}).enabled,false);
+});
