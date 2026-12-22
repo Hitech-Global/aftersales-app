@@ -681,6 +681,8 @@
     "skuPlaceholder": "Masukkan SKU...",
     "snPlaceholder": "SN (opsional)",
     "orderPlaceholder": "No. Pesanan",
+    "faultPreviewLabel": "Keluhan terdeteksi:",
+    "faultExamplesLabel": "Contoh keluhan:",
     "psiCategoryUnavailable": "Kategori tidak tersedia",
     "descPlaceholder": "Deskripsi Masalah / Catatan",
     "atch": {

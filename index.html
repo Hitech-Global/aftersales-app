@@ -6191,6 +6191,7 @@ async function openRecordForm(recordId){
         h += '<option value="' + esc(r) + '"' + (cur === r ? ' selected' : '') + '>' + esc(tReturnReason(r)) + '</option>';
       });
       sel.innerHTML = h;
+      renderRowFaultAssist(sel.closest('tr'));
     });
   });
 }
@@ -6339,8 +6340,8 @@ function addDetailItem(platform, sku, snCode, orderNo, qty, returnReason, faultD
     <td><input type="text" class="order-input" placeholder="${t('form.orderPlaceholder')}" value="${esc(orderNo||'')}"></td>
     <td><input type="text" class="tracking-input" placeholder="${t('form.placeholder.trackingNumber')}" value="${esc(trackingNumber||'')}" maxlength="100"></td>
     <td><input type="number" class="qty-input" value="${qty||'1'}" min="1" onchange="updateDetailTotalQty()" oninput="updateDetailTotalQty()"></td>
-    <td><select class="type-select" onchange="updateDetailTotalQty()" onfocus="scrollSelectIntoView(this)">${reasonHtml}</select></td>
-    <td><input type="text" class="fault-input" placeholder="${t('form.descPlaceholder')}" value="${esc(faultDesc||'')}"><div class="sku-category-context" role="status" aria-live="polite" hidden style="font-size:11px;color:var(--text-secondary-v2);margin-top:3px;overflow-wrap:anywhere"></div></td>
+    <td><select class="type-select" onchange="updateDetailTotalQty();renderRowFaultAssist(this.closest('tr'))" onfocus="scrollSelectIntoView(this)">${reasonHtml}</select></td>
+    <td><input type="text" class="fault-input" oninput="renderRowFaultAssist(this.closest('tr'))" placeholder="${t('form.descPlaceholder')}" value="${esc(faultDesc||'')}"><div class="sku-category-context" role="status" aria-live="polite" hidden style="font-size:11px;color:var(--text-secondary-v2);margin-top:3px;overflow-wrap:anywhere"></div><div class="row-fault-assist" hidden style="font-size:12px;line-height:1.45;color:var(--text-secondary-v2);margin-top:3px;overflow-wrap:anywhere"></div></td>
     <td>
       <div class="atch-cell" data-attach-list>
         <span class="atch-empty">${t('form.atch.noAttachment')}</span>
@@ -6350,6 +6351,7 @@ function addDetailItem(platform, sku, snCode, orderNo, qty, returnReason, faultD
     <td class="col-actions"><button type="button" class="btn-delete-row" title="${t('list.action.delete')}" onclick="removeDetailItem(this)">&times;</button></td>`;
   tr.dataset.index=idx;
   tbody.appendChild(tr);
+  renderRowFaultAssist(tr);
   // If platform is set, load shop options and pre-select shopCustomer
   if (platform) {
     _loadShopOptions(tr.querySelector('.shop-select'), platform, shopCustomer, shopList);
@@ -6619,13 +6621,49 @@ function collectDetailItems(){
   return items;
 }
 
+// Advisory only. Category examples never change the existing classifier or record.
+function rowFaultExampleKeys(category){
+  const key=String(category||'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+  const groups=[
+    [['mouse','gaming mouse','office mouse','\u9f20\u6807','\u6e38\u620f\u9f20\u6807','\u529e\u516c\u9f20\u6807'],['input','cursor','connection']],
+    [['keyboard','gaming keyboard','office keyboard','\u952e\u76d8','\u6e38\u620f\u952e\u76d8','\u529e\u516c\u952e\u76d8'],['input','rgb','connection']],
+    [['headset','gaming headset','headphone','headphones','\u8033\u673a','\u6e38\u620f\u8033\u673a'],['audio','microphone','connection']],
+    [['speaker','speakers','gaming speaker','\u97f3\u7bb1','\u626c\u58f0\u5668'],['audio','connection','power']],
+    [['gamepad','game controller','controller','\u6e38\u620f\u624b\u67c4','\u624b\u67c4'],['input','cursor','connection']],
+    [['ssd','solid state drive','\u56fa\u6001\u786c\u76d8','memory card','\u5b58\u50a8\u5361','usb flash drive','u\u76d8','\u95ea\u5b58\u76d8'],['recognition','writeFormat','dataLoss']]
+  ];
+  return groups.find(([aliases])=>aliases.includes(key))?.[1]||[];
+}
+function rowFaultAssistModel(category,description,reason){
+  if(typeof description==='string'&&description.trim()){
+    return {prefix:'form.faultPreviewLabel',topics:[overviewTopic(description,reason)]};
+  }
+  const topics=rowFaultExampleKeys(category);
+  return topics.length?{prefix:'form.faultExamplesLabel',topics}:null;
+}
+function renderRowFaultAssist(tr){
+  const box=tr?.querySelector('.row-fault-assist');
+  if(!box)return;
+  const model=rowFaultAssistModel(tr.querySelector('.sku-category-context')?.getAttribute('data-psi-category'),tr.querySelector('.fault-input')?.value,tr.querySelector('.type-select')?.value);
+  const signature=model?JSON.stringify(model):'';
+  if(box.dataset.signature===signature)return;
+  box.dataset.signature=signature;
+  box.replaceChildren();
+  box.hidden=!model;
+  if(!model)return;
+  const append=key=>{const span=document.createElement('span');span.setAttribute('data-i18n',key);span.textContent=t(key);box.append(span);};
+  append(model.prefix);
+  box.append(' ');
+  model.topics.forEach((topic,i)=>{if(i)box.append(' / ');append('overview.insights.labels.'+topic);});
+}
 // PSI row context is read-only and never part of the submitted record.
 const _skuCategoryRequests=new WeakMap();
 function clearSkuCategoryContext(input){
   _skuCategoryRequests.get(input)?.abort();
   _skuCategoryRequests.delete(input);
   const hint=input.closest('tr')?.querySelector('.sku-category-context');
-  if(hint){hint.hidden=true;hint.textContent='';hint.removeAttribute('title');hint.removeAttribute('data-i18n');}
+  if(hint){hint.hidden=true;hint.textContent='';hint.removeAttribute('title');hint.removeAttribute('data-i18n');hint.removeAttribute('data-psi-category');}
+  renderRowFaultAssist(input.closest('tr'));
 }
 async function onSkuChanged(input){
   clearSkuCategoryContext(input);
@@ -6654,7 +6692,9 @@ async function onSkuChanged(input){
     hint.removeAttribute('data-i18n');
     hint.textContent=result.category;
     hint.title=t('productModal.psiCategory.matched');
+    hint.setAttribute('data-psi-category',result.category);
     hint.hidden=false;
+    renderRowFaultAssist(input.closest('tr'));
   }catch(_){status('form.psiCategoryUnavailable');/* optional context never blocks the form */}
   finally{if(_skuCategoryRequests.get(input)===controller)_skuCategoryRequests.delete(input);}
 }
