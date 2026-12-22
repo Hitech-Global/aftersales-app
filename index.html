@@ -6211,6 +6211,7 @@ function setRecordPreparing(busy){const modal=document.getElementById('record-fo
 function closeRecordForm(force=false){
   if(_formSubmitting&&!force)return;
   ++_formOpenSeq;_formPreparing=false;setRecordPreparing(false);
+  document.querySelectorAll('#detail-items-tbody .sku-input').forEach(clearSkuCategoryContext);
   document.getElementById('record-form-modal').classList.add('hidden');
   // 关闭表单时清空临时 ID，确保下次打开新建表单生成全新的 tmp_<UUID>
   currentTempRecordId = null;
@@ -6339,7 +6340,7 @@ function addDetailItem(platform, sku, snCode, orderNo, qty, returnReason, faultD
     <td><input type="text" class="tracking-input" placeholder="${t('form.placeholder.trackingNumber')}" value="${esc(trackingNumber||'')}" maxlength="100"></td>
     <td><input type="number" class="qty-input" value="${qty||'1'}" min="1" onchange="updateDetailTotalQty()" oninput="updateDetailTotalQty()"></td>
     <td><select class="type-select" onchange="updateDetailTotalQty()" onfocus="scrollSelectIntoView(this)">${reasonHtml}</select></td>
-    <td><input type="text" class="fault-input" placeholder="${t('form.descPlaceholder')}" value="${esc(faultDesc||'')}"></td>
+    <td><input type="text" class="fault-input" placeholder="${t('form.descPlaceholder')}" value="${esc(faultDesc||'')}"><div class="sku-category-context" role="status" aria-live="polite" hidden style="font-size:11px;color:var(--text-secondary-v2);margin-top:3px;overflow-wrap:anywhere"></div></td>
     <td>
       <div class="atch-cell" data-attach-list>
         <span class="atch-empty">${t('form.atch.noAttachment')}</span>
@@ -6586,6 +6587,7 @@ function removeDetailItem(btn){
   const tbody=document.getElementById('detail-items-tbody');
   const tr=btn.closest('tr');
   if(!tr) return;
+  clearSkuCategoryContext(tr.querySelector('.sku-input'));
   tr.remove();
   // Re-index
   [...tbody.children].forEach((r,i)=>{r.dataset.index=i;});
@@ -6617,15 +6619,46 @@ function collectDetailItems(){
   return items;
 }
 
-async function onSkuChanged(input){
-  const sku=input.value.trim();
-  const tr=input.closest('tr');
-  if(!tr) return;
-  // Auto-fill brand/model from product
-  const products=await getProducts();
-  const product=products.find(p=>p.sku_code===sku);
-  // Could show brand hint - but user said remove auto fields, so just keep SKU lookups working
+// PSI row context is read-only and never part of the submitted record.
+const _skuCategoryRequests=new WeakMap();
+function clearSkuCategoryContext(input){
+  _skuCategoryRequests.get(input)?.abort();
+  _skuCategoryRequests.delete(input);
+  const hint=input.closest('tr')?.querySelector('.sku-category-context');
+  if(hint){hint.hidden=true;hint.textContent='';hint.removeAttribute('title');hint.removeAttribute('data-i18n');}
 }
+async function onSkuChanged(input){
+  clearSkuCategoryContext(input);
+  const sku=input.value.trim(), user=getCurrentUser();
+  const hint=input.closest('tr')?.querySelector('.sku-category-context');
+  if(!sku||!hint||!user?.psiCatalogAvailable||!hasPermission('product_view'))return;
+  const seq=_formOpenSeq,epoch=_sessionCacheEpoch,owner=user.id;
+  const controller=new AbortController();
+  _skuCategoryRequests.set(input,controller);
+  const current=()=>!controller.signal.aborted&&_skuCategoryRequests.get(input)===controller&&input.isConnected&&hint.isConnected&&seq===_formOpenSeq&&epoch===_sessionCacheEpoch&&owner===getCurrentUser()?.id&&getCurrentUser()?.psiCatalogAvailable&&hasPermission('product_view')&&!document.getElementById('record-form-modal').classList.contains('hidden')&&input.value.trim()===sku;
+  const status=key=>{if(!current())return;hint.setAttribute('data-i18n',key);hint.textContent=t(key);hint.hidden=false;};
+  try{
+    const products=await getProducts();
+    if(!current())return;
+    const matches=products.filter(p=>p.sku_code===sku&&p.status==='active');
+    if(matches.length!==1||typeof matches[0].brand!=='string'||!matches[0].brand.trim())return;
+    const brand=matches[0].brand.trim();
+    status('productModal.psiCategory.loading');
+    const query=new URLSearchParams({brand});
+    const response=await fetch('/api/integrations/psi/catalog/'+encodeURIComponent(sku)+'?'+query,{headers:getAuthHeaders(),cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(4500)])});
+    if(!current())return;
+    if(!response.ok){status('form.psiCategoryUnavailable');return;}
+    const result=(await response.json()).data;
+    if(!current())return;
+    if(result?.status!=='matched'||result.source!=='PSI_REST'||result.sku_code!==sku||typeof result.brand!=='string'||result.brand.toLowerCase()!==brand.toLowerCase()||typeof result.category!=='string'||!result.category.trim()||result.category.length>150){status('form.psiCategoryUnavailable');return;}
+    hint.removeAttribute('data-i18n');
+    hint.textContent=result.category;
+    hint.title=t('productModal.psiCategory.matched');
+    hint.hidden=false;
+  }catch(_){status('form.psiCategoryUnavailable');/* optional context never blocks the form */}
+  finally{if(_skuCategoryRequests.get(input)===controller)_skuCategoryRequests.delete(input);}
+}
+
 
 async function resetForm(recordId,current=()=>true){
   if(recordId){
@@ -6867,7 +6900,7 @@ async function renderSkuAcOptions(input){
 }
 
 function onSkuFocus(input){ showSkuAcDropdown(input); }
-function onSkuInput(input){ showSkuAcDropdown(input); }
+function onSkuInput(input){ clearSkuCategoryContext(input); showSkuAcDropdown(input); }
 function onSkuBlur(input){ setTimeout(() => hideSkuAcDropdown(), 150); }
 
 function onSkuKeydown(e, input){
@@ -6891,6 +6924,7 @@ function updateSkuAcActive(items, idx){
 function selectSkuAcOption(sku){
   const input = _skuAcActiveInput;
   if(!input) return;
+  clearSkuCategoryContext(input);
   input.value = sku;
   hideSkuAcDropdown();
   onSkuChanged(input);

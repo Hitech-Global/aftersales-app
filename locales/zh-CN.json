@@ -681,6 +681,7 @@
     "skuPlaceholder": "输入SKU…",
     "snPlaceholder": "SN（选填）",
     "orderPlaceholder": "订单号",
+    "psiCategoryUnavailable": "??????",
     "descPlaceholder": "问题说明/备注",
     "atch": {
       "noAttachment": "无附件",

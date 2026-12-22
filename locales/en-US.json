@@ -681,6 +681,7 @@
     "skuPlaceholder": "Enter SKU...",
     "snPlaceholder": "SN (optional)",
     "orderPlaceholder": "Order No.",
+    "psiCategoryUnavailable": "Category unavailable",
     "descPlaceholder": "Issue Description / Notes",
     "atch": {
       "noAttachment": "No attachments",
