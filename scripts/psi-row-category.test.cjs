@@ -8,7 +8,7 @@ function setup(){
  const hint={hidden:true,textContent:'',isConnected:true,removeAttribute(){},setAttribute(){}};
  const input={value:'RDM724',isConnected:true,closest:()=>({querySelector:()=>hint})};
  const user={id:'a',psiCatalogAvailable:true};
- const ctx={AbortController,AbortSignal,URLSearchParams,WeakMap,encodeURIComponent,getCurrentUser:()=>user,hasPermission:()=>permitted,_formOpenSeq:1,_sessionCacheEpoch:1,document:{getElementById:()=>({classList:{contains:()=>false}})},getProducts:async()=>[{sku_code:'RDM724',status:'active',brand:'Redragon'}],getAuthHeaders:()=>({}),fetch:async()=>{calls++;if(deferred)await new Promise(r=>resolve=r);return {ok:true,json:async()=>({data})}},t:k=>k};
+ const ctx={renderRowFaultAssist(){},AbortController,AbortSignal,URLSearchParams,WeakMap,encodeURIComponent,getCurrentUser:()=>user,hasPermission:()=>permitted,_formOpenSeq:1,_sessionCacheEpoch:1,document:{getElementById:()=>({classList:{contains:()=>false}})},getProducts:async()=>[{sku_code:'RDM724',status:'active',brand:'Redragon'}],getAuthHeaders:()=>({}),fetch:async()=>{calls++;if(deferred)await new Promise(r=>resolve=r);return {ok:true,json:async()=>({data})}},t:k=>k};
  vm.createContext(ctx);vm.runInContext(code,ctx);
  return {input,hint,ctx,calls:()=>calls,deny:()=>permitted=false,setData:d=>data=d,defer:()=>deferred=true,release:()=>resolve()};
 }
