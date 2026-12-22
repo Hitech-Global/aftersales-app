@@ -8,6 +8,8 @@ on:
       - 'integrations/psi-order-identity.js'
       - 'test/psi-order-date-reader.test.cjs'
       - 'test/psi-order-identity.test.cjs'
+      - 'test/psi-order-date-runtime.test.cjs'
+      - 'integrations/psi-order-date-runtime.js'
       - '.github/workflows/psi-order-date-isolated.yml'
 permissions:
   contents: read
@@ -20,4 +22,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test test/psi-order-date-reader.test.cjs test/psi-order-identity.test.cjs
+      - run: npm ci --no-audit --no-fund
+      - run: node --check server.js && node --test test/psi-order-date-reader.test.cjs test/psi-order-identity.test.cjs test/psi-order-date-runtime.test.cjs
