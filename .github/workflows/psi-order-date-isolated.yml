@@ -1,0 +1,26 @@
+name: PSI original order date isolated regression
+on:
+  push:
+    branches: ['feature/aftersales-order-date-readonly']
+  pull_request:
+    paths:
+      - 'integrations/psi-order-date-reader.js'
+      - 'integrations/psi-order-identity.js'
+      - 'test/psi-order-date-reader.test.cjs'
+      - 'test/psi-order-identity.test.cjs'
+      - 'test/psi-order-date-runtime.test.cjs'
+      - 'integrations/psi-order-date-runtime.js'
+      - '.github/workflows/psi-order-date-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node --check server.js && node --test test/psi-order-date-reader.test.cjs test/psi-order-identity.test.cjs test/psi-order-date-runtime.test.cjs

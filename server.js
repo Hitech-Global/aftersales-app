@@ -477,6 +477,13 @@ function requireLogin(req, res, next) {
 // PSI catalog-only preview: session middleware above is authoritative; off by default.
 const psiCatalogRuntime = require('./integrations/psi-catalog-runtime').createPsiCatalogRuntime({express});
 psiCatalogRuntime.mount(app);
+// Original sale date evidence: separate credential, finance-only and opt-in.
+const psiOrderDateRuntime = require('./integrations/psi-order-date-runtime').createPsiOrderDateRuntime({readRecord:async id=>{
+  const {rows}=await query("SELECT country,brand,items,COALESCE(updated_at::text,'') AS record_revision FROM aftersales_records WHERE id=$1",[id]);
+  const r=rows[0];if(!r)return null;
+  return {...r,items:typeof r.items==='string'?JSON.parse(r.items):r.items};
+}});
+psiOrderDateRuntime.mount(app);
 
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || '';
 
