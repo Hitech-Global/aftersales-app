@@ -499,6 +499,20 @@ const psiRateRuntime=require('./integrations/psi-aftersales-rate').createRuntime
  readProducts:async()=>{const {rows}=await query('SELECT DISTINCT sku_code,brand FROM products WHERE sku_code IS NOT NULL AND brand IS NOT NULL');return rows;}
 });
 psiRateRuntime.mount(app);
+// ---- PSI SKU sync: separate background job, no external call in product reads ----
+const psiSkuSync=require('./integrations/psi-sku-sync').createSync({getPool});
+app.get('/api/products/psi-sync/status',requireApiPermission('product_view'),(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  res.json(psiSkuSync.status());
+});
+app.post('/api/products/psi-sync',requireApiPermission('product_view'),requireApiPermission('product_import'),requireApiPermission('product_create'),requireApiPermission('product_edit'),(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  if(!psiSkuSync.enabled)return res.status(503).json({error:'SYNC_DISABLED'});
+  if(Object.keys(req.body||{}).length||Object.keys(req.query).length)return res.status(400).json({error:'INVALID_INPUT'});
+  psiSkuSync.run();
+  res.status(202).json(psiSkuSync.status());
+});
+
 
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || '';
 
@@ -3920,6 +3934,7 @@ async function startServer() {
       console.log(`  4. 重启服务`);
     }
     console.log('');
+    if(dbOk)psiSkuSync.start();
     // Explicit one-shot read-only verification, never blocks startup or exposes a route.
     if(process.env.PSI_REST_VERIFY_ON_STARTUP==='1')setImmediate(()=>{
       require('./integrations/psi-rest-verification').verifyPsiRest().catch(()=>console.log('[PSI-REST-VERIFY] '+JSON.stringify({operation:'startup',status:'unavailable'})));
