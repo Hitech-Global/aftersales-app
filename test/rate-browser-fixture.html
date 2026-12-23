@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="UTF-8"><link rel="stylesheet" href="../assets/psi-aftersales-rate.css"></head><body><section id="rate" class="psi-rate hidden"></section><output id="test"></output><script src="../assets/psi-aftersales-rate.js"></script><script>
+ const row=(key,sales,returns,rate)=>({key,label:key,sales,returns,rate});
+ const data={summary:{sales:100,returns:2,rate:2},groups:{sku:[row('A',100,2,2),row('B',0,1,null)],brand:[row('redragon',100,2,2)],country:[row('ID',100,2,2)],month:[row('2026-12',100,2,2)],platform:[row('shopee',100,2,2)]},coverage:[{country:'ID',brand:'redragon',first:'2026-12-01',last:'2026-12-21'}],diagnostics:{unknownSalesPlatform:0,unknownReturnPlatform:0,unmappedSales:0,unmappedReturns:0,unattributedReturns:0,invalidReturns:0}};
+ let calls=0;window.fetch=async()=>{calls++;return {ok:true,json:async()=>data}};
+ const node=document.getElementById('rate'),out=document.getElementById('test');
+ const options={filter:{startD:'2026-12-01',endD:'2026-12-22'},enabled:true,active:()=>true,headers:()=>({}),today:'2026-12-23',locale:'zh-CN'};
+ async function run(){try{
+  window.PsiAftersalesRate.show(node,options);await new Promise(r=>setTimeout(r,10));
+  if(!node.innerText.includes('售后率')||!node.innerText.includes('2.00%')||!node.innerText.includes('—'))throw Error('zh render');
+  const selects=node.querySelectorAll('select');selects[1].value='country';selects[1].dispatchEvent(new Event('change'));
+  if(!node.innerText.includes('印尼'))throw Error('dimension');
+  const newSelect=node.querySelector('select');newSelect.value='shopee';newSelect.dispatchEvent(new Event('change'));await new Promise(r=>setTimeout(r,10));if(calls!==2)throw Error('platform fetch');
+  window.PsiAftersalesRate.show(node,{...options,locale:'en-US'});await new Promise(r=>setTimeout(r,10));if(!node.innerText.includes('Aftersales rate'))throw Error('en render');
+  window.PsiAftersalesRate.show(node,{...options,locale:'id-ID'});await new Promise(r=>setTimeout(r,10));if(!node.innerText.includes('Tingkat purnajual'))throw Error('id render');
+  window.PsiAftersalesRate.reset();if(!node.classList.contains('hidden')||node.textContent!=='')throw Error('session reset');
+  out.textContent='RATE_BROWSER_PASS';
+ }catch(e){out.textContent='RATE_BROWSER_FAIL '+e.message}}
+ run();
+</script></body></html>
