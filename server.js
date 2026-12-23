@@ -487,6 +487,18 @@ const psiOrderDateRuntime = require('./integrations/psi-order-date-runtime').cre
 psiOrderDateRuntime.mount(app);
 const psiOriginalCostRuntime=require('./integrations/psi-original-cost-preview').createOriginalCostRuntime({readRecord:readPsiPreviewRecord});
 psiOriginalCostRuntime.mount(app);
+// Independent read-only period-rate analysis. Existing overview and cost logic are untouched.
+const psiRateRuntime=require('./integrations/psi-aftersales-rate').createRuntime({
+ readReturns:async f=>{
+  const {rows}=await query(`SELECT r.country,r.status,r.brand,r.aftersales_date::text AS date,
+     i.v->>'sku_code' AS sku_code,i.v->>'platform' AS platform,i.v->>'quantity' AS quantity
+     FROM aftersales_records r CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.items)='array' THEN r.items ELSE '[]'::jsonb END) i(v)
+     WHERE r.aftersales_date >= $1 AND r.aftersales_date <= $2 LIMIT 50001`,[f.start,f.end]);
+  return rows;
+ },
+ readProducts:async()=>{const {rows}=await query('SELECT DISTINCT sku_code,brand FROM products WHERE sku_code IS NOT NULL AND brand IS NOT NULL');return rows;}
+});
+psiRateRuntime.mount(app);
 
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || '';
 
@@ -2977,6 +2989,7 @@ app.get('/api/auth/me', (req, res) => {
       loginType: req.session.loginType || 'unknown',
       psiCatalogAvailable: psiCatalogRuntime.enabled && psiCatalogRuntime.transport === 'rest' && (req.currentUser.permissions || []).includes('product_view'),
       psiOriginalCostAvailable: psiOriginalCostRuntime.enabled && psiOriginalCostRuntime.capability(req.currentUser.roleId,req.currentUser.permissions || []),
+      psiRateAvailable: psiRateRuntime.enabled && psiRateRuntime.capability(req.currentUser.permissions || []),
     },
     csrfToken: req.session.csrfToken,
   });
