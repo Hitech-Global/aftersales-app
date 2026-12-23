@@ -478,12 +478,15 @@ function requireLogin(req, res, next) {
 const psiCatalogRuntime = require('./integrations/psi-catalog-runtime').createPsiCatalogRuntime({express});
 psiCatalogRuntime.mount(app);
 // Original sale date evidence: separate credential, finance-only and opt-in.
-const psiOrderDateRuntime = require('./integrations/psi-order-date-runtime').createPsiOrderDateRuntime({readRecord:async id=>{
+const readPsiPreviewRecord=async id=>{
   const {rows}=await query("SELECT country,brand,items,COALESCE(updated_at::text,'') AS record_revision FROM aftersales_records WHERE id=$1",[id]);
   const r=rows[0];if(!r)return null;
   return {...r,items:typeof r.items==='string'?JSON.parse(r.items):r.items};
-}});
+};
+const psiOrderDateRuntime = require('./integrations/psi-order-date-runtime').createPsiOrderDateRuntime({readRecord:readPsiPreviewRecord});
 psiOrderDateRuntime.mount(app);
+const psiOriginalCostRuntime=require('./integrations/psi-original-cost-preview').createOriginalCostRuntime({readRecord:readPsiPreviewRecord});
+psiOriginalCostRuntime.mount(app);
 
 const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || '';
 
@@ -2973,6 +2976,7 @@ app.get('/api/auth/me', (req, res) => {
       permissions: req.currentUser.permissions,
       loginType: req.session.loginType || 'unknown',
       psiCatalogAvailable: psiCatalogRuntime.enabled && psiCatalogRuntime.transport === 'rest' && (req.currentUser.permissions || []).includes('product_view'),
+      psiOriginalCostAvailable: psiOriginalCostRuntime.enabled && psiOriginalCostRuntime.capability(req.currentUser.roleId,req.currentUser.permissions || []),
     },
     csrfToken: req.session.csrfToken,
   });

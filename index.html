@@ -1526,6 +1526,7 @@ html[data-theme="dark"]{color-scheme:dark}
   }
 })();
 </script>
+<link rel="stylesheet" href="assets/psi-original-cost-preview.css">
 </head>
 <body>
 
@@ -2380,6 +2381,7 @@ html[data-theme="dark"]{color-scheme:dark}
 
 <script src="locales/i18n.js"></script>
 <script src="assets/psi-category-assist.js"></script>
+<script src="assets/psi-original-cost-preview.js"></script>
 <script src="assets/historical-import-20261217.js"></script>
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
@@ -2644,6 +2646,7 @@ async function bootstrapSession() {
       permissions: u.permissions || [],
       loginType: u.loginType,
       psiCatalogAvailable: u.psiCatalogAvailable === true,
+      psiOriginalCostAvailable: u.psiOriginalCostAvailable === true,
     };
     if(_sessionUser?.id!==norm.id)clearSessionData();
     _sessionUser = norm;
@@ -5987,6 +5990,7 @@ async function renderDetail(id){
     const _fp=_reqLevels.find(l=>!_ahAll.some(h=>h.level===l && h.action==='approve'))||_reqLevels[0];
     _apprText=t('status.pendingLevel'+_fp);
   }
+  const costPreviewAllowed=getCurrentUser()?.psiOriginalCostAvailable===true&&hasPermission('record_view')&&hasPermission('resolution_finance_confirm')&&typeof r.record_revision==='string'&&r.record_revision&&_items.length>0;
   currentApprovalRecordId=r.id;
   approvalAttachmentTarget='detail';
   pendingAttachments=[];
@@ -6125,6 +6129,7 @@ async function renderDetail(id){
         </table>
       </div>
     </div>
+    ${costPreviewAllowed?'<div id="detail-original-cost"></div>':""}
     ${approversHTML}
     ${approvalActionHTML}
     ${historyHTML}
@@ -6137,6 +6142,7 @@ async function renderDetail(id){
       </div>
     </div>
   `;
+  if(costPreviewAllowed&&window.PsiOriginalCostPreview){window.PsiOriginalCostPreview.mount(document.getElementById('detail-original-cost'),{record:r,translate:t,headers:getAuthHeaders,active:()=>active()&&getCurrentUser()?.psiOriginalCostAvailable===true&&hasPermission('record_view')&&hasPermission('resolution_finance_confirm')});}
   applyDateInputLocale();
   renderPendingAttachments();
   // Load attachments for each item

@@ -1,0 +1,26 @@
+name: PSI original cost preview isolated regression
+on:
+  push:
+    branches: ['feature/aftersales-original-cost-preview']
+  pull_request:
+    paths:
+      - 'integrations/psi-original-cost-preview.js'
+      - 'assets/psi-original-cost-preview.*'
+      - 'test/psi-original-cost-*.test.cjs'
+      - '.github/workflows/psi-original-cost-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node --check server.js && PSI_REAL_HTTP=1 node --test test/psi-original-cost-preview.test.cjs test/psi-original-cost-ui.test.cjs test/psi-case-context.test.cjs test/psi-rest-caller.test.cjs test/psi-order-date-reader.test.cjs test/psi-order-identity.test.cjs test/psi-order-date-runtime.test.cjs
+      - run: npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: PSI_REAL_BROWSER=1 node --test test/psi-original-cost-browser.test.cjs
