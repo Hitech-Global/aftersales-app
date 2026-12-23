@@ -1527,6 +1527,7 @@ html[data-theme="dark"]{color-scheme:dark}
 })();
 </script>
 <link rel="stylesheet" href="assets/psi-original-cost-preview.css">
+<link rel="stylesheet" href="assets/psi-aftersales-rate.css">
 </head>
 <body>
 
@@ -1664,6 +1665,7 @@ html[data-theme="dark"]{color-scheme:dark}
           </div>
 
           <div class="card ov-health-card ov-pcs-health" id="ov-health"></div>
+          <section class="card ov-section psi-rate hidden" id="ov-aftersales-rate" aria-live="polite"></section>
 
           <div class="ov-grid-2">
             <div class="card ov-section">
@@ -2382,6 +2384,7 @@ html[data-theme="dark"]{color-scheme:dark}
 <script src="locales/i18n.js"></script>
 <script src="assets/psi-category-assist.js"></script>
 <script src="assets/psi-original-cost-preview.js"></script>
+<script src="assets/psi-aftersales-rate.js"></script>
 <script src="assets/historical-import-20261217.js"></script>
 <script src="assets/historical-import-20261217-shopee.js"></script>
 <script src="assets/historical-import-20261217-ui.js"></script>
@@ -2647,6 +2650,7 @@ async function bootstrapSession() {
       loginType: u.loginType,
       psiCatalogAvailable: u.psiCatalogAvailable === true,
       psiOriginalCostAvailable: u.psiOriginalCostAvailable === true,
+      psiRateAvailable: u.psiRateAvailable === true,
     };
     if(_sessionUser?.id!==norm.id)clearSessionData();
     _sessionUser = norm;
@@ -2706,6 +2710,7 @@ function patchCachedRecordItem(id,index,item){
   invalidateRecords();
 }
 function clearSessionData(){
+  window.PsiAftersalesRate?.reset();
   closeCustomDatePanel();
   if(typeof _productOpenSeq !== 'undefined')closeProductModal(true);
   _sessionCacheEpoch++;invalidateRecords();_usersCache=null;_rolesCache=null;_productsCache=null;_salesCache=null;_ccRecordsCache=[];_dbAvailable=null;
@@ -4472,6 +4477,7 @@ async function renderOverview(){
  const health=document.getElementById('ov-health'),flow=document.getElementById('ov-flow'),asof=document.getElementById('ov-data-asof'),sel=document.getElementById('ov-brand-filter');
  const filter={startD:getDateInputValue('ov-start-date'),endD:getDateInputValue('ov-end-date'),brand:overviewBrandKey(sel.value),country:normalizeAftersalesCountry(document.getElementById('ov-country-filter').value)};
  _ovData=null;closeOverviewDrill();syncOverviewPeriod(filter);
+ if(window.PsiAftersalesRate)window.PsiAftersalesRate.show(document.getElementById('ov-aftersales-rate'),{filter,enabled:getCurrentUser()?.psiRateAvailable===true&&hasPermission('record_view'),active,headers:getAuthHeaders,today:formatDateLocal(new Date()),locale:window.__i18n?.getLocale?.()||'zh-CN'});
  const warm=Array.isArray(_recordsCache)&&cacheValid()&&_ovBrandCache?.epoch===_sessionCacheEpoch&&_ovBrandCache.generation===_recordsGeneration&&Date.now()-_ovBrandCache.time<60000;
  function clearOverviewSurface(){
   for(const id of ['ov-health','ov-flow','ov-exclusions','ov-attention-list','ov-recent-list','ov-attention-badge','ov-scope-label','ov-topics','ov-aging','chart-trend-30-wrapper','chart-stage-donut-wrapper','chart-reason-top5-wrapper','chart-sku-top10-wrapper'])document.getElementById(id).textContent='';

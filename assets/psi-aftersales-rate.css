@@ -1,0 +1,24 @@
+.psi-rate{margin-top:16px;min-width:0}
+.psi-rate .pr-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.psi-rate h3{font-size:15px;font-weight:650;margin:0;color:var(--text)}
+.psi-rate .pr-muted{font-size:12px;color:var(--text-muted);line-height:1.55;margin:5px 0}
+.psi-rate .pr-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.psi-rate select,.psi-rate input{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 10px;max-width:100%}
+.psi-rate .pr-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0}
+.psi-rate .pr-stat{min-width:0;padding:0 14px;border-left:1px solid var(--border)}
+.psi-rate .pr-stat:first-child{border-left:0;padding-left:0}
+.psi-rate .pr-value{font-size:clamp(20px,2.5vw,30px);font-weight:650;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.psi-rate .pr-warnings{background:var(--bg);border-radius:8px;padding:9px 12px;margin:10px 0;color:var(--text-muted);font-size:12px;line-height:1.55}
+.psi-rate .pr-table-wrap{overflow-x:auto;margin-top:12px}
+.psi-rate table{width:100%;min-width:540px;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.psi-rate th,.psi-rate td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+.psi-rate th:first-child,.psi-rate td:first-child{text-align:left;white-space:normal}
+.psi-rate th{font-size:12px;color:var(--text-muted);font-weight:600}
+.psi-rate th button{color:inherit;background:none;border:0;font:inherit;cursor:pointer;padding:0}
+.psi-rate .pr-pager{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px}
+.psi-rate .pr-trend{display:flex;gap:10px;align-items:flex-end;overflow-x:auto;padding:16px 0}
+.psi-rate .pr-month{display:flex;flex:1;min-width:58px;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;font-size:11px;color:var(--text-muted)}
+.psi-rate .pr-track{height:68px;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--border)}
+.psi-rate .pr-bar{width:45%;max-width:42px;border-radius:5px 5px 0 0;background:#5b91d8;min-height:2px}
+.psi-rate .pr-trend strong{color:var(--text);font-weight:600}
+@media(max-width:600px){.psi-rate .pr-metrics{gap:7px}.psi-rate .pr-stat{padding-left:7px;padding-right:0}.psi-rate .pr-controls{width:100%}.psi-rate select,.psi-rate input{max-width:100%;flex:1}}
