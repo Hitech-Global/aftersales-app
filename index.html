@@ -124,6 +124,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text"
 
 .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
 .page-header h2{font-size:24px;font-weight:700;line-height:1.25;color:var(--text-primary)}
+#btn-psi-sync[hidden],#psi-sync-status[hidden]{display:none!important}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 18px;border-radius:var(--radius-btn);font-size:14px;font-weight:500;cursor:pointer;border:1px solid transparent;transition:all .18s;text-decoration:none;white-space:nowrap;font-family:inherit}
 .btn:active{transform:scale(.98)}
 .btn-primary{background:var(--primary);color:#fff}
@@ -1959,6 +1960,8 @@ html[data-theme="dark"]{color-scheme:dark}
           <div class="page-header">
             <h2 data-i18n="products.title"></h2>
             <div style="display:flex;gap:10px;align-items:center">
+              <span id="psi-sync-status" role="status" aria-live="polite" hidden style="color:var(--text-secondary-v2);font-size:12px"></span>
+              <button class="btn btn-secondary" id="btn-psi-sync" onclick="triggerPsiSkuSync()" hidden></button>
               <button class="btn btn-secondary" id="btn-template-products" onclick="downloadProductTemplate()" data-i18n="products.btnDownloadTemplate"></button>
               <button class="btn btn-secondary" id="btn-import-products" onclick="openProductImportModal()" data-i18n="products.btnBatchImport"></button>
               <button class="btn btn-secondary" id="btn-export-products" onclick="exportProducts()" data-i18n="products.btnBatchExport"></button>
@@ -4248,7 +4251,7 @@ function showPage(page, recordId=null){
     currentDetailId=recordId; renderDetail(recordId);
   }
   else if(page==='finance'){ document.getElementById('page-finance').classList.add('active'); renderUpgradeFinance(); }
-  else if(page==='products'){ document.getElementById('page-products').classList.add('active'); renderProducts(); }
+  else if(page==='products'){ document.getElementById('page-products').classList.add('active'); renderProducts(); refreshPsiSkuSyncStatus(); }
   else if(page==='approval'){ document.getElementById('page-approval').classList.add('active'); renderApproval(); }
   else if(page==='users'){ document.getElementById('page-users').classList.add('active'); renderUsers(); }
   else if(page==='roles'){ document.getElementById('page-roles').classList.add('active'); renderRoles(); }
@@ -9032,6 +9035,45 @@ function writeAftersalesWorkbook(selected,mode){
   return true;
 }
 
+// Background sync status only; the product list always renders from its normal local cache.
+let _psiSyncTimer,_psiSyncSeq=0,_psiSyncSeen=null;
+function psiSyncLabels(){
+ const loc=window.__i18n?.getLocale?.();
+ return loc==='en-US'?{button:'Sync now',running:'Syncing with PSI…',waiting:'Waiting for PSI sync',done:'PSI synced',preview:'PSI preview',error:'PSI sync failed · local data kept',conflicts:'conflicts',added:'added',updated:'updated'}:
+ loc==='id-ID'?{button:'Sinkronkan',running:'Sinkronisasi PSI…',waiting:'Menunggu sinkronisasi PSI',done:'PSI tersinkron',preview:'Pratinjau PSI',error:'Sinkronisasi gagal · data lokal disimpan',conflicts:'konflik',added:'baru',updated:'diperbarui'}:
+ {button:'立即同步',running:'正在同步 PSI…',waiting:'等待 PSI 同步',done:'PSI 已同步',preview:'PSI 同步预览',error:'PSI 同步失败 · 已保留本地数据',conflicts:'项冲突',added:'新增',updated:'更新'};
+}
+function psiSyncActive(epoch){return epoch===_sessionCacheEpoch&&hasPermission('product_view')&&document.getElementById('page-products').classList.contains('active')}
+async function refreshPsiSkuSyncStatus(){
+ clearTimeout(_psiSyncTimer);
+ const epoch=_sessionCacheEpoch,seq=++_psiSyncSeq;
+ if(!psiSyncActive(epoch))return;
+ const status=document.getElementById('psi-sync-status'),btn=document.getElementById('btn-psi-sync'),l=psiSyncLabels();
+ const current=()=>seq===_psiSyncSeq&&psiSyncActive(epoch);
+ try{
+  const r=await fetch('/api/products/psi-sync/status',{headers:getAuthHeaders(),cache:'no-store',signal:AbortSignal.timeout(5000)});
+  if(!r.ok)throw Error('SYNC_STATUS');
+  const d=await r.json();if(!current())return;
+  status.hidden=!d.enabled;btn.hidden=!d.enabled||!['product_view','product_import','product_create','product_edit'].every(p=>hasPermission(p));
+  if(!d.enabled)return;
+  btn.disabled=!!d.running;btn.textContent=l.button;
+  const last=d.last_success?new Date(d.last_success).toLocaleString(window.__i18n?.getLocale?.()||'zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  const result=d.result;
+  status.textContent=d.running?l.running:d.error?l.error:d.last_success?(d.mode==='preview'?l.preview:l.done)+' · '+last+(result?.conflicts?' · '+result.conflicts+' '+l.conflicts:''):l.waiting;
+  status.title=result?[l.added+': '+result.added,l.updated+': '+result.updated,l.conflicts+': '+result.conflicts,...(result.conflict_items||[]).map(x=>x.sku_code+' · '+x.reason)].join('\n'):'';
+  const seen=epoch+':'+d.last_success;
+  if(d.mode==='apply'&&d.last_success&&_psiSyncSeen!==seen){_psiSyncSeen=seen;_productsCache=null;if(current())renderProducts();}
+  _psiSyncTimer=setTimeout(refreshPsiSkuSyncStatus,d.running?2000:30000);
+ }catch(_){if(!current())return;if(!status.hidden){status.textContent=l.error;btn.disabled=false;} _psiSyncTimer=setTimeout(refreshPsiSkuSyncStatus,30000);}
+}
+async function triggerPsiSkuSync(){
+ const epoch=_sessionCacheEpoch,btn=document.getElementById('btn-psi-sync');
+ if(!psiSyncActive(epoch)||btn.disabled||!['product_import','product_create','product_edit'].every(p=>hasPermission(p)))return;
+ clearTimeout(_psiSyncTimer);++_psiSyncSeq;btn.disabled=true;
+ try{const r=await fetch('/api/products/psi-sync',{method:'POST',headers:getAuthHeaders(),body:'{}',signal:AbortSignal.timeout(5000)});if(!r.ok)throw Error('SYNC_START');}
+ catch(_){if(psiSyncActive(epoch))document.getElementById('psi-sync-status').textContent=psiSyncLabels().error;}
+ finally{if(psiSyncActive(epoch))refreshPsiSkuSyncStatus();}
+}
 // ==================== PRODUCT MANAGEMENT ====================
 async function renderProducts(){
   const products=await getProducts();
