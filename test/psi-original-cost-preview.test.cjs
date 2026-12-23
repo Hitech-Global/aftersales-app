@@ -62,6 +62,18 @@ test('feature opt-in and isolated credentials; finance capability follows record
  for(const config of [{...env,PSI_ORIGINAL_COST_ENABLED:'0'},{...env,PSI_ORDER_DATE_ENABLED:'0'},{...env,PSI_ORIGINAL_COST_TOKEN:'date'},{...env,PSI_CATALOG_MCP_TOKEN:'wac'},{...env,PSI_ORDER_DATE_SHOP_REFERENCES:'[]'}])assert.equal(harness({config}).runtime.enabled,false);
  assert.equal(canPreview('role_admin',['record_view']),true);assert.equal(canPreview('role_finance',['resolution_finance_confirm']),false);
 });
+test('legacy TEXT permissions decode exactly, malformed and partial matches fail closed',async()=>{
+ const h=harness();
+ for(const [role,permissions] of [['role_admin','["record_view"]'],['role_finance','["record_view","resolution_finance_confirm"]']]){
+  assert.equal(h.runtime.capability(role,permissions),true);
+  const out=await h.request({role,permissions});assert.equal(out.status,200);assert.equal(out.result.data.cost.subtotal,'369.7500');
+ }
+ for(const permissions of ['record_view','"record_view"','["record_view_extra"]','{"record_view":true}','["record_view",null]','["resolution_finance_confirm"]',null]){
+  assert.equal(h.runtime.capability('role_admin',permissions),false);
+  assert.equal((await h.request({role:'role_admin',permissions})).status,403);
+ }
+ assert.equal((await h.request({role:'role_finance',permissions:'["record_view","resolution_finance_confirm_extra"]'})).status,403);
+});
 test('route rejects unauthorized, forged inputs, stale case and out-of-range item; no remote lookup',async()=>{
  const h=harness();
  for(const [req,status] of [[{user:null},401],[{permissions:['record_view']},403],[{permissions:['resolution_finance_confirm']},403],[{body:{item_index:0,expected_revision:'r1',warehouse:'evil'}},400],[{body:{item_index:0,expected_revision:'old'}},409],[{body:{item_index:10,expected_revision:'r1'}},404]])assert.equal((await h.request(req)).status,status);

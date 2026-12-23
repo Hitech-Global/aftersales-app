@@ -12,7 +12,13 @@ const LOCATIONS=Object.freeze({
 });
 const text=v=>typeof v==='string'&&v.length>0&&v.length<=150&&v===v.trim()&&!/[\x00-\x1f\x7f]/.test(v);
 const day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
-const canPreview=(role,permissions)=>Array.isArray(permissions)&&permissions.includes('record_view')&&(role==='role_admin'||permissions.includes('resolution_finance_confirm'));
+// Production role permissions may be a JSON-encoded array (legacy TEXT column).
+function canPreview(role,permissions){
+ if(typeof permissions==='string'){
+  try{permissions=JSON.parse(permissions)}catch(_){return false}
+ }
+ return Array.isArray(permissions)&&permissions.every(p=>typeof p==='string')&&permissions.includes('record_view')&&(role==='role_admin'||permissions.includes('resolution_finance_confirm'));
+}
 function quantityOf(v){
  if(typeof v==='string'&&/^[1-9]\d{0,8}$/.test(v))v=Number(v);
  return Number.isSafeInteger(v)&&v>0&&v<=999999999?v:null;
